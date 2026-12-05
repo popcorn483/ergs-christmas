@@ -219,7 +219,7 @@
       '<label class="field"><span>Game code</span><input class="code-input" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" value="' + esc(code) + '" aria-describedby="codehelp" required></label>' +
       '<div id="codehelp" class="help">The 6-digit code is on the big screen.</div>' +
       '<div class="field"><span>Choose your character</span>' + charPicker(load('ergsxmas-char', C.CHARACTERS[Math.floor(Math.random() * C.CHARACTERS.length)].id)) + '</div>' +
-      '<label class="field"><span>Your first name or nickname</span><input id="name" type="text" maxlength="16" value="' + esc(name) + '" placeholder="e.g. Aoife" required></label>' +
+      '<label class="field"><span>Your first name</span><input id="name" type="text" maxlength="16" value="' + esc(name) + '" placeholder="e.g. Aoife" required></label>' +
       '<button class="btn gold big" type="submit">Let\'s go! 🛷</button></form>' +
       '<div class="row" style="justify-content:center"><button class="btn" id="hostBtn" type="button">🎓 I\'m the teacher — host a game</button>' +
       '<button class="iconbtn" id="gear" type="button" aria-label="Accessibility and sound settings">⚙️</button></div>' +
@@ -450,6 +450,7 @@
       $all('#teampick button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.t === v.me.team)); });
       const ln = $('#lobby-team'); if (ln) { const td = teamDef(v.me.team); ln.textContent = td.emblem + ' Team ' + td.name; ln.style.color = td.color; }
       const nm = $('#lobby-name'); if (nm) nm.textContent = v.me.name;
+      const rl = $('#rerollLeft'); if (rl) { rl.textContent = v.me.rerollsLeft; $('#rerollBtn').disabled = !v.me.rerollsLeft; }
     }
     if (PL.mode.indexOf('results') === 0) { /* static */ }
   }
@@ -470,18 +471,98 @@
     const v = PL.view, t = teamDef(v.me.team);
     const ch = charOf(v.me.char);
     let html = '<div class="waiting" role="status"><div class="bigchar" aria-hidden="true" id="lobby-char">' + ch.emoji + '</div><div class="muted">You\'re in!</div><div class="name" id="lobby-name">' + esc(v.me.name) + '</div>' +
+      (v.me.genName ? '<button type="button" class="btn small" id="rerollBtn">🎲 New name (<span id="rerollLeft">' + v.me.rerollsLeft + '</span> left)</button>' : '') +
       '<div class="display" style="font-size:1.6em;color:' + t.color + '" id="lobby-team">' + t.emblem + ' Team ' + esc(t.name) + '</div>';
     if (v.settings && v.settings.teamChoice) {
       html += '<div class="card" style="width:100%"><h3 style="margin-bottom:10px">Pick your team</h3><div class="teampick" id="teampick">' + v.teams.map(function (tm) { return '<button type="button" data-t="' + tm.id + '" style="background:' + tm.color + '" aria-pressed="' + (tm.id === v.me.team) + '">' + tm.emblem + ' ' + esc(tm.name) + '</button>'; }).join('') + '</div></div>';
     }
     html += '<div class="card" style="width:100%"><h3 style="margin-bottom:8px">Your teammates</h3><div id="teammates" class="row" style="justify-content:center"></div></div>' +
       '<details class="card" style="width:100%;text-align:left"><summary style="font-weight:800;cursor:pointer;min-height:32px">Change character (<span id="charname">' + esc(ch.name) + '</span>)</summary><div style="margin-top:10px">' + charPicker(v.me.char) + '</div></details>' +
-      '<p class="muted">Eyes on the big screen — the game starts soon!</p>' + reactBar() + howToPlayHtml() + '</div>';
+      '<p class="muted">Eyes on the big screen — the game starts soon!</p>' + reactBar() +
+      '<section class="card stackcard" aria-label="Present Stack, a game to play while you wait"><div class="row" style="justify-content:space-between"><h3>🎁 Present Stack</h3><span class="badge">Score <b id="stackscore">0</b></span><span class="badge">🏆 Best <b id="stackbest">0</b></span></div>' +
+      '<p class="help" style="margin:4px 0 8px">While you wait! Drop each present onto the tower — anything hanging over the edge falls off. Best scores go on the big screen.</p>' +
+      '<canvas id="stackcv" class="stackcv" tabindex="0" aria-label="Present Stack game. Press Space or tap to drop a present."></canvas><div class="row" style="justify-content:space-between;margin-top:8px"><span id="stackmsg" class="stackmsg" aria-live="polite">Tap to start!</span><button type="button" class="btn small" id="stackbtn">Drop 🎁</button></div></section>' +
+      howToPlayHtml() + '</div>';
     m.innerHTML = html;
+    startStack(m);
+    const rr = $('#rerollBtn', m); if (rr) rr.onclick = function () { PL.net.send({ t: 'reroll' }); Sfx.play('tick'); };
     bindCharPicker(m, function (id) { save('ergsxmas-char', id); PL.net.send({ t: 'char', char: id }); const lc = $('#lobby-char'); if (lc) lc.textContent = charOf(id).emoji; const cn = $('#charname'); if (cn) cn.textContent = charOf(id).name; });
     bindReact(m);
     $all('#teampick button', m).forEach(function (b) { b.onclick = function () { PL.net.send({ t: 'team', team: +b.dataset.t }); }; });
   }
+
+  // ----- waiting-room minigame: Present Stack (single player, just for fun) -----
+  function startStack(root) {
+    const cv = $('#stackcv', root), msg = $('#stackmsg', root), bestEl = $('#stackbest', root); if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const COLS = [['#ff5468', '#b3162c'], ['#34c474', '#0c6533'], ['#4c8ff0', '#1a4aa0'], ['#b48cf5', '#5b2fae'], ['#ffb36b', '#c4620f']];
+    let W = 0, H = 0, BH = 26, stack = [], cur = null, cam = 0, state = 'ready', score = 0, best = load('ergsxmas-stackbest', 0), combo = 0, chips = [];
+    function size() { const r = cv.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); BH = Math.max(22, Math.round(H / 14)); }
+    function reset() {
+      size(); const w = W * 0.55; stack = [{ x: (W - w) / 2, w: w, c: 0 }]; score = 0; combo = 0; cam = 0; chips = []; spawn(); state = 'play';
+      msg.textContent = 'Tap to drop the present!';
+    }
+    function spawn() {
+      const top = stack[stack.length - 1];
+      const speed = (prefs.calm ? 1.4 : 2.2) + Math.min(score, 30) * (prefs.calm ? 0.05 : 0.11);
+      cur = { x: stack.length % 2 ? -top.w : W, w: top.w, c: stack.length % COLS.length, dir: stack.length % 2 ? 1 : -1, speed: speed };
+    }
+    function drop() {
+      if (state === 'ready' || state === 'over') { Sfx.ensure(); reset(); return; }
+      const top = stack[stack.length - 1];
+      let left = Math.max(cur.x, top.x), right = Math.min(cur.x + cur.w, top.x + top.w), ov = right - left;
+      if (ov <= 0) { chips.push({ x: cur.x, w: cur.w, y: stack.length, c: cur.c, vy: 0, dy: 0 }); gameOver(); return; }
+      if (Math.abs(cur.x - top.x) < 5) { left = top.x; ov = top.w; combo++; msg.textContent = combo > 1 ? '✨ PERFECT ×' + combo + '!' : '✨ PERFECT!'; Sfx.play('present'); if (combo >= 3) ov = Math.min(W * 0.6, ov + 8); }
+      else {
+        combo = 0; Sfx.play('tick');
+        if (cur.x < top.x) chips.push({ x: cur.x, w: top.x - cur.x, y: stack.length, c: cur.c, vy: 0, dy: 0 });
+        else chips.push({ x: top.x + top.w, w: cur.x + cur.w - (top.x + top.w), y: stack.length, c: cur.c, vy: 0, dy: 0 });
+        msg.textContent = ['Nice!', 'Steady…', 'Keep going!', 'Ooh, careful!'][Math.min(3, Math.floor((top.w - ov) / 12))];
+      }
+      stack.push({ x: left, w: ov, c: cur.c }); score++;
+      $('#stackscore', root).textContent = score;
+      spawn();
+    }
+    function gameOver() {
+      state = 'over'; Sfx.play('wrong');
+      const newBest = score > best;
+      if (newBest) { best = score; save('ergsxmas-stackbest', best); bestEl.textContent = best; if (PL && PL.net) PL.net.send({ t: 'lobbyscore', v: best }); }
+      msg.textContent = (newBest ? '🏆 New best: ' : 'Tower of ') + score + '! Tap to play again';
+      announce('Game over, ' + score + ' presents stacked' + (newBest ? ', a new best!' : ''));
+    }
+    function present(x, y, w, c) {
+      const col = COLS[c % COLS.length], g = ctx.createLinearGradient(0, y, 0, y + BH);
+      g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
+      ctx.fillStyle = g; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, BH - 2, 5); else ctx.rect(x, y, w, BH - 2); ctx.fill();
+      ctx.fillStyle = '#f5c542'; ctx.fillRect(x + w / 2 - 3, y, 6, BH - 2); ctx.fillRect(x, y + BH / 2 - 3, w, 5);
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 3, y + 2, Math.max(0, w - 6), 3);
+    }
+    function yOf(level) { return H - 10 - (level + 1) * BH + cam; }
+    function frame() {
+      if (!document.body.contains(cv) || !PL || (PL.mode || '').indexOf('lobby') !== 0) return;
+      const want = Math.max(0, (stack.length + 1) * BH - H * 0.62); cam += (want - cam) * 0.12;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(223,233,255,.16)'; ctx.fillRect(0, H - 10 + cam, W, 10 + Math.max(0, -cam));
+      stack.forEach(function (b, i) { present(b.x, yOf(i), b.w, b.c); });
+      chips.forEach(function (c) { c.vy += 0.5; c.dy += c.vy; present(c.x, yOf(c.y) + c.dy, c.w, c.c); });
+      chips = chips.filter(function (c) { return c.dy < H * 2; });
+      if (state === 'play' && cur) {
+        cur.x += cur.dir * cur.speed;
+        if (cur.x + cur.w > W) { cur.x = W - cur.w; cur.dir = -1; } else if (cur.x < 0) { cur.x = 0; cur.dir = 1; }
+        present(cur.x, yOf(stack.length), cur.w, cur.c);
+      }
+      if (state === 'ready') { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '700 15px "ERGS Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Tap to start stacking!', W / 2, H / 2 - 30); }
+      requestAnimationFrame(frame);
+    }
+    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); drop(); });
+    cv.addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); drop(); } });
+    $('#stackbtn', root).addEventListener('click', function () { drop(); cv.focus(); });
+    bestEl.textContent = best;
+    size(); const w0 = W * 0.55; stack = [{ x: (W - w0) / 2, w: w0, c: 0 }];
+    if (best && PL && PL.net) PL.net.send({ t: 'lobbyscore', v: best });
+    requestAnimationFrame(frame);
+  }
+
   function howToPlayHtml() {
     return '<details class="card" style="width:100%;text-align:left"><summary style="font-weight:800;cursor:pointer;min-height:32px">How to play</summary>' +
       '<ul style="margin:10px 0 0;padding-left:20px;display:grid;gap:6px"><li>Beat quick challenges — puzzles, maths, memory, reflexes and a few quiz questions.</li><li>Every win lets you open a <b>present</b>. It could be snowflakes, a jackpot, a shield, a gift for your whole team… or the Grinch!</li>' +
@@ -1031,7 +1112,9 @@
       '<div class="field"><span>Play style</span>' + seg('s-raids', [['true', '⚔️ Battle mode (raids & Grinch)'], ['false', '🤝 Kind mode (no stealing)']], s.raids) + '</div>' +
       '<p class="help">Team games: ⚔️ Snowball Fight · ⛄ Snowman Build-Off · 🚦 Freeze! · 🔴 Hot Bauble · 🎁 Present Drop · 😈 Grinch Attack</p>' +
       chk('s-choice', s.teamChoice, '<b>Pupils pick their own team</b> (otherwise teams are balanced automatically)') +
-      chk('s-safe', s.safeNames, '<b>Festive names only</b> — everyone gets a fun random name like "Jolly Penguin"') +
+      '<div class="field" style="margin-top:6px"><span>Pupil names</span>' + seg('s-names', [['typed', '✍️ Pupils type their name'], ['festive', '🎄 Festive generator'], ['film', '🎬 Film characters'], ['funny', '🤪 Funny names']], s.nameMode || (s.safeNames ? 'festive' : 'typed')) + '<div class="help" id="namesDesc"></div>' +
+        '<label class="field" style="margin:8px 0 0"><span>Extra words to block (optional)</span><input type="text" id="s-extra" maxlength="400" placeholder="e.g. staff nicknames, class in-jokes — separated by commas" value="' + esc((s.extraBlock || []).join(', ')) + '"></label>' +
+        '<div class="help">Rude words, slurs, joke names (Mike Hunt…), 1337-speak and spaced-out spellings are already blocked. Blocked names are swapped for a generated one.</div></div>' +
       chk('s-react', s.reactions !== false, '<b>Emoji reactions</b> — pupils can send 🎉😂😱 that float up the big screen') +
       '<details style="margin-top:8px"><summary style="font-weight:800;cursor:pointer;min-height:36px">🏷️ Name the teams (forms, houses…)</summary><div class="teamnames">' + E.TEAM_DEFS.map(function (t, i) { return '<label class="field" style="margin:0"><span style="color:' + t.color + '">' + t.emblem + ' Team ' + (i + 1) + '</span><input type="text" id="tn' + i + '" maxlength="14" placeholder="' + esc(t.name) + '" value="' + esc((s.teamNames || [])[i] || '') + '"></label>'; }).join('') + '</div></details>' +
       '</section><section class="card"><h2 style="margin-bottom:14px">Challenges</h2>' +
@@ -1052,6 +1135,8 @@
       const party = segVal('s-mode') !== 'race'; $('#party-opts').classList.toggle('hide', !party); $('#race-opts').classList.toggle('hide', party);
       $('#custom-len').classList.toggle('hide', segVal('s-len') !== 'custom');
       const b = E.BOARDS[segVal('s-board')]; $('#boardDesc').textContent = b ? b.desc : 'A different board is picked each game.';
+      const nm = segVal('s-names'); const ex = { typed: 'Pupils type their own first name or nickname (rude words are filtered and you can rename anyone).', festive: 'e.g. "Jolly Penguin", "Frosty Yeti". Hover a name in the lobby to see who it is.', film: 'e.g. "Buzz Lightyear #42", "Kevin the Minion #106". Hover a name in the lobby to see who it is.', funny: 'e.g. "Minion #106", "Captain Wobblebottom". Hover a name in the lobby to see who it is.' };
+      $('#namesDesc').textContent = ex[nm] || '';
     }
     $all('.seg').forEach(function (g) { $all('button', g).forEach(function (b) { b.onclick = function () { $all('button', g).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); showMode(); }; }); });
     showMode();
@@ -1092,13 +1177,13 @@
       length: len, board: segVal('s-board') || 'random', reactions: $('#s-react').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
       mode: segVal('s-mode') || 'party', rounds: preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
-      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, safeNames: $('#s-safe').checked, types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
+      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
     };
   }
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function engineSettings(st) {
     const custom = C.parseCustom(st.customText || '').questions;
-    return { board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, safeNames: st.safeNames, types: st.types, cats: st.cats, custom: custom };
+    return { board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
   }
 
   function teardownHost() {
@@ -1221,12 +1306,12 @@
   function modeSummary(g) {
     const s = g.settings, B = E.BOARDS[s.board];
     return (g.isParty() ? '🎲 Party Board · ' + (B ? B.emoji + ' ' + esc(B.name) : '🎰 Random board') + ' · <b>' + s.rounds + ' rounds</b> · ' + s.earnSec + 's earning' : '🛷 Sleigh Race · <b>' + s.durationMin + ' min</b>' + (s.events ? ' · team games: ' + s.eventFreq : '')) +
-      ' · ' + ({ junior: 'Years 8–10', mixed: 'All years', senior: 'Years 11–14' })[s.difficulty] + ' · ' + (s.raids ? '⚔️ Battle mode' : '🤝 Kind mode');
+      ' · ' + ({ junior: 'Years 8–10', mixed: 'All years', senior: 'Years 11–14' })[s.difficulty] + ' · ' + (s.raids ? '⚔️ Battle mode' : '🤝 Kind mode') + ' · ' + (C.NAME_THEMES[s.nameMode] ? C.NAME_THEMES[s.nameMode] + ' names' : '✍️ typed names');
   }
 
   // ----- team manager (drag & drop) -----
   function playerChip(p, showStash) {
-    return '<li class="pchip' + (p.online ? '' : ' off') + '" draggable="true" data-drag="' + esc(p.pid) + '" title="Drag to another team"><button type="button" data-act="move" data-pid="' + esc(p.pid) + '" class="pname" aria-label="Move ' + esc(p.name) + ' to the next team"><span aria-hidden="true">' + charOf(p.char).emoji + '</span> ' + esc(p.name) + (showStash ? ' <span class="muted">' + fmtNum(p.stash) + '</span>' : '') + '</button><button type="button" data-act="rename" data-pid="' + esc(p.pid) + '" aria-label="Give ' + esc(p.name) + ' a festive name">✎</button><button type="button" class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + ' from the game" title="Remove from game">✕</button></li>';
+    return '<li class="pchip' + (p.online ? '' : ' off') + '" draggable="true" data-drag="' + esc(p.pid) + '" title="' + (p.genName && p.realName ? 'Typed name: ' + esc(p.realName) + ' · ' : '') + 'Drag to another team"><button type="button" data-act="move" data-pid="' + esc(p.pid) + '" class="pname" aria-label="Move ' + esc(p.name) + ' to the next team"><span aria-hidden="true">' + charOf(p.char).emoji + '</span> ' + esc(p.name) + (showStash ? ' <span class="muted">' + fmtNum(p.stash) + '</span>' : '') + '</button><button type="button" data-act="rename" data-pid="' + esc(p.pid) + '" aria-label="Give ' + esc(p.name) + ' a festive name">✎</button><button type="button" class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + ' from the game" title="Remove from game">✕</button></li>';
   }
   function teamBoardHtml(showStash) {
     const g = H.game, ps = g.activeList();
@@ -1266,8 +1351,8 @@
       '<div class="muted"><span id="pcount">0</span> players joined</div></section>' +
       '<section style="display:grid;gap:14px;align-content:start"><div class="teams-grid" id="lobbyTeams"></div>' +
       '<div class="hbar"><button class="btn gold big" id="startBtn" type="button">▶ Start the game</button><button class="btn" id="shuffleBtn" type="button">🔀 Shuffle teams</button><button class="btn" id="balanceBtn" type="button">⚖️ Balance teams</button><button class="btn" id="lockBtn" type="button" aria-pressed="' + !!g.settings.locked + '">' + (g.settings.locked ? '🔒 Joining locked' : '🔓 Joining open') + '</button><button class="btn" id="setBtn" type="button">⚙ Settings</button></div>' +
-      '<p class="help" style="margin:0"><b>Drag a pupil</b> onto another team to move them (or click their name to send them to the next team). ✎ gives them a festive name, <b style="color:#ff9aa5">✕ removes them</b>. Pupils can join late at any time unless you lock joining.</p>' +
-      '<div class="card help">' + modeSummary(g) + '</div>' + howToStrip(g) + '</section></div></div>';
+      '<p class="help" style="margin:0"><b>Drag a pupil</b> onto another team to move them (or click their name to send them to the next team). ✎ gives them a new nickname, <b style="color:#ff9aa5">✕ removes them</b>. Pupils can join late at any time unless you lock joining.</p>' +
+      '<div class="card help">' + modeSummary(g) + '</div>' + howToStrip(g) + '<div id="lobbyLeaders"></div></section></div></div>';
     bindTop();
     $('#startBtn').onclick = function () { if (!g.start()) { alertBox('Wait for at least one player to join.'); return; } Sfx.stopMusic(); };
     $('#shuffleBtn').onclick = function () { g.shuffleTeams(); };
@@ -1283,6 +1368,12 @@
     const n = g.activeList().length;
     const pc = $('#pcount'); if (pc) pc.textContent = n;
     const sb = $('#startBtn'); if (sb) sb.disabled = !n;
+    const ll = $('#lobbyLeaders');
+    if (ll) {
+      const L = g.lobbyLeaders(5);
+      const html = L.length ? '<div class="card leaders"><h3>🎁 While you wait: Present Stack champions</h3><div class="leaderrow">' + L.map(function (x, i) { const t = teamDef(x.team); return '<div class="leader"><span class="lr">' + ['🥇', '🥈', '🥉', '4', '5'][i] + '</span><span class="lc" aria-hidden="true">' + charOf(x.char).emoji + '</span><b>' + esc(x.name) + '</b><span class="tpill" style="background:' + t.color + '">' + t.emblem + '</span><span class="ls">' + x.score + '</span></div>'; }).join('') + '</div></div>' : '';
+      if (ll.innerHTML !== html) ll.innerHTML = html;
+    }
   }
 
   function howToStrip(g) {

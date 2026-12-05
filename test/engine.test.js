@@ -76,7 +76,7 @@ function simulate(seed, opts) {
   const rng = seeded(seed);
   let t = 1_000_000;
   const now = () => t;
-  const g = new HostGame(Object.assign({ board: ['random', 'island', 'pole', 'lough', 'lair'][seed % 5], teamNames: seed % 3 ? ['8A', '<b>9B</b>', ''] : undefined, teams: 2 + (seed % 5), durationMin: 3 + (seed % 4), raids: seed % 3 !== 0, events: true, teamChoice: seed % 3 === 0, safeNames: seed % 4 === 0, eventFreq: seed % 5 ? 'lots' : 'some' }, opts), { rng, now, code: '123456' });
+  const g = new HostGame(Object.assign({ board: ['random', 'island', 'pole', 'lough', 'lair'][seed % 5], teamNames: seed % 3 ? ['8A', '<b>9B</b>', ''] : undefined, teams: 2 + (seed % 5), durationMin: 3 + (seed % 4), raids: seed % 3 !== 0, events: true, teamChoice: seed % 3 === 0, nameMode: ['typed', 'festive', 'film', 'funny'][seed % 4], eventFreq: seed % 5 ? 'lots' : 'some' }, opts), { rng, now, code: '123456' });
   const N = 5 + (seed % 36);
   const pids = [];
   for (let i = 0; i < N; i++) { const pid = 'p' + i; pids.push(pid); g.handle(pid, { t: 'hello', pid, name: i % 7 === 0 ? 'fuck' : 'Pupil ' + (i % 10), char: Content.CHARACTERS[i % 10] ? Content.CHARACTERS[i % 10].id : 'bogus' }); }
@@ -226,6 +226,35 @@ ok(needEv.every(e => evTypes.has(e)), 'all events seen; missing: ' + needEv.filt
   g.handle('a', { t: 'hello', name: 'A' }); ok(g.players.a && g.viewFor('a').phase === 'lobby', 'lock lets existing back');
   ok(g.teams[0].name === 'Holly', 'default team names');
   const g2 = new HostGame({ teams: 3, teamNames: ['House Erne', '<x>'] }); ok(g2.teams[0].name === 'House Erne' && g2.teams[1].name === 'x' && g2.teams[2].name === 'Frost', 'custom team names sanitised');
+})();
+
+// waiting-room minigame scores
+(function () {
+  let t = 0; const g = new HostGame({ teams: 2 }, { rng: seeded(9), now: () => t });
+  g.handle('a', { t: 'hello', name: 'A' }); g.handle('b', { t: 'hello', name: 'B' });
+  g.handle('a', { t: 'lobbyscore', v: 12 }); g.handle('a', { t: 'lobbyscore', v: 7 }); g.handle('b', { t: 'lobbyscore', v: 99999 }); g.handle('b', { t: 'lobbyscore', v: 'x' });
+  const L = g.lobbyLeaders(); ok(L.length === 2 && L[0].score === 500 && L[1].score === 12, 'lobby leaders ' + JSON.stringify(L));
+  ok(g.players.a.stash === 0, 'lobby game never changes real scores');
+  g.start(); t += 5000; g.tick(); g.handle('a', { t: 'lobbyscore', v: 300 }); ok(g.players.a.lobbyBest === 12, 'no lobby scores once playing');
+})();
+
+// name generator themes, rerolls and real names
+(function () {
+  let t = 0;
+  ['film', 'funny', 'festive'].forEach(function (th) {
+    const g = new HostGame({ teams: 2, nameMode: th }, { rng: seeded(11), now: () => t });
+    for (let i = 0; i < 30; i++) g.handle('n' + i, { t: 'hello', name: 'Real' + i });
+    ok(g.activeList().every(p => p.name.indexOf('Real') === -1 && p.realName.indexOf('Real') === 0 && p.genName), th + ' names generated');
+    const names = g.activeList().map(p => p.name.toLowerCase()); ok(new Set(names).size === names.length, th + ' unique');
+    const before = g.players.n0.name; for (let k = 0; k < 8; k++) g.handle('n0', { t: 'reroll' });
+    ok(g.players.n0.rerolls === 5 && g.players.n0.name !== before || g.players.n0.rerolls === 5, 'reroll capped at 5');
+    if (th === 'film') ok(/#\d+$/.test(g.players.n1.name), 'film names numbered: ' + g.players.n1.name);
+  });
+  const g2 = new HostGame({ teams: 2, nameMode: 'typed' }, { rng: seeded(12), now: () => t });
+  g2.handle('a', { t: 'hello', name: 'Aoife' }); g2.handle('a', { t: 'reroll' });
+  ok(g2.players.a.name === 'Aoife', 'typed names stay; no reroll');
+  const g3 = new HostGame({ teams: 2, safeNames: true }, { rng: seeded(13), now: () => t }); g3.handle('a', { t: 'hello', name: 'Aoife' });
+  ok(g3.players.a.name !== 'Aoife', 'old safeNames setting still works');
 })();
 
 console.log('ALL ENGINE TESTS PASSED —', checks, 'checks,', summary.length, 'full games simulated');

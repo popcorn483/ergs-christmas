@@ -401,21 +401,99 @@
 
   const ADJ = ['Jolly', 'Merry', 'Frosty', 'Twinkly', 'Snowy', 'Sparkly', 'Cosy', 'Festive', 'Glittery', 'Toasty', 'Sneaky', 'Speedy', 'Mighty', 'Cheery', 'Fuzzy', 'Bouncy', 'Icy', 'Golden', 'Brave', 'Clever'];
   const NOUN = ['Penguin', 'Reindeer', 'Snowman', 'Elf', 'Robin', 'Pudding', 'Bauble', 'Cracker', 'Sprout', 'Polar Bear', 'Gingerbread', 'Snowflake', 'Owl', 'Fox', 'Husky', 'Candle', 'Stocking', 'Walrus', 'Yeti', 'Hedgehog'];
-  function funName(rng) { return pick(rng, ADJ) + ' ' + pick(rng, NOUN); }
+  // Famous family-film characters, numbered like "Kevin the Minion #106"
+  const FILM = ['Buzz Lightyear', 'Woody', 'Elsa', 'Olaf', 'Anna', 'Shrek', 'Donkey', 'Nemo', 'Dory', 'Simba', 'Pumbaa', 'Stitch', 'Moana', 'Maui',
+    'Kevin the Minion', 'Bob the Minion', 'Stuart the Minion', 'Gru', 'Paddington', 'Wallace', 'Gromit', 'Yoda', 'Chewbacca', 'R2-D2', 'Dobby', 'Hermione',
+    'Gandalf', 'Mario', 'Luigi', 'Sonic', 'Baby Groot', 'Winnie the Pooh', 'Rapunzel', 'Buddy the Elf', 'Kevin McCallister', 'Wonka', 'Matilda',
+    'Po the Panda', 'Toothless', 'Lightning McQueen', 'Mater', 'WALL-E', 'Remy', 'Mike Wazowski', 'Sulley', 'Baymax', 'Puss in Boots', 'Mr Bean',
+    'Scrat', 'Sid the Sloth', 'Marty the Zebra', 'King Julien', 'Gingy', 'Ralph', 'Vanellope', 'Bolt', 'Kung Fu Panda', 'Totoro', 'E.T.', 'Hedwig'];
+  const SILLY_TITLE = ['Captain', 'Sir', 'Lady', 'Professor', 'Doctor', 'Agent', 'Baron', 'Duchess', 'Count', 'Major', 'Chief', 'Grandmaster'];
+  const SILLY_NAME = ['Wobblebottom', 'Snowpants', 'Tinselworth', 'McJingles', 'Puddingface', 'Fluffernutter', 'Sockington', 'Noodle', 'Biscuit', 'Waffles',
+    'Jellybean', 'Sprout', 'Crumpet', 'Fizzwhistle', 'Snugglesworth', 'Bananas', 'Pickles', 'Twinkletoes', 'Marshmallow', 'Gingersnap', 'Sparkleboots', 'Custard'];
+  const NUMBERED = ['Minion', 'Elf', 'Snowman', 'Sprout', 'Penguin', 'Reindeer', 'Gingerbread', 'Bauble', 'Pudding', 'Yeti', 'Cracker', 'Robin'];
+  function funName(rng, theme) {
+    let n = 1 + Math.floor(rng() * 199);
+    while (/69|420|666/.test(String(n))) n = 1 + Math.floor(rng() * 199); // keep numbers innocent
+    if (theme === 'film') return pick(rng, FILM) + ' #' + n;
+    if (theme === 'funny') return rng() < 0.5 ? pick(rng, NUMBERED) + ' #' + n : pick(rng, SILLY_TITLE) + ' ' + pick(rng, SILLY_NAME);
+    return pick(rng, ADJ) + ' ' + pick(rng, NOUN);
+  }
+  const NAME_THEMES = { festive: '🎄 Festive', film: '🎬 Film characters', funny: '🤪 Funny names' };
 
-  // Substrings blocked anywhere; whole words blocked only on their own (so "Dickens" or "Hancock" are fine)
-  const BLOCK = ['fuck', 'shit', 'cunt', 'bitch', 'wank', 'twat', 'slut', 'whore', 'nigg', 'faggot', 'retard', 'bastard', 'bollock', 'pussy', 'porn', 'nazi', 'hitler', 'rape', 'paki', 'spastic', 'bellend', 'nonce', 'tosser', 'dickhead'];
-  const BLOCK_WORDS = ['dick', 'cock', 'arse', 'ass', 'sex', 'tits', 'knob', 'prick', 'piss', 'fag', 'poo', 'willy', 'boobs'];
-  function deleet(s) { return s.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/\$/g, 's').replace(/@/g, 'a'); }
-  function cleanName(name) {
-    const n = String(name || '').replace(/[\u0000-\u001f<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
-    const low = deleet(n);
-    const squashed = low.replace(/[^a-z]/g, '');
-    const words = low.split(/[^a-z]+/);
-    const bad = BLOCK.some(function (b) { return squashed.indexOf(b) !== -1; }) || words.some(function (w) { return BLOCK_WORDS.indexOf(w) !== -1; });
-    return { name: n, ok: n.length >= 1 && !bad };
+  // ===== Name filter =====
+  // Typed names are checked after undoing common disguises: 1337 spelling, spaces/dots between
+  // letters, stretched letters (fuuuck), accents and look-alike letters, and backwards spelling.
+  // BAD_PARTS are blocked anywhere in the squashed name; BAD_WORDS only when they stand alone
+  // (so "Dickens", "Hancock", "Cassie", "Scunthorpe-style" clashes are kept to a minimum).
+  const BAD_PARTS = [
+    // swearing
+    'fuck', 'fuk', 'fck', 'phuck', 'phuk', 'fvck', 'shit', 'shite', 'cunt', 'bitch', 'wank', 'twat', 'bastard', 'bollock', 'bellend', 'tosser', 'dickhead', 'knobhead', 'dickface',
+    'motherf', 'arsehole', 'asshole', 'bumhole', 'butthole', 'shag', 'jizz', 'spunk', 'cocksuck', 'dipshit', 'shithead', 'piss',
+    // sexual / body
+    'pussy', 'porn', 'slut', 'whore', 'nonce', 'paedo', 'pedo', 'rapist', 'molest', 'orgasm', 'vagina', 'penis', 'testicle', 'scrotum', 'condom', 'dildo',
+    'vibrator', 'blowjob', 'handjob', 'rimjob', 'boner', 'horny', 'milf', 'dilf', 'gilf', 'sexy', 'nipple', 'boob', 'titty', 'titties', 'ballsack', 'nutsack',
+    'ballsdeep', 'erection', 'semen', 'sperm', 'pube', 'schlong', 'todger', 'minge', 'punani', 'weiner', 'wiener', 'peepee', 'weewee', 'thicc', 'booty',
+    // classic joke / innuendo names and memes
+    'mikehunt', 'mikerotch', 'mikeoxlong', 'mikelitoris', 'hughjass', 'hughjazz', 'hughjanus', 'hughmungus', 'bendover', 'benderover', 'philmccracken', 'philmcrackin',
+    'seymourbutt', 'hugginkiss', 'ivanatinkle', 'harryballs', 'harrybutt', 'moelester', 'waynekerr', 'jackmeoff', 'jackoff', 'jerkoff', 'dixienormous',
+    'dixnormous', 'jablowme', 'blowme', 'suckme', 'deeznut', 'deznut', 'ligma', 'sugma', 'bofa', 'sawcon', 'joemama', 'yomama', 'yomomma', 'urmom', 'urmum',
+    'yourmom', 'yourmum', 'yermum', 'sixtynine', 'fourtwenty', 'imagay', 'iamgay', 'heisgay', 'isgay', 'gayboy', 'gaylord', 'teacherisgay',
+    // hate, slurs, violence
+    'nigg', 'niga', 'faggot', 'fagot', 'retard', 'spastic', 'spacker', 'tranny', 'lesbo', 'downie', 'gyppo', 'pikey', 'nazi', 'hitler', 'kkk', 'isis',
+    'jihad', 'terrorist', 'killyourself', 'killurself', 'suicide', 'selfharm',
+    // Northern Ireland sectarian
+    'taig', 'fenian', 'papist', 'kafflick', 'orangebastard', 'upthera', 'tiocfaidh', 'killalltaigs', 'proddybastard',
+  ];
+  const BAD_WORDS = ['dick', 'cock', 'arse', 'ass', 'sex', 'tits', 'tit', 'knob', 'nob', 'prick', 'fag', 'poo', 'poop', 'willy', 'boobs', 'bum', 'butt', 'butts', 'cum',
+    'anal', 'anus', 'fanny', 'muff', 'jugs', 'pp', 'gay', 'homo', 'queer', 'dyke', 'coon', 'chink', 'spic', 'kike', 'wog', 'tard', 'mong', 'spaz', 'rape',
+    'paki', 'hun', 'huns', 'prod', 'prods', 'uvf', 'uda', 'uff', 'inla', 'nuts', 'balls', 'kys', 'shart', 'fart', 'farts', 'bj', 'stfu', 'wtf', 'omfg',
+    'naked', 'nude', 'nudes', 'kiss', 'sus', 'simp', 'pervert', 'perv', 'drugs', 'weed', 'crack', 'cocaine', 'vape', 'stoner', 'killer', 'kill', 'die'];
+  const BAD_NUMBERS = ['69', '420', '666', '8008', '58008', '5318008', '80085', '1488'];
+  const HOMO = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'ԁ': 'd', 'ɡ': 'g', 'ν': 'v', 'κ': 'k', 'τ': 't', 'ο': 'o', 'α': 'a', 'ß': 'ss', 'æ': 'ae', 'ø': 'o', 'ł': 'l', 'đ': 'd', 'ı': 'i', 'ƒ': 'f', 'ſ': 's', 'ŧ': 't', 'ħ': 'h', 'ŋ': 'n', 'ð': 'd', 'þ': 'p', 'ɑ': 'a', 'ɛ': 'e', 'ɪ': 'i', 'ʊ': 'u' };
+  function collapse(s) { return s.replace(/(.)\1+/g, '$1'); }
+  function normalVariants(raw) {
+    let s = String(raw).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    s = s.replace(/(^|[\s#.,_-])\d+(?=$|[\s#.,_-])/g, '$1 '); // whole numbers are checked separately, not read as letters
+    s = s.replace(/./g, function (c) { return HOMO[c] || c; });
+    const base = { '0': 'o', '3': 'e', '4': 'a', '5': 's', '6': 'g', '7': 't', '8': 'b', '9': 'g', '@': 'a', '$': 's', '!': 'i', '+': 't', '€': 'e', '£': 'l', '(': 'c', '<': 'c', '¡': 'i' };
+    const conv = function (oneAs, pipeAs) { return s.replace(/[0-9@$!+€£(<¡|]/g, function (c) { return c === '1' ? oneAs : c === '|' ? pipeAs : (base[c] || c); }); };
+    const out = [];
+    [conv('i', 'l'), conv('l', 'i')].forEach(function (v) {
+      if (/[*?_]/.test(v)) 'aeiou'.split('').forEach(function (ch) { out.push(v.replace(/[*?_]/g, ch)); });
+      else out.push(v);
+    });
+    return out;
+  }
+  // collapsed forms catch "fuuuck"; skip ones that collapse too short to be safe ("kkk" -> "k")
+  const BAD_PARTS_C = BAD_PARTS.map(collapse).filter(function (x) { return x.length >= 4; });
+  const BAD_WORDS_C = BAD_WORDS.map(collapse).filter(function (x) { return x.length >= 3; });
+  const REVERSE_CHECK = ['fuck', 'shit', 'cunt', 'dick', 'cock', 'twat', 'wank', 'slut', 'nigg', 'porn', 'piss', 'boob', 'bitch'];
+  function badName(raw) {
+    const digits = String(raw).replace(/\D/g, '');
+    if (BAD_NUMBERS.some(function (n) { return digits.indexOf(n) !== -1; })) return true;
+    return normalVariants(raw).some(function (v) {
+      const squashed = v.replace(/[^a-z]/g, '');
+      const sq2 = collapse(squashed);
+      if (BAD_PARTS.some(function (b) { return squashed.indexOf(b) !== -1; }) || BAD_PARTS_C.some(function (b) { return sq2.indexOf(b) !== -1; })) return true;
+      const rev = squashed.split('').reverse().join('');
+      if (REVERSE_CHECK.some(function (b) { return rev.indexOf(b) !== -1; })) return true;
+      const words = v.split(/[^a-z]+/).filter(Boolean);
+      // also treat single letters spaced out ("d i c k") as one word
+      const joinedSingles = v.split(/[^a-z]+/).filter(Boolean).every(function (w) { return w.length === 1; }) ? [squashed] : [];
+      return words.concat(joinedSingles).some(function (w) { return BAD_WORDS.indexOf(w) !== -1 || BAD_WORDS_C.indexOf(collapse(w)) !== -1; });
+    });
+  }
+  // Teacher's own extra blocked words (staff nicknames, class in-jokes) — matched through the same disguises
+  function matchesExtra(raw, list) {
+    const words = (list || []).map(function (w) { return String(w).toLowerCase().replace(/[^a-z]/g, ''); }).filter(function (w) { return w.length >= 2; });
+    if (!words.length) return false;
+    return normalVariants(raw).some(function (v) { const sq = v.replace(/[^a-z]/g, ''), sq2 = collapse(sq); return words.some(function (w) { return sq.indexOf(w) !== -1 || sq2.indexOf(collapse(w)) !== -1; }); });
+  }
+  function cleanName(name, extra) {
+    const n = String(name || '').replace(/[\u0000-\u001f<>&"​-‏⁠﻿]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    return { name: n, ok: n.length >= 1 && /[\p{L}]/u.test(n) && !badName(n) && !matchesExtra(n, extra) };
   }
 
-  const Content = { CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
+  const Content = { badName: badName, NAME_THEMES: NAME_THEMES, CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Content; else root.Content = Content;
 })(typeof window !== 'undefined' ? window : this);

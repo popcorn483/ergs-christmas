@@ -211,6 +211,8 @@
       case 'roll': return this.onRoll(p, msg);
       case 'score': return this.onScore(p, msg);
       case 'react': return this.onReact(p, msg);
+      case 'lobbyscore': return this.onLobbyScore(p, msg);
+      case 'reroll': return this.onReroll(p);
       case 'char': return this.onCharacter(p, msg);
       case 'leave': if (p) { p.online = false; this.touch(pid); } return;
     }
@@ -227,8 +229,9 @@
     if (this.settings.locked) { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'locked'; return; }
     if (this.activeList().length >= 80) { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'full'; return; }
     let name;
-    const cleaned = Content.cleanName(msg.name);
-    if (this.settings.safeNames || !cleaned.ok) name = Content.funName(this.rng); else name = cleaned.name;
+    const cleaned = Content.cleanName(msg.name, this.settings.extraBlock);
+    const gen = this.nameTheme();
+    if (gen || !cleaned.ok) name = Content.funName(this.rng, gen || 'festive'); else name = cleaned.name;
     name = this.uniqueName(name, pid);
     const act = this.activeList();
     const avg = act.length ? act.reduce(function (s, q) { return s + q.stash; }, 0) / act.length : 0;
@@ -237,7 +240,7 @@
     p = {
       pid: pid, name: name, char: chars.indexOf(msg.char) !== -1 ? msg.char : chars[this.rand(chars.length)], team: this.smallestTeam(), stash: late ? Math.round(avg * 0.75) : 0, lastReact: 0, shield: false, streak: 0, bestStreak: 0,
       solved: 0, correct: 0, stolen: 0, lost: 0, given: 0, raids: 0, jackpots: 0, pending: null, reveal: null, revealId: 0,
-      online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: !cleaned.ok && !this.settings.safeNames && String(msg.name || '').trim().length > 0,
+      online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: !cleaned.ok && !gen && String(msg.name || '').trim().length > 0, realName: cleaned.name, rerolls: 0, genName: !!gen || !cleaned.ok,
       taps: 0, redTaps: 0, tapTotal: 0, grabMs: null, offers: 0,
     };
     this.players[pid] = p;
@@ -250,6 +253,27 @@
     this.touchAll();
   };
 
+  // Waiting-room minigame: personal bests only, never part of the real scores
+  P.onLobbyScore = function (p, msg) {
+    if (!p || p.kicked || (this.phase !== 'lobby' && this.phase !== 'countdown')) return;
+    const v = Math.max(0, Math.min(500, Math.floor(Number(msg.v)) || 0));
+    if (v > (p.lobbyBest || 0)) { p.lobbyBest = v; this.hostDirty = true; }
+  };
+  P.lobbyLeaders = function (n) {
+    return this.activeList().filter(function (p) { return p.lobbyBest > 0; }).sort(function (a, b) { return b.lobbyBest - a.lobbyBest; }).slice(0, n || 5)
+      .map(function (p) { return { name: p.name, char: p.char, team: p.team, score: p.lobbyBest }; });
+  };
+  // Name generator: 'typed' (pupils choose) or a theme; older saves used safeNames
+  P.nameTheme = function () {
+    const m = this.settings.nameMode || (this.settings.safeNames ? 'festive' : 'typed');
+    return m === 'typed' ? null : m;
+  };
+  P.onReroll = function (p) {
+    if (!p || p.kicked || this.phase !== 'lobby' || !p.genName || p.rerolls >= 5) return;
+    p.rerolls++;
+    p.name = this.uniqueName(Content.funName(this.rng, this.nameTheme() || 'festive'), p.pid);
+    this.touchAll();
+  };
   P.setLock = function (on) { this.settings.locked = !!on; this.touchAll(); };
   P.onReact = function (p, msg) {
     if (!p || p.kicked || this.settings.reactions === false || this.phase === 'ended') return;
@@ -911,7 +935,8 @@
   };
   P.rename = function (pid) {
     const p = this.players[pid]; if (!p) return;
-    p.name = this.uniqueName(Content.funName(this.rng), pid);
+    p.name = this.uniqueName(Content.funName(this.rng, this.nameTheme() || 'festive'), pid);
+    p.genName = true;
     this.toast(p, 'Your teacher gave you a new name: ' + p.name, 'info');
     this.touchAll();
   };
@@ -1142,7 +1167,7 @@
     }
     if (p.kicked) return { phase: 'kicked' };
     const v = Object.assign(c, {
-      me: { pid: p.pid, name: p.name, char: p.char, team: p.team, stash: p.stash, shield: p.shield, streak: p.streak, correct: p.correct, solved: p.solved, base: this.base(p) },
+      me: { pid: p.pid, name: p.name, genName: !!p.genName, rerollsLeft: Math.max(0, 5 - (p.rerolls || 0)), char: p.char, team: p.team, stash: p.stash, shield: p.shield, streak: p.streak, correct: p.correct, solved: p.solved, base: this.base(p) },
       pending: p.pending ? { kind: p.pending.kind, id: p.pending.id, left: p.pending.deadline ? Math.max(0, p.pending.deadline - this.now()) : 0 } : null,
       reveal: p.reveal,
       toasts: p.toasts,

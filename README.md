@@ -14,6 +14,10 @@ One web page runs everything: the teacher's big screen and every pupil's phone, 
    - **✕** removes a pupil. Removed pupils can't rejoin that game.
 5. Press **▶ Start the game**.
 
+### While they wait: Present Stack
+
+Pupils in the lobby play **🎁 Present Stack**, a one-tap stacking game. Their best scores appear on the big screen as a live leaderboard. It's just for fun and doesn't affect the real game.
+
 ### Late joiners welcome
 
 Pupils can join at any point. They land on the smallest team with a fair share of snowflakes so they can catch up. Press **📱 Join** during the game to show the QR code and code big on screen. Press **🔒** to stop anyone new joining, and again to reopen.
@@ -44,10 +48,15 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   | 😈 Grinch's Lair | Risky |
   | 🎰 Surprise me | A different board each game |
 
+- **Pupil names**
+  - ✍️ Pupils type their name, or use a name generator: 🎄 Festive ("Jolly Penguin"), 🎬 Film characters ("Kevin the Minion #106") or 🤪 Funny ("Minion #106", "Captain Wobblebottom").
+  - With a generator, hover a nickname in the lobby to see the pupil's real name. Pupils get 5 🎲 rerolls.
+  - The **name filter** catches swearing, slurs, sectarian terms, innuendo and joke names (Mike Hunt, Hugh Jass, "deez nuts", 69/420…), plus disguised spellings: 1337-speak, spaced-out letters, stretched letters, look-alike letters and backwards words. Blocked names are swapped automatically.
+  - **Extra words to block** lets you add your own, such as staff nicknames.
 - **Year groups:** Years 8–10, Mixed or Years 11–14 sets the challenge difficulty.
 - **🤝 Kind mode** turns off stealing and the Grinch.
 - **🏷️ Name the teams** with your forms or houses.
-- **Emoji reactions** on/off, **festive names only**, and your **own quiz questions** (saved for next year).
+- **Emoji reactions** on/off, and your **own quiz questions** (saved for next year).
 
 ## How a Party Board round works
 

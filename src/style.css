@@ -471,3 +471,10 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .sp-shop { background: linear-gradient(160deg, #5fe3d4, #14a89a 55%, #0b6b62); }
 .sp-swap { background: linear-gradient(160deg, #ff9ad5, #e0479e 55%, #93235f); }
 .sp-party { background: linear-gradient(160deg, #ffe17a, #ff9f1c 50%, #e0479e); }
+.stackcard { width: 100%; text-align: left; }
+.stackcv { display: block; width: 100%; height: min(46vh, 340px); border-radius: 16px; background: linear-gradient(180deg, rgba(120,170,255,.12), rgba(0,0,0,.35)); border: 2px solid var(--line2); touch-action: manipulation; cursor: pointer; }
+.stackmsg { font-family: var(--display); font-weight: 900; color: var(--gold-l); }
+.leaders h3 { margin-bottom: 10px; }
+.leaderrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.leader { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.07); font-weight: 700; animation: pop .4s; }
+.leader .lr { font-size: 1.2em; } .leader .lc { font-size: 1.3em; } .leader .ls { margin-left: auto; font-family: var(--display); font-weight: 900; color: var(--gold-l); font-size: 1.2em; }

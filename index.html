@@ -493,6 +493,13 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .sp-shop { background: linear-gradient(160deg, #5fe3d4, #14a89a 55%, #0b6b62); }
 .sp-swap { background: linear-gradient(160deg, #ff9ad5, #e0479e 55%, #93235f); }
 .sp-party { background: linear-gradient(160deg, #ffe17a, #ff9f1c 50%, #e0479e); }
+.stackcard { width: 100%; text-align: left; }
+.stackcv { display: block; width: 100%; height: min(46vh, 340px); border-radius: 16px; background: linear-gradient(180deg, rgba(120,170,255,.12), rgba(0,0,0,.35)); border: 2px solid var(--line2); touch-action: manipulation; cursor: pointer; }
+.stackmsg { font-family: var(--display); font-weight: 900; color: var(--gold-l); }
+.leaders h3 { margin-bottom: 10px; }
+.leaderrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.leader { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.07); font-weight: 700; animation: pop .4s; }
+.leader .lr { font-size: 1.2em; } .leader .lc { font-size: 1.3em; } .leader .ls { margin-left: auto; font-family: var(--display); font-weight: 900; color: var(--gold-l); font-size: 1.2em; }
 
 </style>
 </head>
@@ -2168,22 +2175,100 @@ module.exports = QRCode;
 
   const ADJ = ['Jolly', 'Merry', 'Frosty', 'Twinkly', 'Snowy', 'Sparkly', 'Cosy', 'Festive', 'Glittery', 'Toasty', 'Sneaky', 'Speedy', 'Mighty', 'Cheery', 'Fuzzy', 'Bouncy', 'Icy', 'Golden', 'Brave', 'Clever'];
   const NOUN = ['Penguin', 'Reindeer', 'Snowman', 'Elf', 'Robin', 'Pudding', 'Bauble', 'Cracker', 'Sprout', 'Polar Bear', 'Gingerbread', 'Snowflake', 'Owl', 'Fox', 'Husky', 'Candle', 'Stocking', 'Walrus', 'Yeti', 'Hedgehog'];
-  function funName(rng) { return pick(rng, ADJ) + ' ' + pick(rng, NOUN); }
+  // Famous family-film characters, numbered like "Kevin the Minion #106"
+  const FILM = ['Buzz Lightyear', 'Woody', 'Elsa', 'Olaf', 'Anna', 'Shrek', 'Donkey', 'Nemo', 'Dory', 'Simba', 'Pumbaa', 'Stitch', 'Moana', 'Maui',
+    'Kevin the Minion', 'Bob the Minion', 'Stuart the Minion', 'Gru', 'Paddington', 'Wallace', 'Gromit', 'Yoda', 'Chewbacca', 'R2-D2', 'Dobby', 'Hermione',
+    'Gandalf', 'Mario', 'Luigi', 'Sonic', 'Baby Groot', 'Winnie the Pooh', 'Rapunzel', 'Buddy the Elf', 'Kevin McCallister', 'Wonka', 'Matilda',
+    'Po the Panda', 'Toothless', 'Lightning McQueen', 'Mater', 'WALL-E', 'Remy', 'Mike Wazowski', 'Sulley', 'Baymax', 'Puss in Boots', 'Mr Bean',
+    'Scrat', 'Sid the Sloth', 'Marty the Zebra', 'King Julien', 'Gingy', 'Ralph', 'Vanellope', 'Bolt', 'Kung Fu Panda', 'Totoro', 'E.T.', 'Hedwig'];
+  const SILLY_TITLE = ['Captain', 'Sir', 'Lady', 'Professor', 'Doctor', 'Agent', 'Baron', 'Duchess', 'Count', 'Major', 'Chief', 'Grandmaster'];
+  const SILLY_NAME = ['Wobblebottom', 'Snowpants', 'Tinselworth', 'McJingles', 'Puddingface', 'Fluffernutter', 'Sockington', 'Noodle', 'Biscuit', 'Waffles',
+    'Jellybean', 'Sprout', 'Crumpet', 'Fizzwhistle', 'Snugglesworth', 'Bananas', 'Pickles', 'Twinkletoes', 'Marshmallow', 'Gingersnap', 'Sparkleboots', 'Custard'];
+  const NUMBERED = ['Minion', 'Elf', 'Snowman', 'Sprout', 'Penguin', 'Reindeer', 'Gingerbread', 'Bauble', 'Pudding', 'Yeti', 'Cracker', 'Robin'];
+  function funName(rng, theme) {
+    let n = 1 + Math.floor(rng() * 199);
+    while (/69|420|666/.test(String(n))) n = 1 + Math.floor(rng() * 199); // keep numbers innocent
+    if (theme === 'film') return pick(rng, FILM) + ' #' + n;
+    if (theme === 'funny') return rng() < 0.5 ? pick(rng, NUMBERED) + ' #' + n : pick(rng, SILLY_TITLE) + ' ' + pick(rng, SILLY_NAME);
+    return pick(rng, ADJ) + ' ' + pick(rng, NOUN);
+  }
+  const NAME_THEMES = { festive: '🎄 Festive', film: '🎬 Film characters', funny: '🤪 Funny names' };
 
-  // Substrings blocked anywhere; whole words blocked only on their own (so "Dickens" or "Hancock" are fine)
-  const BLOCK = ['fuck', 'shit', 'cunt', 'bitch', 'wank', 'twat', 'slut', 'whore', 'nigg', 'faggot', 'retard', 'bastard', 'bollock', 'pussy', 'porn', 'nazi', 'hitler', 'rape', 'paki', 'spastic', 'bellend', 'nonce', 'tosser', 'dickhead'];
-  const BLOCK_WORDS = ['dick', 'cock', 'arse', 'ass', 'sex', 'tits', 'knob', 'prick', 'piss', 'fag', 'poo', 'willy', 'boobs'];
-  function deleet(s) { return s.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/\$/g, 's').replace(/@/g, 'a'); }
-  function cleanName(name) {
-    const n = String(name || '').replace(/[\u0000-\u001f<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
-    const low = deleet(n);
-    const squashed = low.replace(/[^a-z]/g, '');
-    const words = low.split(/[^a-z]+/);
-    const bad = BLOCK.some(function (b) { return squashed.indexOf(b) !== -1; }) || words.some(function (w) { return BLOCK_WORDS.indexOf(w) !== -1; });
-    return { name: n, ok: n.length >= 1 && !bad };
+  // ===== Name filter =====
+  // Typed names are checked after undoing common disguises: 1337 spelling, spaces/dots between
+  // letters, stretched letters (fuuuck), accents and look-alike letters, and backwards spelling.
+  // BAD_PARTS are blocked anywhere in the squashed name; BAD_WORDS only when they stand alone
+  // (so "Dickens", "Hancock", "Cassie", "Scunthorpe-style" clashes are kept to a minimum).
+  const BAD_PARTS = [
+    // swearing
+    'fuck', 'fuk', 'fck', 'phuck', 'phuk', 'fvck', 'shit', 'shite', 'cunt', 'bitch', 'wank', 'twat', 'bastard', 'bollock', 'bellend', 'tosser', 'dickhead', 'knobhead', 'dickface',
+    'motherf', 'arsehole', 'asshole', 'bumhole', 'butthole', 'shag', 'jizz', 'spunk', 'cocksuck', 'dipshit', 'shithead', 'piss',
+    // sexual / body
+    'pussy', 'porn', 'slut', 'whore', 'nonce', 'paedo', 'pedo', 'rapist', 'molest', 'orgasm', 'vagina', 'penis', 'testicle', 'scrotum', 'condom', 'dildo',
+    'vibrator', 'blowjob', 'handjob', 'rimjob', 'boner', 'horny', 'milf', 'dilf', 'gilf', 'sexy', 'nipple', 'boob', 'titty', 'titties', 'ballsack', 'nutsack',
+    'ballsdeep', 'erection', 'semen', 'sperm', 'pube', 'schlong', 'todger', 'minge', 'punani', 'weiner', 'wiener', 'peepee', 'weewee', 'thicc', 'booty',
+    // classic joke / innuendo names and memes
+    'mikehunt', 'mikerotch', 'mikeoxlong', 'mikelitoris', 'hughjass', 'hughjazz', 'hughjanus', 'hughmungus', 'bendover', 'benderover', 'philmccracken', 'philmcrackin',
+    'seymourbutt', 'hugginkiss', 'ivanatinkle', 'harryballs', 'harrybutt', 'moelester', 'waynekerr', 'jackmeoff', 'jackoff', 'jerkoff', 'dixienormous',
+    'dixnormous', 'jablowme', 'blowme', 'suckme', 'deeznut', 'deznut', 'ligma', 'sugma', 'bofa', 'sawcon', 'joemama', 'yomama', 'yomomma', 'urmom', 'urmum',
+    'yourmom', 'yourmum', 'yermum', 'sixtynine', 'fourtwenty', 'imagay', 'iamgay', 'heisgay', 'isgay', 'gayboy', 'gaylord', 'teacherisgay',
+    // hate, slurs, violence
+    'nigg', 'niga', 'faggot', 'fagot', 'retard', 'spastic', 'spacker', 'tranny', 'lesbo', 'downie', 'gyppo', 'pikey', 'nazi', 'hitler', 'kkk', 'isis',
+    'jihad', 'terrorist', 'killyourself', 'killurself', 'suicide', 'selfharm',
+    // Northern Ireland sectarian
+    'taig', 'fenian', 'papist', 'kafflick', 'orangebastard', 'upthera', 'tiocfaidh', 'killalltaigs', 'proddybastard',
+  ];
+  const BAD_WORDS = ['dick', 'cock', 'arse', 'ass', 'sex', 'tits', 'tit', 'knob', 'nob', 'prick', 'fag', 'poo', 'poop', 'willy', 'boobs', 'bum', 'butt', 'butts', 'cum',
+    'anal', 'anus', 'fanny', 'muff', 'jugs', 'pp', 'gay', 'homo', 'queer', 'dyke', 'coon', 'chink', 'spic', 'kike', 'wog', 'tard', 'mong', 'spaz', 'rape',
+    'paki', 'hun', 'huns', 'prod', 'prods', 'uvf', 'uda', 'uff', 'inla', 'nuts', 'balls', 'kys', 'shart', 'fart', 'farts', 'bj', 'stfu', 'wtf', 'omfg',
+    'naked', 'nude', 'nudes', 'kiss', 'sus', 'simp', 'pervert', 'perv', 'drugs', 'weed', 'crack', 'cocaine', 'vape', 'stoner', 'killer', 'kill', 'die'];
+  const BAD_NUMBERS = ['69', '420', '666', '8008', '58008', '5318008', '80085', '1488'];
+  const HOMO = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'ԁ': 'd', 'ɡ': 'g', 'ν': 'v', 'κ': 'k', 'τ': 't', 'ο': 'o', 'α': 'a', 'ß': 'ss', 'æ': 'ae', 'ø': 'o', 'ł': 'l', 'đ': 'd', 'ı': 'i', 'ƒ': 'f', 'ſ': 's', 'ŧ': 't', 'ħ': 'h', 'ŋ': 'n', 'ð': 'd', 'þ': 'p', 'ɑ': 'a', 'ɛ': 'e', 'ɪ': 'i', 'ʊ': 'u' };
+  function collapse(s) { return s.replace(/(.)\1+/g, '$1'); }
+  function normalVariants(raw) {
+    let s = String(raw).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    s = s.replace(/(^|[\s#.,_-])\d+(?=$|[\s#.,_-])/g, '$1 '); // whole numbers are checked separately, not read as letters
+    s = s.replace(/./g, function (c) { return HOMO[c] || c; });
+    const base = { '0': 'o', '3': 'e', '4': 'a', '5': 's', '6': 'g', '7': 't', '8': 'b', '9': 'g', '@': 'a', '$': 's', '!': 'i', '+': 't', '€': 'e', '£': 'l', '(': 'c', '<': 'c', '¡': 'i' };
+    const conv = function (oneAs, pipeAs) { return s.replace(/[0-9@$!+€£(<¡|]/g, function (c) { return c === '1' ? oneAs : c === '|' ? pipeAs : (base[c] || c); }); };
+    const out = [];
+    [conv('i', 'l'), conv('l', 'i')].forEach(function (v) {
+      if (/[*?_]/.test(v)) 'aeiou'.split('').forEach(function (ch) { out.push(v.replace(/[*?_]/g, ch)); });
+      else out.push(v);
+    });
+    return out;
+  }
+  // collapsed forms catch "fuuuck"; skip ones that collapse too short to be safe ("kkk" -> "k")
+  const BAD_PARTS_C = BAD_PARTS.map(collapse).filter(function (x) { return x.length >= 4; });
+  const BAD_WORDS_C = BAD_WORDS.map(collapse).filter(function (x) { return x.length >= 3; });
+  const REVERSE_CHECK = ['fuck', 'shit', 'cunt', 'dick', 'cock', 'twat', 'wank', 'slut', 'nigg', 'porn', 'piss', 'boob', 'bitch'];
+  function badName(raw) {
+    const digits = String(raw).replace(/\D/g, '');
+    if (BAD_NUMBERS.some(function (n) { return digits.indexOf(n) !== -1; })) return true;
+    return normalVariants(raw).some(function (v) {
+      const squashed = v.replace(/[^a-z]/g, '');
+      const sq2 = collapse(squashed);
+      if (BAD_PARTS.some(function (b) { return squashed.indexOf(b) !== -1; }) || BAD_PARTS_C.some(function (b) { return sq2.indexOf(b) !== -1; })) return true;
+      const rev = squashed.split('').reverse().join('');
+      if (REVERSE_CHECK.some(function (b) { return rev.indexOf(b) !== -1; })) return true;
+      const words = v.split(/[^a-z]+/).filter(Boolean);
+      // also treat single letters spaced out ("d i c k") as one word
+      const joinedSingles = v.split(/[^a-z]+/).filter(Boolean).every(function (w) { return w.length === 1; }) ? [squashed] : [];
+      return words.concat(joinedSingles).some(function (w) { return BAD_WORDS.indexOf(w) !== -1 || BAD_WORDS_C.indexOf(collapse(w)) !== -1; });
+    });
+  }
+  // Teacher's own extra blocked words (staff nicknames, class in-jokes) — matched through the same disguises
+  function matchesExtra(raw, list) {
+    const words = (list || []).map(function (w) { return String(w).toLowerCase().replace(/[^a-z]/g, ''); }).filter(function (w) { return w.length >= 2; });
+    if (!words.length) return false;
+    return normalVariants(raw).some(function (v) { const sq = v.replace(/[^a-z]/g, ''), sq2 = collapse(sq); return words.some(function (w) { return sq.indexOf(w) !== -1 || sq2.indexOf(collapse(w)) !== -1; }); });
+  }
+  function cleanName(name, extra) {
+    const n = String(name || '').replace(/[\u0000-\u001f<>&"​-‏⁠﻿]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    return { name: n, ok: n.length >= 1 && /[\p{L}]/u.test(n) && !badName(n) && !matchesExtra(n, extra) };
   }
 
-  const Content = { CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
+  const Content = { badName: badName, NAME_THEMES: NAME_THEMES, CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Content; else root.Content = Content;
 })(typeof window !== 'undefined' ? window : this);
 
@@ -2402,6 +2487,8 @@ module.exports = QRCode;
       case 'roll': return this.onRoll(p, msg);
       case 'score': return this.onScore(p, msg);
       case 'react': return this.onReact(p, msg);
+      case 'lobbyscore': return this.onLobbyScore(p, msg);
+      case 'reroll': return this.onReroll(p);
       case 'char': return this.onCharacter(p, msg);
       case 'leave': if (p) { p.online = false; this.touch(pid); } return;
     }
@@ -2418,8 +2505,9 @@ module.exports = QRCode;
     if (this.settings.locked) { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'locked'; return; }
     if (this.activeList().length >= 80) { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'full'; return; }
     let name;
-    const cleaned = Content.cleanName(msg.name);
-    if (this.settings.safeNames || !cleaned.ok) name = Content.funName(this.rng); else name = cleaned.name;
+    const cleaned = Content.cleanName(msg.name, this.settings.extraBlock);
+    const gen = this.nameTheme();
+    if (gen || !cleaned.ok) name = Content.funName(this.rng, gen || 'festive'); else name = cleaned.name;
     name = this.uniqueName(name, pid);
     const act = this.activeList();
     const avg = act.length ? act.reduce(function (s, q) { return s + q.stash; }, 0) / act.length : 0;
@@ -2428,7 +2516,7 @@ module.exports = QRCode;
     p = {
       pid: pid, name: name, char: chars.indexOf(msg.char) !== -1 ? msg.char : chars[this.rand(chars.length)], team: this.smallestTeam(), stash: late ? Math.round(avg * 0.75) : 0, lastReact: 0, shield: false, streak: 0, bestStreak: 0,
       solved: 0, correct: 0, stolen: 0, lost: 0, given: 0, raids: 0, jackpots: 0, pending: null, reveal: null, revealId: 0,
-      online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: !cleaned.ok && !this.settings.safeNames && String(msg.name || '').trim().length > 0,
+      online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: !cleaned.ok && !gen && String(msg.name || '').trim().length > 0, realName: cleaned.name, rerolls: 0, genName: !!gen || !cleaned.ok,
       taps: 0, redTaps: 0, tapTotal: 0, grabMs: null, offers: 0,
     };
     this.players[pid] = p;
@@ -2441,6 +2529,27 @@ module.exports = QRCode;
     this.touchAll();
   };
 
+  // Waiting-room minigame: personal bests only, never part of the real scores
+  P.onLobbyScore = function (p, msg) {
+    if (!p || p.kicked || (this.phase !== 'lobby' && this.phase !== 'countdown')) return;
+    const v = Math.max(0, Math.min(500, Math.floor(Number(msg.v)) || 0));
+    if (v > (p.lobbyBest || 0)) { p.lobbyBest = v; this.hostDirty = true; }
+  };
+  P.lobbyLeaders = function (n) {
+    return this.activeList().filter(function (p) { return p.lobbyBest > 0; }).sort(function (a, b) { return b.lobbyBest - a.lobbyBest; }).slice(0, n || 5)
+      .map(function (p) { return { name: p.name, char: p.char, team: p.team, score: p.lobbyBest }; });
+  };
+  // Name generator: 'typed' (pupils choose) or a theme; older saves used safeNames
+  P.nameTheme = function () {
+    const m = this.settings.nameMode || (this.settings.safeNames ? 'festive' : 'typed');
+    return m === 'typed' ? null : m;
+  };
+  P.onReroll = function (p) {
+    if (!p || p.kicked || this.phase !== 'lobby' || !p.genName || p.rerolls >= 5) return;
+    p.rerolls++;
+    p.name = this.uniqueName(Content.funName(this.rng, this.nameTheme() || 'festive'), p.pid);
+    this.touchAll();
+  };
   P.setLock = function (on) { this.settings.locked = !!on; this.touchAll(); };
   P.onReact = function (p, msg) {
     if (!p || p.kicked || this.settings.reactions === false || this.phase === 'ended') return;
@@ -3102,7 +3211,8 @@ module.exports = QRCode;
   };
   P.rename = function (pid) {
     const p = this.players[pid]; if (!p) return;
-    p.name = this.uniqueName(Content.funName(this.rng), pid);
+    p.name = this.uniqueName(Content.funName(this.rng, this.nameTheme() || 'festive'), pid);
+    p.genName = true;
     this.toast(p, 'Your teacher gave you a new name: ' + p.name, 'info');
     this.touchAll();
   };
@@ -3333,7 +3443,7 @@ module.exports = QRCode;
     }
     if (p.kicked) return { phase: 'kicked' };
     const v = Object.assign(c, {
-      me: { pid: p.pid, name: p.name, char: p.char, team: p.team, stash: p.stash, shield: p.shield, streak: p.streak, correct: p.correct, solved: p.solved, base: this.base(p) },
+      me: { pid: p.pid, name: p.name, genName: !!p.genName, rerollsLeft: Math.max(0, 5 - (p.rerolls || 0)), char: p.char, team: p.team, stash: p.stash, shield: p.shield, streak: p.streak, correct: p.correct, solved: p.solved, base: this.base(p) },
       pending: p.pending ? { kind: p.pending.kind, id: p.pending.id, left: p.pending.deadline ? Math.max(0, p.pending.deadline - this.now()) : 0 } : null,
       reveal: p.reveal,
       toasts: p.toasts,
@@ -3817,7 +3927,7 @@ module.exports = QRCode;
       '<label class="field"><span>Game code</span><input class="code-input" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" value="' + esc(code) + '" aria-describedby="codehelp" required></label>' +
       '<div id="codehelp" class="help">The 6-digit code is on the big screen.</div>' +
       '<div class="field"><span>Choose your character</span>' + charPicker(load('ergsxmas-char', C.CHARACTERS[Math.floor(Math.random() * C.CHARACTERS.length)].id)) + '</div>' +
-      '<label class="field"><span>Your first name or nickname</span><input id="name" type="text" maxlength="16" value="' + esc(name) + '" placeholder="e.g. Aoife" required></label>' +
+      '<label class="field"><span>Your first name</span><input id="name" type="text" maxlength="16" value="' + esc(name) + '" placeholder="e.g. Aoife" required></label>' +
       '<button class="btn gold big" type="submit">Let\'s go! 🛷</button></form>' +
       '<div class="row" style="justify-content:center"><button class="btn" id="hostBtn" type="button">🎓 I\'m the teacher — host a game</button>' +
       '<button class="iconbtn" id="gear" type="button" aria-label="Accessibility and sound settings">⚙️</button></div>' +
@@ -4048,6 +4158,7 @@ module.exports = QRCode;
       $all('#teampick button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.t === v.me.team)); });
       const ln = $('#lobby-team'); if (ln) { const td = teamDef(v.me.team); ln.textContent = td.emblem + ' Team ' + td.name; ln.style.color = td.color; }
       const nm = $('#lobby-name'); if (nm) nm.textContent = v.me.name;
+      const rl = $('#rerollLeft'); if (rl) { rl.textContent = v.me.rerollsLeft; $('#rerollBtn').disabled = !v.me.rerollsLeft; }
     }
     if (PL.mode.indexOf('results') === 0) { /* static */ }
   }
@@ -4068,18 +4179,98 @@ module.exports = QRCode;
     const v = PL.view, t = teamDef(v.me.team);
     const ch = charOf(v.me.char);
     let html = '<div class="waiting" role="status"><div class="bigchar" aria-hidden="true" id="lobby-char">' + ch.emoji + '</div><div class="muted">You\'re in!</div><div class="name" id="lobby-name">' + esc(v.me.name) + '</div>' +
+      (v.me.genName ? '<button type="button" class="btn small" id="rerollBtn">🎲 New name (<span id="rerollLeft">' + v.me.rerollsLeft + '</span> left)</button>' : '') +
       '<div class="display" style="font-size:1.6em;color:' + t.color + '" id="lobby-team">' + t.emblem + ' Team ' + esc(t.name) + '</div>';
     if (v.settings && v.settings.teamChoice) {
       html += '<div class="card" style="width:100%"><h3 style="margin-bottom:10px">Pick your team</h3><div class="teampick" id="teampick">' + v.teams.map(function (tm) { return '<button type="button" data-t="' + tm.id + '" style="background:' + tm.color + '" aria-pressed="' + (tm.id === v.me.team) + '">' + tm.emblem + ' ' + esc(tm.name) + '</button>'; }).join('') + '</div></div>';
     }
     html += '<div class="card" style="width:100%"><h3 style="margin-bottom:8px">Your teammates</h3><div id="teammates" class="row" style="justify-content:center"></div></div>' +
       '<details class="card" style="width:100%;text-align:left"><summary style="font-weight:800;cursor:pointer;min-height:32px">Change character (<span id="charname">' + esc(ch.name) + '</span>)</summary><div style="margin-top:10px">' + charPicker(v.me.char) + '</div></details>' +
-      '<p class="muted">Eyes on the big screen — the game starts soon!</p>' + reactBar() + howToPlayHtml() + '</div>';
+      '<p class="muted">Eyes on the big screen — the game starts soon!</p>' + reactBar() +
+      '<section class="card stackcard" aria-label="Present Stack, a game to play while you wait"><div class="row" style="justify-content:space-between"><h3>🎁 Present Stack</h3><span class="badge">Score <b id="stackscore">0</b></span><span class="badge">🏆 Best <b id="stackbest">0</b></span></div>' +
+      '<p class="help" style="margin:4px 0 8px">While you wait! Drop each present onto the tower — anything hanging over the edge falls off. Best scores go on the big screen.</p>' +
+      '<canvas id="stackcv" class="stackcv" tabindex="0" aria-label="Present Stack game. Press Space or tap to drop a present."></canvas><div class="row" style="justify-content:space-between;margin-top:8px"><span id="stackmsg" class="stackmsg" aria-live="polite">Tap to start!</span><button type="button" class="btn small" id="stackbtn">Drop 🎁</button></div></section>' +
+      howToPlayHtml() + '</div>';
     m.innerHTML = html;
+    startStack(m);
+    const rr = $('#rerollBtn', m); if (rr) rr.onclick = function () { PL.net.send({ t: 'reroll' }); Sfx.play('tick'); };
     bindCharPicker(m, function (id) { save('ergsxmas-char', id); PL.net.send({ t: 'char', char: id }); const lc = $('#lobby-char'); if (lc) lc.textContent = charOf(id).emoji; const cn = $('#charname'); if (cn) cn.textContent = charOf(id).name; });
     bindReact(m);
     $all('#teampick button', m).forEach(function (b) { b.onclick = function () { PL.net.send({ t: 'team', team: +b.dataset.t }); }; });
   }
+
+  // ----- waiting-room minigame: Present Stack (single player, just for fun) -----
+  function startStack(root) {
+    const cv = $('#stackcv', root), msg = $('#stackmsg', root), bestEl = $('#stackbest', root); if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const COLS = [['#ff5468', '#b3162c'], ['#34c474', '#0c6533'], ['#4c8ff0', '#1a4aa0'], ['#b48cf5', '#5b2fae'], ['#ffb36b', '#c4620f']];
+    let W = 0, H = 0, BH = 26, stack = [], cur = null, cam = 0, state = 'ready', score = 0, best = load('ergsxmas-stackbest', 0), combo = 0, chips = [];
+    function size() { const r = cv.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); BH = Math.max(22, Math.round(H / 14)); }
+    function reset() {
+      size(); const w = W * 0.55; stack = [{ x: (W - w) / 2, w: w, c: 0 }]; score = 0; combo = 0; cam = 0; chips = []; spawn(); state = 'play';
+      msg.textContent = 'Tap to drop the present!';
+    }
+    function spawn() {
+      const top = stack[stack.length - 1];
+      const speed = (prefs.calm ? 1.4 : 2.2) + Math.min(score, 30) * (prefs.calm ? 0.05 : 0.11);
+      cur = { x: stack.length % 2 ? -top.w : W, w: top.w, c: stack.length % COLS.length, dir: stack.length % 2 ? 1 : -1, speed: speed };
+    }
+    function drop() {
+      if (state === 'ready' || state === 'over') { Sfx.ensure(); reset(); return; }
+      const top = stack[stack.length - 1];
+      let left = Math.max(cur.x, top.x), right = Math.min(cur.x + cur.w, top.x + top.w), ov = right - left;
+      if (ov <= 0) { chips.push({ x: cur.x, w: cur.w, y: stack.length, c: cur.c, vy: 0, dy: 0 }); gameOver(); return; }
+      if (Math.abs(cur.x - top.x) < 5) { left = top.x; ov = top.w; combo++; msg.textContent = combo > 1 ? '✨ PERFECT ×' + combo + '!' : '✨ PERFECT!'; Sfx.play('present'); if (combo >= 3) ov = Math.min(W * 0.6, ov + 8); }
+      else {
+        combo = 0; Sfx.play('tick');
+        if (cur.x < top.x) chips.push({ x: cur.x, w: top.x - cur.x, y: stack.length, c: cur.c, vy: 0, dy: 0 });
+        else chips.push({ x: top.x + top.w, w: cur.x + cur.w - (top.x + top.w), y: stack.length, c: cur.c, vy: 0, dy: 0 });
+        msg.textContent = ['Nice!', 'Steady…', 'Keep going!', 'Ooh, careful!'][Math.min(3, Math.floor((top.w - ov) / 12))];
+      }
+      stack.push({ x: left, w: ov, c: cur.c }); score++;
+      $('#stackscore', root).textContent = score;
+      spawn();
+    }
+    function gameOver() {
+      state = 'over'; Sfx.play('wrong');
+      const newBest = score > best;
+      if (newBest) { best = score; save('ergsxmas-stackbest', best); bestEl.textContent = best; if (PL && PL.net) PL.net.send({ t: 'lobbyscore', v: best }); }
+      msg.textContent = (newBest ? '🏆 New best: ' : 'Tower of ') + score + '! Tap to play again';
+      announce('Game over, ' + score + ' presents stacked' + (newBest ? ', a new best!' : ''));
+    }
+    function present(x, y, w, c) {
+      const col = COLS[c % COLS.length], g = ctx.createLinearGradient(0, y, 0, y + BH);
+      g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
+      ctx.fillStyle = g; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, BH - 2, 5); else ctx.rect(x, y, w, BH - 2); ctx.fill();
+      ctx.fillStyle = '#f5c542'; ctx.fillRect(x + w / 2 - 3, y, 6, BH - 2); ctx.fillRect(x, y + BH / 2 - 3, w, 5);
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 3, y + 2, Math.max(0, w - 6), 3);
+    }
+    function yOf(level) { return H - 10 - (level + 1) * BH + cam; }
+    function frame() {
+      if (!document.body.contains(cv) || !PL || (PL.mode || '').indexOf('lobby') !== 0) return;
+      const want = Math.max(0, (stack.length + 1) * BH - H * 0.62); cam += (want - cam) * 0.12;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(223,233,255,.16)'; ctx.fillRect(0, H - 10 + cam, W, 10 + Math.max(0, -cam));
+      stack.forEach(function (b, i) { present(b.x, yOf(i), b.w, b.c); });
+      chips.forEach(function (c) { c.vy += 0.5; c.dy += c.vy; present(c.x, yOf(c.y) + c.dy, c.w, c.c); });
+      chips = chips.filter(function (c) { return c.dy < H * 2; });
+      if (state === 'play' && cur) {
+        cur.x += cur.dir * cur.speed;
+        if (cur.x + cur.w > W) { cur.x = W - cur.w; cur.dir = -1; } else if (cur.x < 0) { cur.x = 0; cur.dir = 1; }
+        present(cur.x, yOf(stack.length), cur.w, cur.c);
+      }
+      if (state === 'ready') { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '700 15px "ERGS Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Tap to start stacking!', W / 2, H / 2 - 30); }
+      requestAnimationFrame(frame);
+    }
+    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); drop(); });
+    cv.addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); drop(); } });
+    $('#stackbtn', root).addEventListener('click', function () { drop(); cv.focus(); });
+    bestEl.textContent = best;
+    size(); const w0 = W * 0.55; stack = [{ x: (W - w0) / 2, w: w0, c: 0 }];
+    if (best && PL && PL.net) PL.net.send({ t: 'lobbyscore', v: best });
+    requestAnimationFrame(frame);
+  }
+
   function howToPlayHtml() {
     return '<details class="card" style="width:100%;text-align:left"><summary style="font-weight:800;cursor:pointer;min-height:32px">How to play</summary>' +
       '<ul style="margin:10px 0 0;padding-left:20px;display:grid;gap:6px"><li>Beat quick challenges — puzzles, maths, memory, reflexes and a few quiz questions.</li><li>Every win lets you open a <b>present</b>. It could be snowflakes, a jackpot, a shield, a gift for your whole team… or the Grinch!</li>' +
@@ -4629,7 +4820,9 @@ module.exports = QRCode;
       '<div class="field"><span>Play style</span>' + seg('s-raids', [['true', '⚔️ Battle mode (raids & Grinch)'], ['false', '🤝 Kind mode (no stealing)']], s.raids) + '</div>' +
       '<p class="help">Team games: ⚔️ Snowball Fight · ⛄ Snowman Build-Off · 🚦 Freeze! · 🔴 Hot Bauble · 🎁 Present Drop · 😈 Grinch Attack</p>' +
       chk('s-choice', s.teamChoice, '<b>Pupils pick their own team</b> (otherwise teams are balanced automatically)') +
-      chk('s-safe', s.safeNames, '<b>Festive names only</b> — everyone gets a fun random name like "Jolly Penguin"') +
+      '<div class="field" style="margin-top:6px"><span>Pupil names</span>' + seg('s-names', [['typed', '✍️ Pupils type their name'], ['festive', '🎄 Festive generator'], ['film', '🎬 Film characters'], ['funny', '🤪 Funny names']], s.nameMode || (s.safeNames ? 'festive' : 'typed')) + '<div class="help" id="namesDesc"></div>' +
+        '<label class="field" style="margin:8px 0 0"><span>Extra words to block (optional)</span><input type="text" id="s-extra" maxlength="400" placeholder="e.g. staff nicknames, class in-jokes — separated by commas" value="' + esc((s.extraBlock || []).join(', ')) + '"></label>' +
+        '<div class="help">Rude words, slurs, joke names (Mike Hunt…), 1337-speak and spaced-out spellings are already blocked. Blocked names are swapped for a generated one.</div></div>' +
       chk('s-react', s.reactions !== false, '<b>Emoji reactions</b> — pupils can send 🎉😂😱 that float up the big screen') +
       '<details style="margin-top:8px"><summary style="font-weight:800;cursor:pointer;min-height:36px">🏷️ Name the teams (forms, houses…)</summary><div class="teamnames">' + E.TEAM_DEFS.map(function (t, i) { return '<label class="field" style="margin:0"><span style="color:' + t.color + '">' + t.emblem + ' Team ' + (i + 1) + '</span><input type="text" id="tn' + i + '" maxlength="14" placeholder="' + esc(t.name) + '" value="' + esc((s.teamNames || [])[i] || '') + '"></label>'; }).join('') + '</div></details>' +
       '</section><section class="card"><h2 style="margin-bottom:14px">Challenges</h2>' +
@@ -4650,6 +4843,8 @@ module.exports = QRCode;
       const party = segVal('s-mode') !== 'race'; $('#party-opts').classList.toggle('hide', !party); $('#race-opts').classList.toggle('hide', party);
       $('#custom-len').classList.toggle('hide', segVal('s-len') !== 'custom');
       const b = E.BOARDS[segVal('s-board')]; $('#boardDesc').textContent = b ? b.desc : 'A different board is picked each game.';
+      const nm = segVal('s-names'); const ex = { typed: 'Pupils type their own first name or nickname (rude words are filtered and you can rename anyone).', festive: 'e.g. "Jolly Penguin", "Frosty Yeti". Hover a name in the lobby to see who it is.', film: 'e.g. "Buzz Lightyear #42", "Kevin the Minion #106". Hover a name in the lobby to see who it is.', funny: 'e.g. "Minion #106", "Captain Wobblebottom". Hover a name in the lobby to see who it is.' };
+      $('#namesDesc').textContent = ex[nm] || '';
     }
     $all('.seg').forEach(function (g) { $all('button', g).forEach(function (b) { b.onclick = function () { $all('button', g).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); showMode(); }; }); });
     showMode();
@@ -4690,13 +4885,13 @@ module.exports = QRCode;
       length: len, board: segVal('s-board') || 'random', reactions: $('#s-react').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
       mode: segVal('s-mode') || 'party', rounds: preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
-      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, safeNames: $('#s-safe').checked, types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
+      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
     };
   }
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function engineSettings(st) {
     const custom = C.parseCustom(st.customText || '').questions;
-    return { board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, safeNames: st.safeNames, types: st.types, cats: st.cats, custom: custom };
+    return { board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
   }
 
   function teardownHost() {
@@ -4819,12 +5014,12 @@ module.exports = QRCode;
   function modeSummary(g) {
     const s = g.settings, B = E.BOARDS[s.board];
     return (g.isParty() ? '🎲 Party Board · ' + (B ? B.emoji + ' ' + esc(B.name) : '🎰 Random board') + ' · <b>' + s.rounds + ' rounds</b> · ' + s.earnSec + 's earning' : '🛷 Sleigh Race · <b>' + s.durationMin + ' min</b>' + (s.events ? ' · team games: ' + s.eventFreq : '')) +
-      ' · ' + ({ junior: 'Years 8–10', mixed: 'All years', senior: 'Years 11–14' })[s.difficulty] + ' · ' + (s.raids ? '⚔️ Battle mode' : '🤝 Kind mode');
+      ' · ' + ({ junior: 'Years 8–10', mixed: 'All years', senior: 'Years 11–14' })[s.difficulty] + ' · ' + (s.raids ? '⚔️ Battle mode' : '🤝 Kind mode') + ' · ' + (C.NAME_THEMES[s.nameMode] ? C.NAME_THEMES[s.nameMode] + ' names' : '✍️ typed names');
   }
 
   // ----- team manager (drag & drop) -----
   function playerChip(p, showStash) {
-    return '<li class="pchip' + (p.online ? '' : ' off') + '" draggable="true" data-drag="' + esc(p.pid) + '" title="Drag to another team"><button type="button" data-act="move" data-pid="' + esc(p.pid) + '" class="pname" aria-label="Move ' + esc(p.name) + ' to the next team"><span aria-hidden="true">' + charOf(p.char).emoji + '</span> ' + esc(p.name) + (showStash ? ' <span class="muted">' + fmtNum(p.stash) + '</span>' : '') + '</button><button type="button" data-act="rename" data-pid="' + esc(p.pid) + '" aria-label="Give ' + esc(p.name) + ' a festive name">✎</button><button type="button" class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + ' from the game" title="Remove from game">✕</button></li>';
+    return '<li class="pchip' + (p.online ? '' : ' off') + '" draggable="true" data-drag="' + esc(p.pid) + '" title="' + (p.genName && p.realName ? 'Typed name: ' + esc(p.realName) + ' · ' : '') + 'Drag to another team"><button type="button" data-act="move" data-pid="' + esc(p.pid) + '" class="pname" aria-label="Move ' + esc(p.name) + ' to the next team"><span aria-hidden="true">' + charOf(p.char).emoji + '</span> ' + esc(p.name) + (showStash ? ' <span class="muted">' + fmtNum(p.stash) + '</span>' : '') + '</button><button type="button" data-act="rename" data-pid="' + esc(p.pid) + '" aria-label="Give ' + esc(p.name) + ' a festive name">✎</button><button type="button" class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + ' from the game" title="Remove from game">✕</button></li>';
   }
   function teamBoardHtml(showStash) {
     const g = H.game, ps = g.activeList();
@@ -4864,8 +5059,8 @@ module.exports = QRCode;
       '<div class="muted"><span id="pcount">0</span> players joined</div></section>' +
       '<section style="display:grid;gap:14px;align-content:start"><div class="teams-grid" id="lobbyTeams"></div>' +
       '<div class="hbar"><button class="btn gold big" id="startBtn" type="button">▶ Start the game</button><button class="btn" id="shuffleBtn" type="button">🔀 Shuffle teams</button><button class="btn" id="balanceBtn" type="button">⚖️ Balance teams</button><button class="btn" id="lockBtn" type="button" aria-pressed="' + !!g.settings.locked + '">' + (g.settings.locked ? '🔒 Joining locked' : '🔓 Joining open') + '</button><button class="btn" id="setBtn" type="button">⚙ Settings</button></div>' +
-      '<p class="help" style="margin:0"><b>Drag a pupil</b> onto another team to move them (or click their name to send them to the next team). ✎ gives them a festive name, <b style="color:#ff9aa5">✕ removes them</b>. Pupils can join late at any time unless you lock joining.</p>' +
-      '<div class="card help">' + modeSummary(g) + '</div>' + howToStrip(g) + '</section></div></div>';
+      '<p class="help" style="margin:0"><b>Drag a pupil</b> onto another team to move them (or click their name to send them to the next team). ✎ gives them a new nickname, <b style="color:#ff9aa5">✕ removes them</b>. Pupils can join late at any time unless you lock joining.</p>' +
+      '<div class="card help">' + modeSummary(g) + '</div>' + howToStrip(g) + '<div id="lobbyLeaders"></div></section></div></div>';
     bindTop();
     $('#startBtn').onclick = function () { if (!g.start()) { alertBox('Wait for at least one player to join.'); return; } Sfx.stopMusic(); };
     $('#shuffleBtn').onclick = function () { g.shuffleTeams(); };
@@ -4881,6 +5076,12 @@ module.exports = QRCode;
     const n = g.activeList().length;
     const pc = $('#pcount'); if (pc) pc.textContent = n;
     const sb = $('#startBtn'); if (sb) sb.disabled = !n;
+    const ll = $('#lobbyLeaders');
+    if (ll) {
+      const L = g.lobbyLeaders(5);
+      const html = L.length ? '<div class="card leaders"><h3>🎁 While you wait: Present Stack champions</h3><div class="leaderrow">' + L.map(function (x, i) { const t = teamDef(x.team); return '<div class="leader"><span class="lr">' + ['🥇', '🥈', '🥉', '4', '5'][i] + '</span><span class="lc" aria-hidden="true">' + charOf(x.char).emoji + '</span><b>' + esc(x.name) + '</b><span class="tpill" style="background:' + t.color + '">' + t.emblem + '</span><span class="ls">' + x.score + '</span></div>'; }).join('') + '</div></div>' : '';
+      if (ll.innerHTML !== html) ll.innerHTML = html;
+    }
   }
 
   function howToStrip(g) {
