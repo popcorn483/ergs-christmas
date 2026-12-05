@@ -475,10 +475,10 @@
       html += '<div class="card" style="width:100%"><h3 style="margin-bottom:10px">Pick your team</h3><div class="teampick" id="teampick">' + v.teams.map(function (tm) { return '<button type="button" data-t="' + tm.id + '" style="background:' + tm.color + '" aria-pressed="' + (tm.id === v.me.team) + '">' + tm.emblem + ' ' + esc(tm.name) + '</button>'; }).join('') + '</div></div>';
     }
     html += '<div class="card" style="width:100%"><h3 style="margin-bottom:8px">Your teammates</h3><div id="teammates" class="row" style="justify-content:center"></div></div>' +
-      '<details class="card" style="width:100%;text-align:left"><summary style="font-weight:800;cursor:pointer;min-height:32px">Change character (' + esc(ch.name) + ')</summary><div style="margin-top:10px">' + charPicker(v.me.char) + '</div></details>' +
+      '<details class="card" style="width:100%;text-align:left"><summary style="font-weight:800;cursor:pointer;min-height:32px">Change character (<span id="charname">' + esc(ch.name) + '</span>)</summary><div style="margin-top:10px">' + charPicker(v.me.char) + '</div></details>' +
       '<p class="muted">Eyes on the big screen — the game starts soon!</p>' + reactBar() + howToPlayHtml() + '</div>';
     m.innerHTML = html;
-    bindCharPicker(m, function (id) { save('ergsxmas-char', id); PL.net.send({ t: 'char', char: id }); const lc = $('#lobby-char'); if (lc) lc.textContent = charOf(id).emoji; });
+    bindCharPicker(m, function (id) { save('ergsxmas-char', id); PL.net.send({ t: 'char', char: id }); const lc = $('#lobby-char'); if (lc) lc.textContent = charOf(id).emoji; const cn = $('#charname'); if (cn) cn.textContent = charOf(id).name; });
     bindReact(m);
     $all('#teampick button', m).forEach(function (b) { b.onclick = function () { PL.net.send({ t: 'team', team: +b.dataset.t }); }; });
   }

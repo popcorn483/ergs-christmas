@@ -468,3 +468,6 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .seg#s-board button, .seg#s-len button { flex: 1 1 180px; }
 .evmenu { grid-template-columns: 1fr 1fr; width: min(560px, 92vw); max-height: 70vh; overflow: auto; }
 .evmenu .btn { justify-items: start; }
+.sp-shop { background: linear-gradient(160deg, #5fe3d4, #14a89a 55%, #0b6b62); }
+.sp-swap { background: linear-gradient(160deg, #ff9ad5, #e0479e 55%, #93235f); }
+.sp-party { background: linear-gradient(160deg, #ffe17a, #ff9f1c 50%, #e0479e); }
