@@ -271,4 +271,16 @@ ok(needEv.every(e => evTypes.has(e)), 'all events seen; missing: ' + needEv.filt
   ok(g2.players.a3.genName, 'lock survives teacher refresh');
 })();
 
+// teacher's cheeky names
+(function () {
+  let t = 0; const g = new HostGame({ teams: 2 }, { rng: seeded(31), now: () => t });
+  g.handle('a', { t: 'hello', name: 'Funny Guy' }); g.handle('b', { t: 'hello', name: 'Erin' });
+  ok(g.renameTo('a', 'Sir Behaves-a-Lot') && g.players.a.name === 'Sir Behaves-a-Lot' && g.players.b.name === 'Erin', 'cheeky rename one pupil');
+  g.handle('a', { t: 'reroll' }); ok(g.players.a.name === 'Sir Behaves-a-Lot', 'cheeky names cannot be rerolled');
+  g.handle('a9', { t: 'hello', name: 'funny guy' }); ok(g.players.a9.name.indexOf('Sir Behaves-a') === 0, 'cheeky name follows rejoin: ' + g.players.a9.name);
+  ok(!g.renameTo('b', '   ') && g.players.b.name === 'Erin', 'empty cheeky name ignored');
+  g.renameTo('b', '<script>x</script>Bob'); ok(g.players.b.name.indexOf('<') === -1, 'cheeky name sanitised');
+  ok(Content.CHEEKY.every(n => Content.cleanName(n).ok), 'cheeky list passes the filter');
+})();
+
 console.log('ALL ENGINE TESTS PASSED —', checks, 'checks,', summary.length, 'full games simulated');

@@ -418,6 +418,12 @@
     if (theme === 'funny') return rng() < 0.5 ? pick(rng, NUMBERED) + ' #' + n : pick(rng, SILLY_TITLE) + ' ' + pick(rng, SILLY_NAME);
     return pick(rng, ADJ) + ' ' + pick(rng, NOUN);
   }
+  // Teacher's "cheeky" names for pupils who try to be funny — playful, never humiliating
+  const CHEEKY = ['Sir Behaves-a-Lot', 'Lady Behaves-a-Lot', 'Captain Sensible', 'Little Angel', 'Model Pupil', 'Best Behaviour', 'Good as Gold',
+    'Halo Polisher', 'Teacher\'s Helper', 'Very Sensible Elf', 'Apology Penguin', 'Reformed Grinch', 'Grinch-in-Training', 'Nice List Hopeful',
+    'Naughty List Escapee', 'Lump of Coal', 'Soggy Sprout', 'Brussels Sprout', 'Elf on the Shelf', 'Santa Is Watching', 'Polite Pudding',
+    'Tinsel Tidier', 'Homework Hero', 'Quiet as a Mouse', 'Sensible Snowman', 'Angelic Elf', 'Mr Manners', 'Ms Manners', 'Golden Halo', 'Sorry Snowman'];
+  function cheekyName(rng) { return pick(rng, CHEEKY); }
   const NAME_THEMES = { festive: '🎄 Festive', film: '🎬 Film characters', funny: '🤪 Funny names' };
 
   // ===== Name filter =====
@@ -494,6 +500,6 @@
     return { name: n, ok: n.length >= 1 && /[\p{L}]/u.test(n) && !badName(n) && !matchesExtra(n, extra) };
   }
 
-  const Content = { badName: badName, NAME_THEMES: NAME_THEMES, CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
+  const Content = { CHEEKY: CHEEKY, cheekyName: cheekyName, badName: badName, NAME_THEMES: NAME_THEMES, CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Content; else root.Content = Content;
 })(typeof window !== 'undefined' ? window : this);

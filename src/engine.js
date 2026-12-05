@@ -233,7 +233,9 @@
     const gen = this.nameTheme();
     const typedKey = String(cleaned.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const lockedByTeacher = !!(typedKey && this.lockedTyped[typedKey]);
-    if (gen || !cleaned.ok || lockedByTeacher) name = Content.funName(this.rng, gen || 'festive'); else name = cleaned.name;
+    const lockedTo = lockedByTeacher && typeof this.lockedTyped[typedKey] === 'string' ? this.lockedTyped[typedKey] : null;
+    if (lockedTo) name = lockedTo;
+    else if (gen || !cleaned.ok || lockedByTeacher) name = Content.funName(this.rng, gen || 'festive'); else name = cleaned.name;
     name = this.uniqueName(name, pid);
     const act = this.activeList();
     const avg = act.length ? act.reduce(function (s, q) { return s + q.stash; }, 0) / act.length : 0;
@@ -242,7 +244,7 @@
     p = {
       pid: pid, name: name, char: chars.indexOf(msg.char) !== -1 ? msg.char : chars[this.rand(chars.length)], team: this.smallestTeam(), stash: late ? Math.round(avg * 0.75) : 0, lastReact: 0, shield: false, streak: 0, bestStreak: 0,
       solved: 0, correct: 0, stolen: 0, lost: 0, given: 0, raids: 0, jackpots: 0, pending: null, reveal: null, revealId: 0,
-      online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: (!cleaned.ok || lockedByTeacher) && !gen && String(msg.name || '').trim().length > 0, realName: cleaned.name, rerolls: 0, genName: !!gen || !cleaned.ok || lockedByTeacher, nameLocked: lockedByTeacher,
+      online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: (!cleaned.ok || lockedByTeacher) && !gen && String(msg.name || '').trim().length > 0, realName: cleaned.name, rerolls: 0, genName: !lockedTo && (!!gen || !cleaned.ok || lockedByTeacher), nameLocked: lockedByTeacher, cheeky: !!lockedTo,
       taps: 0, redTaps: 0, tapTotal: 0, grabMs: null, offers: 0,
     };
     this.players[pid] = p;
@@ -945,6 +947,19 @@
     if (key) this.lockedTyped[key] = true;
     this.toast(p, '🎲 Your teacher has given you a random name: ' + p.name, 'info');
     this.touchAll();
+  };
+  // Teacher picks (or types) a cheeky name for one pupil. Locked: no rerolls, and it follows them if they rejoin.
+  P.renameTo = function (pid, name) {
+    const p = this.players[pid]; if (!p) return false;
+    const n = String(name || '').replace(/[\u0000-\u001f<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!n) return false;
+    p.name = this.uniqueName(n, pid);
+    p.genName = false; p.nameLocked = true; p.cheeky = true;
+    const key = String(p.realName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (key) this.lockedTyped[key] = n;
+    this.toast(p, '😇 Your teacher has renamed you: ' + p.name, 'info');
+    this.touchAll();
+    return true;
   };
   P.moveTeam = function (pid, tid) {
     const p = this.players[pid]; if (!p || p.kicked) return;

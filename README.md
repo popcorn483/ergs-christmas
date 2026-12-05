@@ -10,7 +10,7 @@ One web page runs everything: the teacher's big screen and every pupil's phone, 
 2. Click **Open the game room** and put it on the projector.
 3. Pupils scan the QR code (or type the link), choose a **character**, enter the 6-digit code and their first name.
 4. **Drag pupils between teams.** You can also click a name to move it on, or use **⚖️ Balance teams**.
-   - **🎲** gives just that pupil a locked random name (everyone else still types their own).
+   - **🎲** gives just that pupil a locked random name, and **😇** gives them a cheeky name you choose. Everyone else still types their own.
    - **✕** removes a pupil. Removed pupils can't rejoin that game.
 5. Press **▶ Start the game**.
 
@@ -54,6 +54,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   - The **name filter** catches swearing, slurs, sectarian terms, innuendo and joke names (Mike Hunt, Hugh Jass, "deez nuts", 69/420…), plus disguised spellings: 1337-speak, spaced-out letters, stretched letters, look-alike letters and backwards words. Blocked names are swapped automatically.
   - **Extra words to block** lets you add your own, such as staff nicknames.
   - **🎲 Lock one pupil to a random name:** if someone slips something past the filter, press 🎲 on their chip (lobby or 👥 Teams). Only they get a random name (the button turns to 🔒), everyone else keeps typing, and rejoining with the same name gets a random one again.
+  - **😇 Cheeky name:** for pupils trying to be funny. Pick a playful suggestion ("Sir Behaves-a-Lot", "Reformed Grinch", "Lump of Coal"…), shuffle for more, or type your own. It's locked (no rerolls) and follows them if they rejoin.
 - **Year groups:** Years 8–10, Mixed or Years 11–14 sets the challenge difficulty.
 - **🤝 Kind mode** turns off stealing and the Grinch.
 - **🏷️ Name the teams** with your forms or houses.
