@@ -24,6 +24,7 @@ def mode(p):
     return p.evaluate('window.__ERGS.PL ? window.__ERGS.PL.mode : ""')
 
 seen_modes = set()
+SCORED = ('rhythm', 'whack', 'catch', 'santa', 'lights', 'blitz', 'reflex', 'minds')
 def act(p, label):
     """One action as a pupil would do it, by clicking the real UI."""
     m = mode(p)
@@ -48,14 +49,20 @@ def act(p, label):
             if random.random() < 0.5:
                 p.click('#contbtn', timeout=2000)
         elif base == 'roll':
-            if random.random() < 0.7: p.click('#rollbtn', timeout=1000)
+            if p.query_selector('.itembtn') and random.random() < 0.6: seen_modes.add('used-item'); p.click('.itembtn', timeout=1000)
+            elif random.random() < 0.7: p.click('#rollbtn', timeout=1000)
+        elif base == 'board' and random.random() < 0.15 and p.query_selector('.react:not([disabled])'):
+            p.click('.react:not([disabled])', timeout=800); seen_modes.add('reacted')
         elif base == 'raid' and m.endswith(':pick'):
             ts = p.query_selector_all('.target')
             if ts:
                 ts[random.randint(0, len(ts) - 1)].click()
         elif base == 'event':
             parts = m.split(':')
-            if parts[2] == 'live' and parts[1] in ('snowball', 'grinch', 'build', 'freeze', 'bauble'):
+            if parts[2] == 'live' and parts[1] in SCORED:
+                for _ in range(random.randint(2, 5)):
+                    p.evaluate('''(() => { const els = [...document.querySelectorAll('.gt')]; const el = els[Math.floor(Math.random() * els.length)]; if (!el) return; el.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true})); if (el.onclick) el.click(); })()''')
+            elif parts[2] == 'live' and parts[1] in ('snowball', 'grinch', 'build', 'freeze', 'bauble'):
                 if p.query_selector('#tapbtn'):
                     for _ in range(random.randint(3, 9)):
                         p.click('#tapbtn', timeout=1000)
@@ -76,7 +83,8 @@ with sync_playwright() as pw:
     host.goto(BASE + '?host&net=local')
     host.wait_for_selector('#openRoom')
     assert host.is_visible('#party-opts') and not host.is_visible('#race-opts'), 'party is the default mode'
-    host.click('#s-rounds button[data-v="3"]'); host.click('#s-earn button[data-v="30"]'); host.click('#s-teams button[data-v="3"]')
+    host.click('#s-len button[data-v="custom"]'); host.click('#s-rounds button[data-v="3"]'); host.click('#s-earn button[data-v="30"]'); host.click('#s-teams button[data-v="3"]')
+    host.click('details:has(#tn0) summary'); host.fill('#tn0', 'Form 8A'); host.fill('#tn1', 'Form 8B')
     shot(host, 'P01_setup')
     host.click('#openRoom'); host.wait_for_selector('.bigcode')
     code = host.inner_text('.bigcode').strip()
@@ -84,9 +92,14 @@ with sync_playwright() as pw:
     for i in range(N):
         pg = ctx.new_page(); pg.set_viewport_size({'width': 390, 'height': 844} if i % 3 != 2 else {'width': 1280, 'height': 800})
         watch(pg, f'p{i}'); pg.goto(BASE + f'?code={code}&net=local&as=q{i}')
+        pg.click(f'.char:nth-child({1 + i % 9})')
         pg.fill('#name', ['Aoife', 'Ciarán', 'Fionn', 'Grace', 'Jamie', 'Niamh', 'Oisín', 'Ruby', 'Tom'][i % 9]); pg.click('button[type=submit]')
         players.append(pg)
     for pg in players: pg.wait_for_selector('#lobby-name', timeout=10000)
+    shot(players[0], 'P05_phone_lobby_char')
+    chars = host.evaluate('window.__ERGS.H.game.activeList().map(p => p.char)')
+    assert len(set(chars)) >= min(N, 9) - 1, chars
+    assert host.evaluate('window.__ERGS.H.game.teams[0].name') == 'Form 8A', 'custom team name'
     host.wait_for_function(f'document.querySelectorAll("#lobbyTeams .pchip").length === {N}')
     # drag and drop in the lobby
     mv = host.evaluate('(() => { const g = window.__ERGS.H.game; const p = g.activeList()[1]; return {pid: p.pid, to: (p.team + 1) % g.teams.length}; })()')
@@ -112,7 +125,20 @@ with sync_playwright() as pw:
             if 'Pphone_' + m not in took: took.add('Pphone_' + m); shot(players[0], 'P20_phone_' + m + '_' + tag)
         if not launched and st['stage'] == 'earn' and st['round'] == 2 and not st['ev']:
             launched = True
-            for ev in ['build', 'freeze', 'bauble']:
+            host.evaluate('window.__ERGS.H.game.stageEnds = Date.now() + 3600000')  # hold the earn stage while we try every game
+            # lock / unlock + late joiner
+            host.click('#lockBtn2'); time.sleep(0.4)
+            lj = ctx.new_page(); lj.set_viewport_size({'width': 390, 'height': 844}); watch(lj, 'late')
+            lj.goto(BASE + f'?code={code}&net=local&as=late1'); lj.fill('#name', 'Latecomer'); lj.click('button[type=submit]')
+            lj.wait_for_function('window.__ERGS.PL && window.__ERGS.PL.mode === "rejected"', timeout=8000); shot(lj, 'P06_locked')
+            host.click('#lockBtn2'); time.sleep(0.3)
+            lj.goto(BASE + f'?code={code}&net=local&as=late2'); lj.fill('#name', 'Latecomer'); lj.click('button[type=submit]')
+            lj.wait_for_function('window.__ERGS.PL && window.__ERGS.PL.view && window.__ERGS.PL.view.phase === "play"', timeout=8000)
+            st2 = host.evaluate('(() => { const p = window.__ERGS.H.game.activeList().find(p => p.name === "Latecomer"); return p && p.stash; })()')
+            assert st2 is not None and st2 > 0, f'late joiner got catch-up snowflakes ({st2})'
+            time.sleep(0.6); shot(lj, 'P07_late_joiner'); players.append(lj)
+            host.click('#joinBtn'); time.sleep(0.4); shot(host, 'P08_join_popup'); host.click('#jpClose')
+            for ev in ['rhythm', 'whack', 'catch', 'santa', 'lights', 'blitz', 'reflex', 'minds']:
                 host.click('#evMenuBtn'); host.click(f'[data-ev="{ev}"]')
                 host.wait_for_function('window.__ERGS.H.game.event && window.__ERGS.H.game.event.phase === "live"', timeout=8000)
                 k = 0
@@ -121,8 +147,11 @@ with sync_playwright() as pw:
                     k += 1
                     if k == 4: shot(host, f'P30_live_{ev}'); shot(players[0], f'P31_phone_live_{ev}'); shot(players[1], f'P32_phone2_live_{ev}')
                 time.sleep(0.8); shot(host, f'P33_result_{ev}'); shot(players[0], f'P34_phone_result_{ev}')
+                lines = host.evaluate('window.__ERGS.H.game.event && window.__ERGS.H.game.event.result && window.__ERGS.H.game.event.result.lines.length')
+                assert lines and lines >= 1, f'{ev} result lines'
                 host.wait_for_function('!window.__ERGS.H.game.event', timeout=10000)
-        if time.time() - t0 > 420: raise AssertionError('party game did not finish in time: ' + str(st))
+            host.evaluate('window.__ERGS.H.game.stageEnds = Date.now() + 3000')
+        if time.time() - t0 > 780: raise AssertionError('party game did not finish in time: ' + str(st))
     host.wait_for_selector('.podium', timeout=5000); time.sleep(2.5)
     shot(host, 'P40_results')
     for pg in players: pg.wait_for_function('window.__ERGS.PL.mode === "results"', timeout=6000)
@@ -138,7 +167,7 @@ with sync_playwright() as pw:
     browser.close()
 srv.terminate()
 print('modes seen:', sorted(seen_modes))
-need = {'challenge', 'present', 'reveal', 'roll', 'board', 'event:build:live', 'event:freeze:live', 'event:bauble:live'}
+need = {'challenge', 'present', 'reveal', 'roll', 'board', 'reacted'} | {f'event:{g}:live' for g in SCORED}
 missing = need - seen_modes
 if missing: errors.append('never reached: ' + ', '.join(sorted(missing)))
 if errors:

@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     shot(host, '01_host_setup')
     # choose: 5 min, 4 teams, mixed, battle mode
     host.click('#s-mode button[data-v="race"]'); host.click('#s-dur button[data-v="5"]'); host.click('#s-teams button[data-v="4"]')
-    host.click('details summary'); host.fill('#s-custom', 'Who teaches Digital Technology? | Mr B | Mrs C | Dr D\nbad line')
+    host.click('details:has(#s-custom) summary'); host.fill('#s-custom', 'Who teaches Digital Technology? | Mr B | Mrs C | Dr D\nbad line')
     assert '1 question' in host.inner_text('#customMsg')
     host.click('#openRoom')
     host.wait_for_selector('.bigcode')

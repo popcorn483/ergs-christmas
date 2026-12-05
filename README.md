@@ -1,94 +1,143 @@
-# Snowball Showdown: the ERGS Christmas team game
+# Snowball Showdown: the ERGS Christmas team party game
 
-One file (`index.html`) runs everything: the teacher's big screen and every pupil's phone, tablet or PC.
+🎮 **Play:** https://popcorn483.github.io/ergs-christmas/
 
-## 1. Put it online (one time, about 5 minutes)
+One web page runs everything: the teacher's big screen and every pupil's phone, tablet or PC. It's Mario Party-style: teams earn snowflakes, captains roll dice round a board, and there's a team minigame every round.
 
-Pupils need a web link to join, so the file has to live on a website. The easiest option is **GitHub Pages**:
+## Running a game
 
-1. Create a new public repository (for example, `ergs-christmas`) and upload `index.html`.
-2. Go to **Settings → Pages → Branch: main / root → Save**.
-3. Your game will be at `https://<your-username>.github.io/ergs-christmas/`.
-
-Opening the file straight from your computer works for testing on a single PC. Pupils can't join that way.
-
-## 2. Run a game
-
-1. Open the link on the classroom PC and click **"I'm the teacher — host a game"**.
-2. Pick your settings, then click **Open the game room**. Put it on the projector.
-3. Pupils scan the QR code (or type the link) and enter the 6-digit code and their first name.
-4. **Move pupils between teams by dragging their name** onto another team. You can also click a name to send it to the next team, or use **⚖️ Balance teams**. ✎ gives a pupil a festive name and ✕ removes them.
+1. Open the link on the classroom PC, click **"I'm the teacher — host a game"** and pick your settings.
+2. Click **Open the game room** and put it on the projector.
+3. Pupils scan the QR code (or type the link), choose a **character**, enter the 6-digit code and their first name.
+4. **Drag pupils between teams.** You can also click a name to move it on, or use **⚖️ Balance teams**.
+   - **✎** gives a pupil a festive name.
+   - **✕** removes a pupil. Removed pupils can't rejoin that game.
 5. Press **▶ Start the game**.
 
-## Game modes
+### Late joiners welcome
 
-**🎲 Party Board (default, Mario Party-style).** Each round has three parts:
+Pupils can join at any point. They land on the smallest team with a fair share of snowflakes so they can catch up. Press **📱 Join** during the game to show the QR code and code big on screen. Press **🔒** to stop anyone new joining, and again to reopen.
 
-1. **Earn:** pupils beat quick challenges on their device (puzzles, maths, memory, reflex games and some quiz questions). Every win opens a present: snowflakes, jackpots, shields, team gifts, snowball raids… or the Grinch.
-2. **Roll:** each team's captain (a different pupil every round) rolls the dice on their phone. The team token moves round the board, landing on ❄️ bonus, 😈 Grinch, 🎁 gift, ❓ lucky or 🛷 sleigh-boost spaces. **Passing the ⭐ buys a Star** with the team's snowflakes.
-3. **Team game:** a minigame for the whole class (see below).
+## Settings
 
-The team with the most Stars wins. Three **bonus stars** are revealed at the end.
+- **Game mode**
+  - 🎲 **Party Board** (rounds, dice and stars).
+  - 🛷 **Sleigh Race** (timed, with team games about once a minute).
+- **Game length**
 
-**🛷 Sleigh Race.** A timed race to the North Pole, with team games popping up about once a minute.
+  | Length | Rounds | Time |
+  |---|---|---|
+  | ⚡ Quick | 4 | about 10 min |
+  | 🎄 Standard | 8 | about 20 min |
+  | 🌟 Epic | 12 | about 30 min |
+  | 🏆 Marathon | 16 | about 45 min |
+  | ⚙️ Custom | 3–20 | you choose |
 
-## Team games
+  Sleigh Race runs from 5 to 30 minutes.
+- **Board**
 
-You can also launch any of these from **🎮 Launch a team game**:
+  | Board | Style |
+  |---|---|
+  | 🏝️ Island Town | Balanced |
+  | 🚂 North Pole Express | Fast and chaotic |
+  | 🛶 Lough Erne Loop | Gentle |
+  | 😈 Grinch's Lair | Risky |
+  | 🎰 Surprise me | A different board each game |
+
+- **Year groups:** Years 8–10, Mixed or Years 11–14 sets the challenge difficulty.
+- **🤝 Kind mode** turns off stealing and the Grinch.
+- **🏷️ Name the teams** with your forms or houses.
+- **Emoji reactions** on/off, **festive names only**, and your **own quiz questions** (saved for next year).
+
+## How a Party Board round works
+
+1. **Earn.** Pupils beat quick challenges (puzzles, maths, memory, reflexes and some quiz questions) to open presents. A present can hold snowflakes, a jackpot, a shield, a team gift, a snowball raid or the Grinch.
+2. **Roll.** Each team's captain (a different pupil each round) rolls the dice on their phone. Passing the ⭐ buys a **Star**. The spaces are:
+   - ❄️ Bonus: snowflakes for the team.
+   - 😈 Grinch: the team loses some snowflakes.
+   - 🎁 Gift: a bigger snowflake bonus.
+   - ❓ Lucky: a surprise. It could be a free star, an ambush on a rival team, a flight to the Star or a Blizzard.
+   - 🛷 Sleigh boost: three extra spaces.
+   - 🏪 Elf Shop: gives the team an **item**. A 🎲 Double Dice rolls two dice, a 🛷 Golden Sleigh adds 4 spaces and a 🦌 Reindeer Express flies the team to the Star.
+   - 🔀 Snow Globe: swaps places with another team.
+   - 🎉 Party: a random bonus.
+3. **Team game.** A roulette picks one of the 14 minigames.
+
+The **last 3 rounds** pay double on the board. At the end, three **bonus stars** are revealed, and the team with the most Stars wins.
+
+## Characters
+
+Each character has a small perk, so pupils play differently every time:
+
+| Character | Perk |
+|---|---|
+| 🐧 Pip the Penguin | 30% chance to dodge raids |
+| 🧝 Jingle the Elf | Shields block two raids |
+| 🦌 Dash the Reindeer | +15% from presents |
+| ⛄ Frosty | The Grinch takes half |
+| 🦊 Ember the Fox | Raids steal 25% |
+| 🦉 Hoot the Owl | Streaks pay almost double |
+| 🎅 Little Nick | Team gifts 50% bigger |
+| 🐿️ Nutmeg the Squirrel | More jackpots |
+| 🤖 Bolt the Toy Robot | No coal, fewer Grinches |
+
+## The 14 team games
 
 | Game | How it works |
 |---|---|
-| ⚔️ Snowball Fight | Tap as fast as you can; best team average wins |
-| ⛄ Snowman Build-Off | Teams tap together; first finished snowman wins |
-| 🚦 Freeze! | Tap on green, freeze on red; red taps cost your team |
-| 🔴 Hot Bauble | Tap together to throw it to another team before it pops |
-| 🎁 Present Drop | Wait for green, then grab; fastest five win |
-| 😈 Grinch Attack | The whole class taps together to chase the Grinch away |
-| 🌨️ Blizzard | Double presents for 40 seconds |
+| ⚔️ Snowball Fight | Tap as fast as you can |
+| ⛄ Snowman Build-Off | Tap together; first finished snowman wins |
+| 🚦 Freeze! | Tap on green, freeze on red |
+| 🔴 Hot Bauble | Tap together to pass it on before it pops |
+| 🎁 Present Drop | Wait for green, then grab |
+| 😈 Grinch Attack | The whole class works together |
+| 🔔 Jingle Bell Rhythm | Tap in time with the bells |
+| 🔨 Whack-a-Grinch | Bop the Grinches, not the snowmen |
+| ❄️ Snowflake Catch | Catch snowflakes, avoid coal |
+| 🎅 Santa Says | Only tap when Santa says |
+| 💡 Fairy Light Memory | Repeat the growing light pattern |
+| 🧠 Brain Blitz | Rapid-fire puzzles |
+| 🦌 Reindeer Reflex | Fastest reactions over five rounds |
+| 🤝 Great Minds | Pick what your teammates will pick |
 
-## Teacher controls
+Everyone in a game plays the same sequence, so it's fair, and teams win on their average score. You can launch any game, or a 🌨️ Blizzard, from **🎮 Launch a team game**.
 
-- **⏸ Pause** freezes the game and all devices.
+## Teacher controls during a game
+
+- ⏸ **Pause** freezes the game.
 - **+30 s / +1 min** adds time.
-- **⏭ Roll dice now** skips straight to the dice.
-- **👥 Teams** lets you move pupils mid-game. Their snowflakes go with them.
-- **🏁 End game** goes straight to results.
-- **🔁 Play again** keeps everyone connected for another round.
-- If the teacher PC refreshes, choose **Resume** and pupils reconnect automatically.
-
-## Settings worth knowing
-
-- **Year groups:** Years 8–10, Mixed, or Years 11–14 changes the difficulty of the challenges.
-- **🤝 Kind mode** switches off stealing and the Grinch, which suits younger groups.
-- **Festive names only** gives every pupil a random name like "Jolly Penguin".
-- **Add your own quiz questions:** one per line, as `Question | right answer | wrong | wrong | wrong`. They're saved on that PC for next year.
-- Rude names are filtered automatically, and you can rename or remove anyone.
+- ⏭ **Roll dice now** skips straight to the dice.
+- 👥 **Teams** lets you move or remove pupils mid-game.
+- 📱 **Join** shows the QR code and code; 🔒 locks joining.
+- 🏁 **End game** goes straight to results.
+- 🔁 **Play again** keeps everyone connected.
+- If the PC refreshes, choose **Resume**. Every finished game goes into the **🏆 Hall of Fame** on the setup screen.
 
 ## Accessibility
 
-- Works on phones, tablets, Chromebooks and PCs, with full keyboard play: 1–4 answer, Space taps, 1–3 picks a present.
-- Every pupil has a ⚙️ menu with **text size**, **Calm mode** (no animations, no reflex games, longer memory time), **easy-read spacing** and sound on/off.
-- Answers use colour plus shape plus letter, so they work for colour-blind pupils. Screen readers get announcements, and the game respects "reduce motion" settings.
+- Works on phones, tablets, Chromebooks and PCs, with full keyboard play: 1–4 answer, Space taps, 1–9 for Whack-a-Grinch.
+- Each pupil's ⚙️ menu has text size, Calm mode (no animations or reflex games), easy-read spacing and sound on/off.
+- Answers use colour plus shape plus letter.
+- Screen readers get announcements, and the game respects "reduce motion".
 
-## Connections and the C2k network (please read)
+## Connections and the C2k network
 
-By default, devices connect **directly to the teacher's PC** (peer-to-peer, using the free PeerJS service). No set-up is needed. Some school networks block direct connections, so **do a quick test before the big day**: host a game and join from two phones, one on school Wi-Fi and one on mobile data.
+By default, devices connect directly to the teacher's PC (peer-to-peer). **Test with two phones first**: one on school Wi-Fi and one on mobile data.
 
-If pupils can't connect on the school network, switch on **school network mode**. It uses your own free Firebase project, which works on almost any network:
+If the school network blocks it, switch on **school network mode** with a free Firebase project:
 
 1. In the Firebase console, create a project, then **Build → Realtime Database → Create database**.
 2. Under **Rules**, paste the following and publish:
    ```json
    { "rules": { "ergsxmas": { "$code": { ".read": true, ".write": true } } } }
    ```
-   Only first names and scores pass through, and each game's data is deleted when the game is closed.
-3. Under **Project settings → Your apps → Web app**, copy the config.
-4. Open `index.html` in a text editor. Near the top, replace `window.ERGS_FIREBASE_CONFIG = window.ERGS_FIREBASE_CONFIG || null;` with your config, for example `window.ERGS_FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", databaseURL: "https://....firebasedatabase.app", projectId: "..." };`. Then re-upload the file.
+3. Under **Project settings → Web app**, copy the config.
+4. In `index.html`, near the top, set `window.ERGS_FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", databaseURL: "https://....firebasedatabase.app", projectId: "..." };`. Commit the file.
 
 The setup screen shows which connection type is in use.
 
-## What was tested
+## Testing
 
-- The game logic was checked in 60 complete simulated games of both modes, with up to 40 bot players and about 3 million automated checks. Every space type, star purchase, raid, shield and team game was exercised.
-- In a real browser, full games were played with 10 pupils on simulated phones and PCs, with no console errors. This covered both modes, every team game, drag-and-drop team moves, pause/resume, kicking, a pupil refreshing mid-game, a teacher refresh-and-resume, and "Play again".
-- The PeerJS and Firebase connection code was tested against stand-in versions of those services, including dropped connections and reconnection. The real services couldn't be reached from the build environment, so do the two-phone test above before using it with a class.
+- The game logic was checked in 80 complete simulated games (both modes, every board, item, space, perk and minigame), with about 4.7 million automated checks.
+- In a browser, full games were played with up to 10 simulated pupils on phones and PCs, with no console errors. This covered every minigame, characters, reactions, drag-and-drop, removing pupils, locking, late joining, pause, and refresh-and-resume for both pupils and teacher.
+- The PeerJS and Firebase connection code was tested against stand-in versions of those services, including dropped connections.

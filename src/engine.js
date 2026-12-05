@@ -38,15 +38,37 @@
     bauble: { name: 'Hot Bauble!', emoji: '🔴', blurb: 'If your team holds the bauble, TAP together to throw it on. Don\'t be holding it when it pops!', live: 25000 },
     drop: { name: 'Present Drop!', emoji: '🎁', blurb: 'Wait for green… then GRAB the present first!', live: 9000 },
     grinch: { name: 'Grinch Attack!', emoji: '😈', blurb: 'The whole school taps together to chase the Grinch away!', live: 12000 },
+    rhythm: { name: 'Jingle Bell Rhythm!', emoji: '🔔', blurb: 'Tap just as each bell reaches the line. Best team average wins!', live: 20000, scored: 60 },
+    whack: { name: 'Whack-a-Grinch!', emoji: '🔨', blurb: 'Bop the Grinches 😈 but NOT the snowmen ⛄!', live: 20000, scored: 90 },
+    catch: { name: 'Snowflake Catch!', emoji: '❄️', blurb: 'Tap the falling snowflakes. Avoid the coal!', live: 20000, scored: 90 },
+    santa: { name: 'Santa Says!', emoji: '🎅', blurb: 'Only tap when it says SANTA SAYS. Don\'t get tricked!', live: 21000, scored: 20 },
+    lights: { name: 'Fairy Light Memory!', emoji: '💡', blurb: 'Watch the lights flash, then copy the pattern. How long can you go?', live: 32000, scored: 30 },
+    blitz: { name: 'Brain Blitz!', emoji: '🧠', blurb: 'Answer as many quick-fire puzzles as you can!', live: 25000, scored: 40 },
+    reflex: { name: 'Reindeer Reflex!', emoji: '🦌', blurb: 'Tap the instant the reindeer appears. Five rounds!', live: 22000, scored: 500 },
+    minds: { name: 'Great Minds!', emoji: '🤝', blurb: 'Pick the answer you think your TEAMMATES will pick. Match each other to win!', live: 25500, scored: 3 },
     blizzard: { name: 'Blizzard Bonus!', emoji: '🌨️', blurb: 'All presents are worth DOUBLE for 40 seconds!', live: 0 },
   };
-  const TEAM_GAMES = ['snowball', 'build', 'freeze', 'bauble', 'drop', 'grinch'];
+  const TEAM_GAMES = ['snowball', 'build', 'freeze', 'bauble', 'drop', 'grinch', 'rhythm', 'whack', 'catch', 'santa', 'lights', 'blitz', 'reflex', 'minds'];
+  const MINDS_Q = 3;
+  const ITEMS = {
+    double: { emoji: '🎲', name: 'Double Dice', desc: 'Roll two dice' },
+    golden: { emoji: '🛷', name: 'Golden Sleigh', desc: '+4 spaces' },
+    warp: { emoji: '🦌', name: 'Reindeer Express', desc: 'Fly to just before the Star' },
+  };
   const TAP_GAMES = { snowball: 1, grinch: 1, build: 1, freeze: 1, bauble: 1 };
   const INTRO_MS = 4000, RESULT_MS = 6000, BLIZZARD_MS = 40000, COUNTDOWN_MS = 4000, GOLDEN_MS = 60000;
   const ROLL_MS = 10000, STEP_MS = 380, LAND_MS = 3800;
 
   // 24-space loop. The Star sits on one space and moves after each purchase.
-  const BOARD = ['start', 'blue', 'blue', 'gift', 'red', 'blue', 'lucky', 'blue', 'sleigh', 'blue', 'red', 'blue', 'gift', 'blue', 'lucky', 'blue', 'red', 'blue', 'sleigh', 'blue', 'gift', 'red', 'blue', 'lucky'];
+  const BOARD = ['start', 'blue', 'shop', 'gift', 'red', 'blue', 'lucky', 'blue', 'sleigh', 'party', 'red', 'blue', 'gift', 'blue', 'lucky', 'swap', 'red', 'blue', 'sleigh', 'blue', 'gift', 'red', 'shop', 'lucky'];
+  // Four maps for replay value — same 24-space loop, different layouts and moods
+  const BOARDS = {
+    island: { name: 'Island Town', emoji: '🏝️', desc: 'Balanced — a bit of everything', spaces: BOARD },
+    pole: { name: 'North Pole Express', emoji: '🚂', desc: 'Lots of sleigh boosts and shops — fast and chaotic',
+      spaces: ['start', 'sleigh', 'blue', 'shop', 'blue', 'lucky', 'red', 'sleigh', 'gift', 'blue', 'party', 'blue', 'shop', 'sleigh', 'red', 'blue', 'lucky', 'gift', 'blue', 'sleigh', 'swap', 'blue', 'red', 'lucky'] },
+    lough: { name: 'Lough Erne Loop', emoji: '🛶', desc: 'Gentle — more gifts, fewer Grinches', spaces: ['start', 'blue', 'gift', 'blue', 'lucky', 'blue', 'shop', 'gift', 'blue', 'party', 'blue', 'red', 'gift', 'blue', 'lucky', 'blue', 'swap', 'gift', 'blue', 'sleigh', 'blue', 'shop', 'gift', 'lucky'] },
+    lair: { name: 'Grinch\'s Lair', emoji: '😈', desc: 'Risky — Grinch spaces everywhere, big lucky rewards', spaces: ['start', 'red', 'lucky', 'blue', 'red', 'swap', 'lucky', 'red', 'sleigh', 'blue', 'red', 'party', 'lucky', 'red', 'gift', 'blue', 'red', 'lucky', 'shop', 'red', 'blue', 'swap', 'red', 'lucky'] },
+  };
   const SPACE_INFO = {
     start: { emoji: '🏫', label: 'ERGS' },
     blue: { emoji: '❄️', label: 'Snowflakes' },
@@ -54,6 +76,9 @@
     gift: { emoji: '🎁', label: 'Gift' },
     lucky: { emoji: '❓', label: 'Lucky' },
     sleigh: { emoji: '🛷', label: 'Sleigh boost' },
+    shop: { emoji: '🏪', label: 'Elf Shop' },
+    swap: { emoji: '🔀', label: 'Snow Globe swap' },
+    party: { emoji: '🎉', label: 'Party' },
   };
 
   function HostGame(settings, opts) {
@@ -70,7 +95,7 @@
     this.phase = 'lobby';
     this.players = {};
     this.order = [];
-    this.teams = TEAM_DEFS.slice(0, this.settings.teams).map(function (t) { return Object.assign({}, t); });
+    this.teams = this.makeTeams();
     this.feed = [];
     this.feedId = 0;
     this.toastId = 0;
@@ -89,18 +114,27 @@
     this.hostDirty = true;
     this.goldenAnnounced = false;
     this.banned = {};
+    this.reactions = []; this.reactId = 0;
     this.resetParty();
   }
 
   const P = HostGame.prototype;
+  P.makeTeams = function () {
+    const names = this.settings.teamNames || [];
+    return TEAM_DEFS.slice(0, this.settings.teams).map(function (t, i) {
+      const n = String(names[i] || '').replace(/[<>&"]/g, '').trim().slice(0, 14);
+      return Object.assign({}, t, n ? { name: n } : {});
+    });
+  };
   P.isParty = function () { return this.settings.mode !== 'race'; };
   P.resetParty = function () {
     this.stage = null; this.stageEnds = 0; this.round = 0; this.board = null; this.turn = null; this.turnOrder = []; this.turnIdx = 0;
     this.teamStats = {}; this.gameBag = []; this.blizzardNext = false;
     const self = this;
-    this.teams.forEach(function (t) { self.teamStats[t.id] = { stars: 0, games: 0, capIdx: 0 }; });
+    this.teams.forEach(function (t) { self.teamStats[t.id] = { stars: 0, games: 0, capIdx: 0, items: [] }; });
   };
-  P.stats = function (tid) { if (!this.teamStats[tid]) this.teamStats[tid] = { stars: 0, games: 0, capIdx: 0 }; return this.teamStats[tid]; };
+  P.stats = function (tid) { if (!this.teamStats[tid]) this.teamStats[tid] = { stars: 0, games: 0, capIdx: 0, items: [] }; if (!this.teamStats[tid].items) this.teamStats[tid].items = []; return this.teamStats[tid]; };
+  P.isLastChance = function () { return this.isParty() && this.settings.rounds >= 5 && this.round > this.settings.rounds - 3; };
 
   P.rand = function (n) { return Math.floor(this.rng() * n); };
   P.touchAll = function () { this.allDirty = true; this.hostDirty = true; };
@@ -174,7 +208,10 @@
       case 'raid': return this.onRaid(p, msg);
       case 'tap': return this.onTap(p, msg);
       case 'grab': return this.onGrab(p, msg);
-      case 'roll': return this.onRoll(p);
+      case 'roll': return this.onRoll(p, msg);
+      case 'score': return this.onScore(p, msg);
+      case 'react': return this.onReact(p, msg);
+      case 'char': return this.onCharacter(p, msg);
       case 'leave': if (p) { p.online = false; this.touch(pid); } return;
     }
   };
@@ -187,6 +224,7 @@
       p.online = true; this.touch(pid); return;
     }
     if (this.phase === 'ended') { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'ended'; return; }
+    if (this.settings.locked) { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'locked'; return; }
     if (this.activeList().length >= 80) { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'full'; return; }
     let name;
     const cleaned = Content.cleanName(msg.name);
@@ -194,8 +232,10 @@
     name = this.uniqueName(name, pid);
     const act = this.activeList();
     const avg = act.length ? act.reduce(function (s, q) { return s + q.stash; }, 0) / act.length : 0;
+    const chars = Content.CHARACTERS.map(function (c) { return c.id; });
+    const late = this.phase === 'play';
     p = {
-      pid: pid, name: name, team: this.smallestTeam(), stash: this.phase === 'play' ? Math.round(avg * 0.3) : 0, shield: false, streak: 0, bestStreak: 0,
+      pid: pid, name: name, char: chars.indexOf(msg.char) !== -1 ? msg.char : chars[this.rand(chars.length)], team: this.smallestTeam(), stash: late ? Math.round(avg * 0.75) : 0, lastReact: 0, shield: false, streak: 0, bestStreak: 0,
       solved: 0, correct: 0, stolen: 0, lost: 0, given: 0, raids: 0, jackpots: 0, pending: null, reveal: null, revealId: 0,
       online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: !cleaned.ok && !this.settings.safeNames && String(msg.name || '').trim().length > 0,
       taps: 0, redTaps: 0, tapTotal: 0, grabMs: null, offers: 0,
@@ -203,8 +243,27 @@
     this.players[pid] = p;
     this.order.push(pid);
     if (p.renamed) this.toast(p, 'Your name was swapped for a festive one 🎄', 'info');
-    if (this.phase === 'play') this.addFeed(p.name + ' joined ' + this.teams[p.team].name + '!', p.team, 'join');
+    if (late) {
+      this.addFeed('👋 ' + p.name + ' joined Team ' + this.teams[p.team].name + '!', p.team, 'join');
+      this.toast(p, '👋 Welcome! You\'re on Team ' + this.teams[p.team].name + (p.stash ? ' — here\'s ' + p.stash + ' snowflakes to catch up!' : '!'), 'good');
+    }
     this.touchAll();
+  };
+
+  P.setLock = function (on) { this.settings.locked = !!on; this.touchAll(); };
+  P.onReact = function (p, msg) {
+    if (!p || p.kicked || this.settings.reactions === false || this.phase === 'ended') return;
+    const now = this.now();
+    if (now - (p.lastReact || 0) < 1500) return;
+    const i = msg.i | 0; if (i < 0 || i >= Content.REACTIONS.length) return;
+    p.lastReact = now;
+    this.reactions.push({ id: ++this.reactId, e: Content.REACTIONS[i], char: p.char, team: p.team });
+    if (this.reactions.length > 40) this.reactions.shift();
+    this.hostDirty = true;
+  };
+  P.onCharacter = function (p, msg) {
+    if (!p || p.kicked || this.phase !== 'lobby') return;
+    if (Content.CHARACTERS.some(function (c) { return c.id === msg.char; })) { p.char = msg.char; this.touchAll(); }
   };
 
   P.onTeamChoice = function (p, msg) {
@@ -219,7 +278,7 @@
   };
 
   P.base = function (p) {
-    let b = 20 + 4 * Math.min(p.streak, 15);
+    let b = 20 + (p.char === 'owl' ? 7 : 4) * Math.min(p.streak, 15);
     const st = this.standings();
     const me = st.find(function (t) { return t.id === p.team; });
     const leader = st.find(function (t) { return t.rank === 1; });
@@ -235,6 +294,8 @@
     const hasRivals = this.activeList().some(function (q) { return q.team !== p.team; });
     if (!hasRivals) { w.teamgift = (w.teamgift || 0) + (w.raid || 0); w.raid = 0; }
     if (p.shield) { w.medium += w.shield; w.shield = 0; }
+    if (p.char === 'squirrel') w.jackpot = (w.jackpot || 0) * 2.5;
+    if (p.char === 'robot') { w.small += (w.coal || 0) + (w.grinch || 0) / 2; w.coal = 0; w.grinch = (w.grinch || 0) / 2; }
     let total = 0; Object.keys(w).forEach(function (k) { total += w[k]; });
     let r = this.rng() * total;
     for (const k in w) { r -= w[k]; if (r < 0) return k; }
@@ -267,6 +328,10 @@
   };
 
   P.amountFor = function (kind, base, p) {
+    if (p && p.char === 'reindeer' && ['small', 'medium', 'large', 'jackpot', 'boost', 'cracker'].indexOf(kind) !== -1) return Math.round(this.amountFor0(kind, base, p) * 1.15);
+    return this.amountFor0(kind, base, p);
+  };
+  P.amountFor0 = function (kind, base, p) {
     switch (kind) {
       case 'small': return base;
       case 'medium': return base * 2;
@@ -297,11 +362,11 @@
         if (kind === 'large') this.addFeed('☃️ ' + p.name + ' found a snowdrift (+' + amount + ')', p.team, 'gift');
         break;
       case 'shield':
-        amount = this.amountFor(kind, base, p); p.stash += amount; p.shield = true; text = 'Elf shield up! Your next raid is blocked. +' + amount; break;
+        amount = this.amountFor(kind, base, p); p.stash += amount; p.shield = p.char === 'elf' ? 2 : 1; text = 'Elf shield up! Your next ' + (p.shield > 1 ? '2 raids are' : 'raid is') + ' blocked. +' + amount; break;
       case 'cracker':
-        amount = base; p.stash += amount; joke = Content.JOKES[this.rand(Content.JOKES.length)]; text = '+' + amount + ' and a joke!'; break;
+        amount = this.amountFor('cracker', base, p); p.stash += amount; joke = Content.JOKES[this.rand(Content.JOKES.length)]; text = '+' + amount + ' and a joke!'; break;
       case 'teamgift': {
-        amount = base;
+        amount = p.char === 'santa' ? Math.round(base * 1.5) : base;
         const mates = this.teamMembers(p.team);
         const self = this;
         mates.forEach(function (m) { m.stash += amount; if (m.pid !== p.pid) self.toast(m, '🎀 ' + p.name + ' gave the whole team +' + amount + '!', 'good'); });
@@ -311,7 +376,7 @@
         break;
       }
       case 'grinch': {
-        amount = Math.round(p.stash * 0.15); p.stash -= amount; p.lost += amount; text = amount ? 'The Grinch stole ' + amount + '!' : 'The Grinch found nothing to steal. Phew!';
+        amount = Math.round(p.stash * (p.char === 'frosty' ? 0.07 : 0.15)); p.stash -= amount; p.lost += amount; text = amount ? 'The Grinch stole ' + amount + '!' : 'The Grinch found nothing to steal. Phew!';
         this.addFeed('😈 The Grinch got ' + p.name + (amount ? ' (−' + amount + ')' : ''), p.team, 'bad');
         break;
       }
@@ -330,7 +395,7 @@
   P.raidTargets = function (p) {
     const self = this;
     return this.activeList().filter(function (q) { return q.team !== p.team; }).sort(function (a, b) { return b.stash - a.stash; }).slice(0, 24).map(function (q) {
-      return { pid: q.pid, name: q.name, team: q.team, stash: q.stash, emblem: self.teams[q.team].emblem };
+      return { pid: q.pid, name: q.name, char: q.char, team: q.team, stash: q.stash, emblem: self.teams[q.team].emblem };
     });
   };
 
@@ -342,12 +407,16 @@
   };
 
   P.doRaid = function (p, target) {
-    const pct = p.pending ? p.pending.pct : 0.2;
+    const pct = (p.pending ? p.pending.pct : 0.2) + (p.char === 'fox' ? 0.05 : 0);
     p.pending = null;
     p.raids++;
     let text;
-    if (target.shield) {
-      target.shield = false;
+    if (!target.shield && target.char === 'penguin' && this.rng() < 0.3) {
+      text = target.name + ' slid out of the way! 🐧 (Penguin dodge)';
+      this.toast(target, '🐧 You slipped away from ' + p.name + '\'s snowball!', 'good');
+      this.addFeed('🐧 ' + target.name + ' dodged ' + p.name + '\'s snowball!', target.team, 'block');
+    } else if (target.shield) {
+      target.shield = Math.max(0, (target.shield === true ? 1 : target.shield) - 1);
       text = target.name + '\'s elf shield blocked your snowball!';
       this.toast(target, '🛡️ Your elf shield blocked a snowball from ' + p.name + '!', 'good');
       this.addFeed('🛡️ ' + target.name + ' blocked ' + p.name + '\'s snowball!', target.team, 'block');
@@ -399,8 +468,10 @@
       e.need = this.baubleNeed(e.holder); e.passes = 0; e.lastThrower = null;
       e.liveDur = 18000 + this.rand(10000);
     }
+    e.seed = 1 + this.rand(2000000000);
+    if (type === 'minds') { const qs = Content.shuffle(this.rng, Content.OPINIONS.map(function (_, i) { return i; })); e.qs = qs.slice(0, MINDS_Q); }
     this.event = e;
-    this.activeList().forEach(function (p) { p.taps = 0; p.redTaps = 0; p.tapTotal = 0; p.grabMs = null; });
+    this.activeList().forEach(function (p) { p.taps = 0; p.redTaps = 0; p.tapTotal = 0; p.grabMs = null; p.gscore = 0; p.gpicks = []; });
     this.eventCount++;
     this.addFeed(EVENT_INFO[type].emoji + ' ' + EVENT_INFO[type].name, null, 'event');
     this.touchAll();
@@ -444,6 +515,34 @@
       p.taps += add;
       if (e.type === 'grinch') { e.progress += add; if (e.progress >= e.target) this.endEventLive(); }
     }
+  };
+
+  P.onScore = function (p, msg) {
+    const e = this.event;
+    if (!p || p.kicked || !e || !EVENT_INFO[e.type].scored) return;
+    if (e.phase !== 'live' && !(e.phase === 'result' && this.now() - (e.phaseEnds - RESULT_MS) < 800)) return;
+    if (e.type === 'minds') {
+      if (!Array.isArray(msg.picks)) return;
+      p.gpicks = msg.picks.slice(0, MINDS_Q).map(function (x) { return (x === null || x === undefined) ? null : Math.max(0, Math.min(3, x | 0)); });
+    } else {
+      const v = Number(msg.v);
+      if (!Number.isFinite(v)) return;
+      p.gscore = Math.max(0, Math.min(EVENT_INFO[e.type].scored, Math.round(v)));
+    }
+    this.hostDirty = true;
+  };
+  P.mindsTeam = function (tid) {
+    const e = this.event, m = this.onlineMembers(tid);
+    if (!m.length) return null;
+    let total = 0; const per = [];
+    for (let q = 0; q < MINDS_Q; q++) {
+      const counts = [0, 0, 0, 0];
+      m.forEach(function (p) { const c = p.gpicks && p.gpicks[q]; if (c !== null && c !== undefined) counts[c]++; });
+      const best = Math.max.apply(null, counts);
+      const share = best / m.length;
+      total += share; per.push({ pick: counts.indexOf(best), share: share });
+    }
+    return { score: total, per: per };
   };
 
   P.passBauble = function (p) {
@@ -537,6 +636,24 @@
         result.lines.push({ text: 'The Grinch escaped with 10% of everyone\'s snowflakes!' });
         this.addFeed('😈 The Grinch got away with everyone\'s snowflakes!', null, 'bad');
       }
+    } else if (EVENT_INFO[e.type].scored) {
+      const info = EVENT_INFO[e.type];
+      let ranked;
+      if (e.type === 'minds') {
+        ranked = this.teams.map(function (t) { const r = self.mindsTeam(t.id); return r ? { id: t.id, v: r.score, r: r } : null; }).filter(Boolean)
+          .sort(function (a, b) { return b.v - a.v; })
+          .map(function (t) { return { id: t.id, text: Math.round(t.v / MINDS_Q * 100) + '% in agreement' }; });
+        result.minds = e.qs.map(function (qi, q) { const o = Content.OPINIONS[qi]; return { q: o[0], picks: self.teams.map(function (t) { const r = self.mindsTeam(t.id); return r ? { team: t.id, pick: o[1][r.per[q].pick], share: Math.round(r.per[q].share * 100) } : null; }).filter(Boolean) }; });
+      } else {
+        ranked = this.teams.map(function (t) { return { id: t.id, v: onlineAvg(t.id, function (p) { return p.gscore || 0; }) }; })
+          .filter(function (t) { return t.v !== null; }).sort(function (a, b) { return b.v - a.v; })
+          .map(function (t) { return { id: t.id, text: (Math.round(t.v * 10) / 10) + ' points each' }; });
+        const best = act.filter(function (p) { return p.gscore > 0; }).sort(function (a, b) { return b.gscore - a.gscore; })[0];
+        if (best) result.mvp = { name: best.name, team: best.team, score: best.gscore };
+      }
+      this.awardTeams(ranked, eb, info.name.replace('!', ''), result);
+      if (result.mvp) result.lines.push({ team: result.mvp.team, text: '⭐ Top player: ' + result.mvp.name + ' (' + result.mvp.score + ')' });
+      if (!result.lines.length) result.lines.push({ text: 'Nobody played this one — no prizes!' });
     } else if (e.type === 'drop') {
       const grabbers = act.filter(function (p) { return p.grabMs !== null && p.grabMs > 0; }).sort(function (a, b) { return a.grabMs - b.grabMs; });
       const prize = [3, 2, 1.5, 1, 1];
@@ -562,15 +679,18 @@
   // ---------- party board ----------
   P.initBoard = function () {
     const self = this;
-    this.board = { spaces: BOARD.slice(), pos: {}, star: 0 };
+    let id = this.settings.board;
+    const ids = Object.keys(BOARDS);
+    if (!BOARDS[id]) id = ids[this.rand(ids.length)];
+    this.board = { id: id, name: BOARDS[id].name, spaces: BOARDS[id].spaces.slice(), pos: {}, star: 0 };
     this.teams.forEach(function (t) { self.board.pos[t.id] = 0; });
     this.board.star = this.pickStarSpace(0);
   };
   P.pickStarSpace = function (avoid) {
-    const n = BOARD.length, cands = [];
+    const sp = this.board.spaces, n = sp.length, cands = [];
     for (let i = 1; i < n; i++) {
       const d = Math.min(Math.abs(i - avoid), n - Math.abs(i - avoid));
-      if (BOARD[i] !== 'sleigh' && d >= 6) cands.push(i);
+      if (sp[i] !== 'sleigh' && d >= 6) cands.push(i);
     }
     return cands[this.rand(cands.length)];
   };
@@ -583,6 +703,7 @@
     this.turn = null;
     if (this.blizzardNext) { this.blizzardNext = false; this.blizzardUntil = this.now() + BLIZZARD_MS; this.addFeed('🌨️ BLIZZARD! Double presents this round!', null, 'event'); }
     if (this.round === this.settings.rounds && this.settings.rounds > 1) this.addFeed('⭐ FINAL ROUND! Every present is worth double!', null, 'event');
+    else if (this.isLastChance() && this.round === this.settings.rounds - 2) this.addFeed('🔥 LAST 3 ROUNDS! Board spaces are worth double!', null, 'event');
     else this.addFeed('🎄 Round ' + this.round + ' of ' + this.settings.rounds + ' — earn snowflakes!', null, 'event');
     this.touchAll();
   };
@@ -604,23 +725,30 @@
     if (cap) this.toast(cap, '🎲 You\'re the captain! Roll the dice for Team ' + this.teams[tid].name + '!', 'good');
     this.touchAll();
   };
-  P.onRoll = function (p) {
+  P.onRoll = function (p, msg) {
     const t = this.turn;
     if (!p || !t || this.stage !== 'board' || t.sub !== 'roll' || this.paused) return;
     if (p.pid !== t.captain) return;
-    this.doRoll(false);
+    const items = this.stats(t.team).items;
+    const item = msg && typeof msg.item === 'string' && items.indexOf(msg.item) !== -1 ? msg.item : null;
+    if (item) items.splice(items.indexOf(item), 1);
+    this.doRoll(false, item);
   };
-  P.doRoll = function (auto) {
-    const t = this.turn, n = BOARD.length;
-    t.dice = 1 + this.rand(6);
+  P.doRoll = function (auto, item) {
+    const t = this.turn, SP = this.board.spaces, n = SP.length;
+    t.item = item || null;
+    if (item === 'double') { t.dice2 = [1 + this.rand(6), 1 + this.rand(6)]; t.dice = t.dice2[0] + t.dice2[1]; }
+    else if (item === 'golden') { t.dice = 1 + this.rand(6) + 4; }
+    else if (item === 'warp') { t.dice = Math.max(1, (this.board.star - 1 - t.from + n) % n) || n - 1; }
+    else t.dice = 1 + this.rand(6);
     t.auto = auto;
     const path = [];
     let pos = t.from;
     for (let i = 0; i < t.dice; i++) { pos = (pos + 1) % n; path.push(pos); }
-    if (BOARD[pos] === 'sleigh') { t.boost = true; for (let i = 0; i < 3; i++) { pos = (pos + 1) % n; path.push(pos); } }
+    if (SP[pos] === 'sleigh') { t.boost = true; for (let i = 0; i < 3; i++) { pos = (pos + 1) % n; path.push(pos); } }
     t.path = path; t.to = pos;
     t.sub = 'move'; t.moveStart = this.now(); t.ends = this.now() + 700 + path.length * STEP_MS;
-    this.addFeed('🎲 ' + t.captainName + ' rolled a ' + t.dice + ' for Team ' + this.teams[t.team].name + (auto ? ' (auto)' : ''), t.team, 'info');
+    this.addFeed((item ? ITEMS[item].emoji + ' ' + ITEMS[item].name + '! ' : '🎲 ') + t.captainName + (item === 'warp' ? ' flew' : ' rolled a ' + t.dice) + ' for Team ' + this.teams[t.team].name + (auto ? ' (auto)' : ''), t.team, 'info');
     this.touchAll();
   };
   P.payFromTeam = function (tid, cost) {
@@ -634,7 +762,7 @@
   };
   P.land = function () {
     const t = this.turn, tid = t.team, team = this.teams[tid], self = this;
-    const B = this.boardBase();
+    const B = this.boardBase() * (this.isLastChance() ? 2 : 1);
     const members = this.teamMembers(tid);
     this.board.pos[tid] = t.to;
     const lines = [];
@@ -654,9 +782,29 @@
       }
     }
     if (t.boost) lines.push('🛷 Sleigh boost! +3 spaces');
-    const sp = BOARD[t.to];
+    const SP = this.board.spaces, sp = SP[t.to];
     t.space = sp;
-    if (sp === 'blue' || sp === 'start' || sp === 'sleigh') {
+    if (sp === 'shop') {
+      const st = this.stats(tid), keys = Object.keys(ITEMS);
+      if (st.items.length < 2) {
+        const it = keys[this.rand(keys.length)]; st.items.push(it);
+        lines.push('🏪 Elf Shop! Got a ' + ITEMS[it].emoji + ' ' + ITEMS[it].name + ' (' + ITEMS[it].desc + ')');
+        members.forEach(function (p) { self.toast(p, '🏪 Your team got a ' + ITEMS[it].name + '! Your captain can use it on a roll.', 'good'); });
+      } else { members.forEach(function (p) { p.stash += B; }); lines.push('🏪 Shop\'s bag is full! +' + B + ' each instead'); }
+    } else if (sp === 'swap') {
+      const others = this.teamsWithPlayers(false).filter(function (x) { return x !== tid; });
+      if (others.length) {
+        const o = others[this.rand(others.length)], op = this.board.pos[o];
+        this.board.pos[o] = t.to; this.board.pos[tid] = op; t.warp = op;
+        lines.push('🔀 Snow Globe! Swapped places with Team ' + this.teams[o].name + '!');
+        this.addFeed('🔀 Team ' + team.name + ' swapped places with Team ' + this.teams[o].name + '!', tid, 'event');
+      } else lines.push('🔀 Nobody to swap with!');
+    } else if (sp === 'party') {
+      const r = this.rand(3);
+      if (r === 0) { const a = Math.round(B / 2); this.activeList().forEach(function (p) { p.stash += a; }); lines.push('🎉 Christmas party! EVERYONE gets +' + a); }
+      else if (r === 1) { const a = B * 2; members.forEach(function (p) { p.stash += a; }); this.blizzardNext = true; lines.push('🎉 Party bonus +' + a + ' each, and a Blizzard next round!'); }
+      else { this.board.star = (t.to + 3) % SP.length; if (SP[this.board.star] === 'sleigh') this.board.star = (this.board.star + 1) % SP.length; lines.push('🎉 Star shuffle! The ⭐ moved just ahead of you!'); }
+    } else if (sp === 'blue' || sp === 'start' || sp === 'sleigh') {
       members.forEach(function (p) { p.stash += B; });
       lines.push('❄️ +' + B + ' each');
     } else if (sp === 'gift') {
@@ -665,13 +813,13 @@
       lines.push('🎁 Gift space! +' + a + ' each');
     } else if (sp === 'red') {
       if (this.settings.raids) {
-        members.forEach(function (p) { const l = Math.round(p.stash * 0.1); p.stash -= l; p.lost += l; });
+        members.forEach(function (p) { const l = Math.round(p.stash * (p.char === 'frosty' ? 0.05 : 0.1)); p.stash -= l; p.lost += l; });
         lines.push('😈 Grinch space! −10% each');
         members.forEach(function (p) { self.toast(p, '😈 Grinch space! Your team lost 10%', 'bad'); });
       } else lines.push('😴 Grinch space… but he\'s asleep!');
     } else if (sp === 'lucky') {
       let r = this.rand(100);
-      if (r < 8) { this.stats(tid).stars++; lines.push('❓ LUCKY! A FREE STAR! ⭐'); this.addFeed('❓⭐ Team ' + team.name + ' found a FREE STAR!', tid, 'jackpot'); }
+      if (r < 8) { this.stats(tid).stars++; members.forEach(function (p) { self.toast(p, '⭐ FREE STAR for your team!', 'good'); }); lines.push('❓ LUCKY! A FREE STAR! ⭐'); this.addFeed('❓⭐ Team ' + team.name + ' found a FREE STAR!', tid, 'jackpot'); }
       else if (r < 35) { const a = B * 3; members.forEach(function (p) { p.stash += a; }); lines.push('❓ Lucky jackpot! +' + a + ' each'); }
       else if (r < 55 && this.settings.raids) {
         const rivals = this.teamsWithPlayers(false).filter(function (x) { return x !== tid; });
@@ -683,7 +831,7 @@
           this.addFeed('❓ Team ' + team.name + ' ambushed Team ' + this.teams[rich].name + ' for ' + pot + '!', tid, 'raid');
         } else { const a = B * 2; members.forEach(function (p) { p.stash += a; }); lines.push('❓ +' + a + ' each'); }
       } else if (r < 75) {
-        const target = (this.board.star - 1 + BOARD.length) % BOARD.length;
+        const target = (this.board.star - 1 + SP.length) % SP.length;
         this.board.pos[tid] = target; t.warp = target;
         lines.push('❓ Reindeer express! Flown next to the Star!');
       } else { this.blizzardNext = true; lines.push('❓ Blizzard! Double presents for everyone next round'); }
@@ -801,7 +949,7 @@
     if (settings) {
       this.settings = Object.assign(this.settings, settings);
       this.settings.teams = Math.max(2, Math.min(6, this.settings.teams | 0));
-      this.teams = TEAM_DEFS.slice(0, this.settings.teams).map(function (t) { return Object.assign({}, t); });
+      this.teams = this.makeTeams();
     }
     const self = this;
     this.order = this.order.filter(function (id) { return !self.players[id].kicked; });
@@ -926,9 +1074,9 @@
     ];
     defs.forEach(function (d) {
       const w = top(d[0]);
-      if (w) awards.push({ key: d[0], emoji: d[1], title: d[2], desc: d[3], pid: w.pid, name: w.name, team: w.team, value: d[4](w) });
+      if (w) awards.push({ key: d[0], emoji: d[1], title: d[2], desc: d[3], pid: w.pid, name: w.name, char: w.char, team: w.team, value: d[4](w) });
     });
-    const ranking = act.slice().sort(function (a, b) { return b.stash - a.stash; }).map(function (p, i) { return { pid: p.pid, name: p.name, team: p.team, stash: p.stash, rank: i + 1 }; });
+    const ranking = act.slice().sort(function (a, b) { return b.stash - a.stash; }).map(function (p, i) { return { pid: p.pid, name: p.name, char: p.char, team: p.team, stash: p.stash, rank: i + 1 }; });
     return { teams: teamsSorted, awards: awards, ranking: ranking, bonus: bonus, party: this.isParty(), teamDefs: self.teams };
   };
 
@@ -936,7 +1084,7 @@
   P.turnView = function () {
     const t = this.turn; if (!t) return null;
     const now = this.clock();
-    return { team: t.team, captain: t.captain, captainName: t.captainName, sub: t.sub, left: Math.max(0, t.ends - now), dice: t.sub === 'roll' ? null : t.dice, path: t.sub === 'roll' ? [] : t.path, from: t.from, to: t.to, since: t.moveStart ? now - t.moveStart : 0, lines: t.sub === 'land' ? t.lines : null, star: t.sub === 'land' ? t.star : null, auto: t.auto, warp: t.warp, idx: this.turnIdx, of: this.turnOrder.length };
+    return { team: t.team, captain: t.captain, captainName: t.captainName, sub: t.sub, left: Math.max(0, t.ends - now), dice: t.sub === 'roll' ? null : t.dice, path: t.sub === 'roll' ? [] : t.path, from: t.from, to: t.to, since: t.moveStart ? now - t.moveStart : 0, lines: t.sub === 'land' ? t.lines : null, star: t.sub === 'land' ? t.star : null, auto: t.auto, warp: t.warp, idx: this.turnIdx, of: this.turnOrder.length, items: this.stats(t.team).items.slice(), item: t.sub === 'roll' ? null : t.item, dice2: t.sub === 'roll' ? null : t.dice2 };
   };
   P.common = function () {
     const now = this.now();
@@ -947,12 +1095,14 @@
       blizzard: this.isBlizzard() ? Math.max(0, this.blizzardUntil - now) : 0,
       golden: this.isGolden(),
       teams: this.standings(),
+      reactions: this.settings.reactions !== false,
       settings: { difficulty: this.settings.difficulty, types: this.settings.types, cats: this.settings.cats, custom: this.settings.custom, teamChoice: this.settings.teamChoice, raids: this.settings.raids },
     };
     if (this.isParty() && this.phase === 'play') {
       c.stage = this.stage; c.round = this.round; c.rounds = this.settings.rounds;
       c.turn = this.turnView();
       c.star = this.board ? this.board.star : 0;
+      c.lastChance = this.isLastChance();
     }
     return c;
   };
@@ -971,6 +1121,11 @@
       });
     }
     if (e.type === 'freeze') v.segs = e.segs;
+    if (EVENT_INFO[e.type].scored) {
+      v.seed = e.seed;
+      if (e.type === 'minds') { v.qs = e.qs; v.answered = this.activeList().filter(function (p) { return p.gpicks && p.gpicks.some(function (x) { return x !== null && x !== undefined; }); }).length; }
+      else v.teamTaps = this.teams.map(function (t) { const m = self.onlineMembers(t.id); return m.length ? Math.round(m.reduce(function (s, p) { return s + (p.gscore || 0); }, 0) / m.length * 10) / 10 : 0; });
+    }
     if (e.type === 'build') { v.targets = e.targets; v.prog = e.prog; v.finished = e.finished; }
     if (e.type === 'bauble') { v.holder = e.holder; v.need = e.need; v.passes = e.passes; v.lastThrower = e.lastThrower; v.lastFrom = e.lastFrom; if (e.phase === 'live') v.left = null; }
     if (forPid) { const p = this.players[forPid]; if (p) { v.myTaps = p.taps; v.myRed = p.redTaps; v.myGrab = p.grabMs; } }
@@ -987,7 +1142,7 @@
     }
     if (p.kicked) return { phase: 'kicked' };
     const v = Object.assign(c, {
-      me: { pid: p.pid, name: p.name, team: p.team, stash: p.stash, shield: p.shield, streak: p.streak, correct: p.correct, solved: p.solved, base: this.base(p) },
+      me: { pid: p.pid, name: p.name, char: p.char, team: p.team, stash: p.stash, shield: p.shield, streak: p.streak, correct: p.correct, solved: p.solved, base: this.base(p) },
       pending: p.pending ? { kind: p.pending.kind, id: p.pending.id, left: p.pending.deadline ? Math.max(0, p.pending.deadline - this.now()) : 0 } : null,
       reveal: p.reveal,
       toasts: p.toasts,
@@ -995,9 +1150,9 @@
     });
     if (this.isParty() && this.phase === 'play') v.starCost = this.starCost(p.team);
     if (p.pending && p.pending.kind === 'raid') v.targets = this.raidTargets(p);
-    if (this.phase === 'lobby' || this.phase === 'countdown') v.teammates = this.teamMembers(p.team).map(function (m) { return m.name; });
+    if (this.phase === 'lobby' || this.phase === 'countdown') v.teammates = this.teamMembers(p.team).map(function (m) { return { name: m.name, char: m.char }; });
     if (this.phase === 'ended' && this.results) {
-      v.results = { teams: this.results.teams, party: this.results.party, bonus: this.results.bonus, awards: this.results.awards.map(function (a) { return { emoji: a.emoji, title: a.title, name: a.name, team: a.team, value: a.value, mine: a.pid === pid }; }),
+      v.results = { teams: this.results.teams, party: this.results.party, bonus: this.results.bonus, awards: this.results.awards.map(function (a) { return { emoji: a.emoji, title: a.title, name: a.name, char: a.char, team: a.team, value: a.value, mine: a.pid === pid }; }),
         myRank: (this.results.ranking.find(function (r) { return r.pid === pid; }) || {}).rank, players: this.results.ranking.length };
     }
     return v;
@@ -1011,7 +1166,7 @@
     c.results = this.results;
     c.duration = this.settings.durationMin * 60000;
     c.settingsFull = this.settings;
-    if (this.board) c.board = { spaces: this.board.spaces, pos: this.board.pos, star: this.board.star };
+    if (this.board) c.board = { id: this.board.id, name: this.board.name, spaces: this.board.spaces, pos: this.board.pos, star: this.board.star };
     return c;
   };
 
@@ -1024,7 +1179,7 @@
     return out;
   };
 
-  const SAVE_KEYS = ['phase', 'players', 'order', 'teams', 'feed', 'feedId', 'toastId', 'paused', 'pausedAt', 'startedAt', 'endsAt', 'countdownEnds', 'nextEventAt', 'eventCount', 'blizzardUntil', 'results', 'goldenAnnounced', 'banned',
+  const SAVE_KEYS = ['phase', 'players', 'order', 'teams', 'feed', 'feedId', 'toastId', 'paused', 'pausedAt', 'startedAt', 'endsAt', 'countdownEnds', 'nextEventAt', 'eventCount', 'blizzardUntil', 'results', 'goldenAnnounced', 'banned', 'reactions', 'reactId',
     'stage', 'stageEnds', 'round', 'board', 'turn', 'turnOrder', 'turnIdx', 'teamStats', 'gameBag', 'blizzardNext'];
   P.serialize = function () {
     const d = { v: 2, code: this.code, settings: this.settings, savedAt: this.now() };
@@ -1046,6 +1201,6 @@
     return g;
   };
 
-  const Engine = { HostGame: HostGame, TEAM_DEFS: TEAM_DEFS, OUTCOMES: OUTCOMES, EVENT_INFO: EVENT_INFO, TEAM_GAMES: TEAM_GAMES, BOARD: BOARD, SPACE_INFO: SPACE_INFO, GOLDEN_MS: GOLDEN_MS, freezeGreen: freezeGreen, STEP_MS: STEP_MS };
+  const Engine = { BOARDS: BOARDS, ITEMS: ITEMS, MINDS_Q: MINDS_Q, HostGame: HostGame, TEAM_DEFS: TEAM_DEFS, OUTCOMES: OUTCOMES, EVENT_INFO: EVENT_INFO, TEAM_GAMES: TEAM_GAMES, BOARD: BOARD, SPACE_INFO: SPACE_INFO, GOLDEN_MS: GOLDEN_MS, freezeGreen: freezeGreen, STEP_MS: STEP_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Engine; else root.Engine = Engine;
 })(typeof window !== 'undefined' ? window : this);

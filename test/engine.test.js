@@ -1,6 +1,7 @@
 const assert = require('assert');
 const Content = require('../src/content.js');
-const { HostGame } = require('../src/engine.js');
+const Engine = require('../src/engine.js');
+const { HostGame } = Engine;
 
 function seeded(s) { return function () { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; }
 
@@ -75,10 +76,10 @@ function simulate(seed, opts) {
   const rng = seeded(seed);
   let t = 1_000_000;
   const now = () => t;
-  const g = new HostGame(Object.assign({ teams: 2 + (seed % 5), durationMin: 3 + (seed % 4), raids: seed % 3 !== 0, events: true, teamChoice: seed % 3 === 0, safeNames: seed % 4 === 0, eventFreq: seed % 5 ? 'lots' : 'some' }, opts), { rng, now, code: '123456' });
+  const g = new HostGame(Object.assign({ board: ['random', 'island', 'pole', 'lough', 'lair'][seed % 5], teamNames: seed % 3 ? ['8A', '<b>9B</b>', ''] : undefined, teams: 2 + (seed % 5), durationMin: 3 + (seed % 4), raids: seed % 3 !== 0, events: true, teamChoice: seed % 3 === 0, safeNames: seed % 4 === 0, eventFreq: seed % 5 ? 'lots' : 'some' }, opts), { rng, now, code: '123456' });
   const N = 5 + (seed % 36);
   const pids = [];
-  for (let i = 0; i < N; i++) { const pid = 'p' + i; pids.push(pid); g.handle(pid, { t: 'hello', pid, name: i % 7 === 0 ? 'fuck' : 'Pupil ' + (i % 10) }); }
+  for (let i = 0; i < N; i++) { const pid = 'p' + i; pids.push(pid); g.handle(pid, { t: 'hello', pid, name: i % 7 === 0 ? 'fuck' : 'Pupil ' + (i % 10), char: Content.CHARACTERS[i % 10] ? Content.CHARACTERS[i % 10].id : 'bogus' }); }
   // duplicate hello, garbage messages
   g.handle('p0', { t: 'hello', name: 'again' });
   g.handle('', { t: 'hello' }); g.handle('x', null); g.handle('x', { t: 'nonsense' }); g.handle('ghost', { t: 'pick', idx: 1 });
@@ -103,7 +104,9 @@ function simulate(seed, opts) {
         const pid = pids[Math.floor(rng() * pids.length)];
         const p = g.players[pid];
         const e = g.event;
-        if (g.turn && g.turn.sub === 'roll' && rng() < 0.3) g.handle(rng() < 0.9 ? g.turn.captain : pid, { t: 'roll' });
+        if (g.turn && g.turn.sub === 'roll' && rng() < 0.3) { const its = g.stats(g.turn.team).items; const it = its.length && rng() < 0.6 ? its[0] : (rng() < 0.05 ? 'double' : undefined); if (it) events['item:' + it] = 1; g.handle(rng() < 0.9 ? g.turn.captain : pid, { t: 'roll', item: it }); }
+        if (e && e.phase === 'live' && e.type === 'minds') g.handle(pid, { t: 'score', picks: [Math.floor(rng() * 4), rng() < 0.2 ? null : Math.floor(rng() * 2), Math.floor(rng() * 9) - 2] });
+        else if (e && e.phase === 'live' && Engine.EVENT_INFO[e.type].scored) g.handle(pid, { t: 'score', v: rng() < 0.02 ? 1e9 : rng() < 0.02 ? 'x' : Math.floor(rng() * 50) });
         if (e && e.phase === 'live') {
           if (['snowball', 'grinch', 'build', 'bauble'].indexOf(e.type) !== -1) g.handle(pid, { t: 'tap', n: Math.floor(rng() * 12) + (rng() < 0.01 ? 1000 : 0) });
           if (e.type === 'freeze') g.handle(pid, { t: 'tap', n: 5, red: Math.floor(rng() * 4) + (rng() < 0.01 ? 99 : 0) });
@@ -124,11 +127,13 @@ function simulate(seed, opts) {
       if (g.isBlizzard()) events.blizzard = 1;
       if (!kicked && rng() < 0.001) { g.kick(pids[1]); g.rename(pids[2]); g.moveTeam(pids[3]); kicked = true; }
       if (!paused && rng() < 0.0005) { g.pause(true); paused = true; const r = g.remaining(); t += 30000; g.tick(); ok(g.remaining() === r, 'pause freezes time'); g.pause(false); }
-      if (rng() < 0.003) g.startEvent(['snowball', 'drop', 'grinch', 'blizzard', 'build', 'freeze', 'bauble'][Math.floor(rng() * 7)]);
+      if (rng() < 0.003) { const all = Engine.TEAM_GAMES.concat(['blizzard']); g.startEvent(all[Math.floor(rng() * all.length)]); }
+      if (g.event && g.event.phase === 'result' && Engine.EVENT_INFO[g.event.type].scored) { const r = g.event.result; ok(r && r.lines.length >= 1, 'scored result lines'); if (g.event.type === 'minds') ok(r.minds && r.minds.length === 3, 'minds breakdown'); }
       if (rng() < 0.002) g.moveTeam(pids[Math.floor(rng() * pids.length)], Math.floor(rng() * 6));
       if (rng() < 0.0005) g.balanceTeams();
       if (rng() < 0.0003) g.skipStage();
-      if (rng() < 0.002) { pids.push('late' + steps); g.handle('late' + steps, { t: 'hello', name: 'Late' }); }
+      if (rng() < 0.002) { pids.push('late' + steps); g.handle('late' + steps, { t: 'hello', name: 'Late' }); ok(g.players['late' + steps].stash >= 0 && g.players['late' + steps].char, 'late joiner'); }
+      if (rng() < 0.01) g.handle(pids[Math.floor(rng() * pids.length)], { t: 'react', i: Math.floor(rng() * 10) - 1 });
     }
     // invariants
     g.activeList().forEach(p => {
@@ -148,6 +153,8 @@ function simulate(seed, opts) {
     }
   }
   ok(g.phase === 'ended', 'game ended (seed ' + seed + ')');
+  ok(g.activeList().every(p => Content.CHARACTERS.some(c => c.id === p.char)), 'every player has a character');
+  ok(g.reactions.length <= 40, 'reactions capped');
   const r = g.results;
   ok(r && r.teams.length === g.teams.length && r.ranking.length === g.activeList().length, 'results');
   if (!g.isParty()) ok(r.teams[0].score >= r.teams[r.teams.length - 1].score, 'results sorted');
@@ -160,10 +167,11 @@ function simulate(seed, opts) {
 }
 
 const summary = [];
-for (let s = 1; s <= 60; s++) summary.push(simulate(s));
+for (let s = 1; s <= 80; s++) summary.push(simulate(s));
 summary.slice(0, 5).forEach(x => console.log(JSON.stringify(x)));
 const evTypes = new Set([].concat(...summary.map(x => x.events)));
-ok(['snowball', 'drop', 'grinch', 'blizzard', 'build', 'freeze', 'bauble', 'space:blue', 'space:red', 'space:gift', 'space:lucky', 'starBought'].every(e => evTypes.has(e)), 'all events seen ' + [...evTypes]);
+const needEv = Engine.TEAM_GAMES.concat(['blizzard', 'space:blue', 'space:red', 'space:gift', 'space:lucky', 'space:shop', 'space:swap', 'space:party', 'starBought', 'item:double', 'item:golden', 'item:warp']);
+ok(needEv.every(e => evTypes.has(e)), 'all events seen; missing: ' + needEv.filter(e => !evTypes.has(e)));
 
 // Kind mode never raids or grinches
 (function () {
@@ -208,6 +216,16 @@ ok(['snowball', 'drop', 'grinch', 'blizzard', 'build', 'freeze', 'bauble', 'spac
   ok(!g.players.b && g.viewFor('b').phase === 'kicked', 'kick survives replay');
   const g2 = HostGame.restore(g.serialize(), { now: () => t }); g2.handle('b', { t: 'hello', name: 'B' });
   ok(!g2.players.b && g2.viewFor('b').phase === 'kicked', 'kick survives restore');
+})();
+
+// lock stops new joiners, not returning ones
+(function () {
+  let t = 0; const g = new HostGame({ teams: 2 }, { rng: seeded(8), now: () => t });
+  g.handle('a', { t: 'hello', name: 'A' }); g.setLock(true);
+  g.handle('b', { t: 'hello', name: 'B' }); ok(!g.players.b && g.viewFor('b').reason === 'locked', 'lock blocks new');
+  g.handle('a', { t: 'hello', name: 'A' }); ok(g.players.a && g.viewFor('a').phase === 'lobby', 'lock lets existing back');
+  ok(g.teams[0].name === 'Holly', 'default team names');
+  const g2 = new HostGame({ teams: 3, teamNames: ['House Erne', '<x>'] }); ok(g2.teams[0].name === 'House Erne' && g2.teams[1].name === 'x' && g2.teams[2].name === 'Frost', 'custom team names sanitised');
 })();
 
 console.log('ALL ENGINE TESTS PASSED —', checks, 'checks,', summary.length, 'full games simulated');

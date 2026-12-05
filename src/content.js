@@ -195,6 +195,55 @@
     ['How do you know Santa is good at karate?', 'He has a black belt!'],
   ];
 
+  // Great Minds: opinion questions — no right answer, teams try to agree
+  const OPINIONS = [
+    ['Best part of Christmas dinner?', ['Turkey', 'Roast potatoes', 'Pigs in blankets', 'Sprouts']],
+    ['Best Christmas dessert?', ['Christmas pudding', 'Mince pies', 'Yule log', 'Trifle']],
+    ['Best way to spend Christmas Day afternoon?', ['Film on the sofa', 'Board games', 'A walk in the cold', 'A nap']],
+    ['Which Christmas job would you pick?', ['Santa', 'Elf', 'Reindeer', 'Snowman']],
+    ['Best Christmas tree topper?', ['Star', 'Angel', 'Bow', 'Snowflake']],
+    ['Best snow day activity?', ['Snowball fight', 'Sledging', 'Building a snowman', 'Staying inside']],
+    ['Best Christmas drink?', ['Hot chocolate', 'Fizzy orange', 'Eggnog', 'Tea']],
+    ['Which reindeer would you be?', ['Rudolph', 'Dasher', 'Blitzen', 'Comet']],
+    ['Best colour for Christmas lights?', ['Warm white', 'Multicolour', 'Blue', 'Red']],
+    ['When should the tree go up?', ['1 December', 'Mid-December', 'Christmas Eve', 'November!']],
+    ['Best Christmas cracker prize?', ['Paper hat', 'The joke', 'Tiny toy', 'Pulling it!']],
+    ['Best chocolate in the tin?', ['Caramel one', 'Strawberry one', 'Orange one', 'Toffee one']],
+    ['Best winter weather?', ['Snow', 'Frosty and sunny', 'Stormy', 'Rain (Fermanagh classic)']],
+    ['Best Christmas jumper design?', ['Reindeer', 'Snowflakes', 'Santa', 'Light-up']],
+    ['Best Christmas smell?', ['Pine tree', 'Gingerbread', 'Roast dinner', 'Cinnamon']],
+    ['Present you\'d most like?', ['Games console', 'Clothes', 'Books', 'Surprise me']],
+    ['Best Christmas activity at school?', ['Carol service', 'Christmas jumper day', 'Class party', 'Snowball Showdown!']],
+    ['Best Christmas sound?', ['Sleigh bells', 'Carols', 'Crackers popping', 'Wrapping paper']],
+    ['Best Christmas character?', ['Santa', 'The Grinch', 'Rudolph', 'Frosty']],
+    ['Best stocking filler?', ['Chocolate coins', 'Satsuma', 'Socks', 'Sweets']],
+    ['Best way to open presents?', ['Rip it open', 'Carefully peel the tape', 'Shake it first', 'Save it for last']],
+    ['Best Christmas breakfast?', ['Pancakes', 'Fry', 'Cereal', 'Chocolate (it is Christmas)']],
+    ['Best place for Christmas holidays?', ['At home', 'Snowy mountains', 'A hot beach', 'Lapland']],
+    ['Best time to wake up on Christmas morning?', ['5 am', '7 am', '9 am', 'Midday']],
+  ];
+
+  // Characters: every pupil picks one. Each has a small perk that makes them play differently.
+  const CHARACTERS = [
+    { id: 'penguin', emoji: '🐧', name: 'Pip the Penguin', perk: 'Slippery', desc: '30% chance to dodge snowball raids' },
+    { id: 'elf', emoji: '🧝', name: 'Jingle the Elf', perk: 'Crafty', desc: 'Elf shields block TWO raids' },
+    { id: 'reindeer', emoji: '🦌', name: 'Dash the Reindeer', perk: 'Speedy', desc: '+15% snowflakes from presents' },
+    { id: 'frosty', emoji: '⛄', name: 'Frosty', perk: 'Chill', desc: 'The Grinch only takes half from you' },
+    { id: 'fox', emoji: '🦊', name: 'Ember the Fox', perk: 'Sly', desc: 'Your raids steal 25% instead of 20%' },
+    { id: 'owl', emoji: '🦉', name: 'Hoot the Owl', perk: 'Wise', desc: 'Streaks pay almost double' },
+    { id: 'santa', emoji: '🎅', name: 'Little Nick', perk: 'Generous', desc: 'Team gifts are 50% bigger' },
+    { id: 'squirrel', emoji: '🐿️', name: 'Nutmeg the Squirrel', perk: 'Hoarder', desc: 'Jackpots are 2.5× more likely' },
+    { id: 'robot', emoji: '🤖', name: 'Bolt the Toy Robot', perk: 'Lucky', desc: 'No lumps of coal, half the Grinches' },
+  ];
+  const REACTIONS = ['🎉', '😂', '😱', '🔥', '👏', '❄️', '😈', '❤️'];
+  function character(id) { for (let i = 0; i < CHARACTERS.length; i++) if (CHARACTERS[i].id === id) return CHARACTERS[i]; return CHARACTERS[0]; }
+
+  // Small seeded random generator so every pupil gets the same sequence in a team game
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
   // ---------- helpers ----------
   function rnd(rng, n) { return Math.floor(rng() * n); }
   function pick(rng, arr) { return arr[rnd(rng, arr.length)]; }
@@ -367,6 +416,6 @@
     return { name: n, ok: n.length >= 1 && !bad };
   }
 
-  const Content = { QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
+  const Content = { CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Content; else root.Content = Content;
 })(typeof window !== 'undefined' ? window : this);
