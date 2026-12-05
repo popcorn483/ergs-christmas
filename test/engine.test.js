@@ -257,4 +257,18 @@ ok(needEv.every(e => evTypes.has(e)), 'all events seen; missing: ' + needEv.filt
   ok(g3.players.a.name !== 'Aoife', 'old safeNames setting still works');
 })();
 
+// teacher locks ONE pupil to a random name; others still type
+(function () {
+  let t = 0; const g = new HostGame({ teams: 2, nameMode: 'typed' }, { rng: seeded(21), now: () => t });
+  g.handle('a', { t: 'hello', name: 'Sneaky Word' }); g.handle('b', { t: 'hello', name: 'Grace' });
+  g.rename('a');
+  ok(g.players.a.name !== 'Sneaky Word' && g.players.a.nameLocked && g.players.b.name === 'Grace', 'only that pupil renamed');
+  g.handle('a2', { t: 'hello', name: 'sneaky  word!' });
+  ok(g.players.a2.name.toLowerCase().indexOf('sneaky word') === -1 && g.players.a2.genName, 'rejoin with same typed name gets random name');
+  g.handle('c', { t: 'hello', name: 'Tom' }); ok(g.players.c.name === 'Tom', 'other pupils still type');
+  g.handle('a', { t: 'reroll' }); ok(g.players.a.genName && g.players.a.name !== 'Sneaky Word', 'reroll stays random');
+  const g2 = HostGame.restore(g.serialize(), { now: () => t }); g2.handle('a3', { t: 'hello', name: 'Sneaky Word' });
+  ok(g2.players.a3.genName, 'lock survives teacher refresh');
+})();
+
 console.log('ALL ENGINE TESTS PASSED —', checks, 'checks,', summary.length, 'full games simulated');

@@ -1311,7 +1311,7 @@
 
   // ----- team manager (drag & drop) -----
   function playerChip(p, showStash) {
-    return '<li class="pchip' + (p.online ? '' : ' off') + '" draggable="true" data-drag="' + esc(p.pid) + '" title="' + (p.genName && p.realName ? 'Typed name: ' + esc(p.realName) + ' · ' : '') + 'Drag to another team"><button type="button" data-act="move" data-pid="' + esc(p.pid) + '" class="pname" aria-label="Move ' + esc(p.name) + ' to the next team"><span aria-hidden="true">' + charOf(p.char).emoji + '</span> ' + esc(p.name) + (showStash ? ' <span class="muted">' + fmtNum(p.stash) + '</span>' : '') + '</button><button type="button" data-act="rename" data-pid="' + esc(p.pid) + '" aria-label="Give ' + esc(p.name) + ' a festive name">✎</button><button type="button" class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + ' from the game" title="Remove from game">✕</button></li>';
+    return '<li class="pchip' + (p.online ? '' : ' off') + '" draggable="true" data-drag="' + esc(p.pid) + '" title="' + (p.genName && p.realName ? 'Typed name: ' + esc(p.realName) + ' · ' : '') + 'Drag to another team"><button type="button" data-act="move" data-pid="' + esc(p.pid) + '" class="pname" aria-label="Move ' + esc(p.name) + ' to the next team"><span aria-hidden="true">' + charOf(p.char).emoji + '</span> ' + esc(p.name) + (showStash ? ' <span class="muted">' + fmtNum(p.stash) + '</span>' : '') + '</button><button type="button" data-act="rename" data-pid="' + esc(p.pid) + '" aria-label="Give ' + esc(p.name) + ' a random name and lock it" title="Give a random name (locked — they can\'t type their own)">' + (p.nameLocked ? '🔒' : '🎲') + '</button><button type="button" class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + ' from the game" title="Remove from game">✕</button></li>';
   }
   function teamBoardHtml(showStash) {
     const g = H.game, ps = g.activeList();
@@ -1326,7 +1326,7 @@
       const b = e.target.closest('button[data-act]'); if (!b) return;
       const pid = b.dataset.pid;
       if (b.dataset.act === 'move') g.moveTeam(pid);
-      else if (b.dataset.act === 'rename') g.rename(pid);
+      else if (b.dataset.act === 'rename') { const nm = g.players[pid] && g.players[pid].name; g.rename(pid); alertBox('🎲 ' + nm + ' now has a locked random name: ' + g.players[pid].name); }
       else if (b.dataset.act === 'kick') { if (g.phase === 'lobby' || window.confirm('Remove this player from the game?')) g.kick(pid); }
     });
     el.addEventListener('dragstart', function (e) { const c = e.target.closest('[data-drag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; H.dragging = true; c.classList.add('dragging'); });
@@ -1351,7 +1351,7 @@
       '<div class="muted"><span id="pcount">0</span> players joined</div></section>' +
       '<section style="display:grid;gap:14px;align-content:start"><div class="teams-grid" id="lobbyTeams"></div>' +
       '<div class="hbar"><button class="btn gold big" id="startBtn" type="button">▶ Start the game</button><button class="btn" id="shuffleBtn" type="button">🔀 Shuffle teams</button><button class="btn" id="balanceBtn" type="button">⚖️ Balance teams</button><button class="btn" id="lockBtn" type="button" aria-pressed="' + !!g.settings.locked + '">' + (g.settings.locked ? '🔒 Joining locked' : '🔓 Joining open') + '</button><button class="btn" id="setBtn" type="button">⚙ Settings</button></div>' +
-      '<p class="help" style="margin:0"><b>Drag a pupil</b> onto another team to move them (or click their name to send them to the next team). ✎ gives them a new nickname, <b style="color:#ff9aa5">✕ removes them</b>. Pupils can join late at any time unless you lock joining.</p>' +
+      '<p class="help" style="margin:0"><b>Drag a pupil</b> onto another team to move them (or click their name to send them to the next team). 🎲 gives just that pupil a locked random name (everyone else still types), <b style="color:#ff9aa5">✕ removes them</b>. Pupils can join late at any time unless you lock joining.</p>' +
       '<div class="card help">' + modeSummary(g) + '</div>' + howToStrip(g) + '<div id="lobbyLeaders"></div></section></div></div>';
     bindTop();
     $('#startBtn').onclick = function () { if (!g.start()) { alertBox('Wait for at least one player to join.'); return; } Sfx.stopMusic(); };

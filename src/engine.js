@@ -114,7 +114,7 @@
     this.hostDirty = true;
     this.goldenAnnounced = false;
     this.banned = {};
-    this.reactions = []; this.reactId = 0;
+    this.reactions = []; this.reactId = 0; this.lockedTyped = {};
     this.resetParty();
   }
 
@@ -231,7 +231,9 @@
     let name;
     const cleaned = Content.cleanName(msg.name, this.settings.extraBlock);
     const gen = this.nameTheme();
-    if (gen || !cleaned.ok) name = Content.funName(this.rng, gen || 'festive'); else name = cleaned.name;
+    const typedKey = String(cleaned.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const lockedByTeacher = !!(typedKey && this.lockedTyped[typedKey]);
+    if (gen || !cleaned.ok || lockedByTeacher) name = Content.funName(this.rng, gen || 'festive'); else name = cleaned.name;
     name = this.uniqueName(name, pid);
     const act = this.activeList();
     const avg = act.length ? act.reduce(function (s, q) { return s + q.stash; }, 0) / act.length : 0;
@@ -240,7 +242,7 @@
     p = {
       pid: pid, name: name, char: chars.indexOf(msg.char) !== -1 ? msg.char : chars[this.rand(chars.length)], team: this.smallestTeam(), stash: late ? Math.round(avg * 0.75) : 0, lastReact: 0, shield: false, streak: 0, bestStreak: 0,
       solved: 0, correct: 0, stolen: 0, lost: 0, given: 0, raids: 0, jackpots: 0, pending: null, reveal: null, revealId: 0,
-      online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: !cleaned.ok && !gen && String(msg.name || '').trim().length > 0, realName: cleaned.name, rerolls: 0, genName: !!gen || !cleaned.ok,
+      online: true, lastSeen: this.now(), joinedAt: this.now(), toasts: [], lastSolve: 0, kicked: false, renamed: (!cleaned.ok || lockedByTeacher) && !gen && String(msg.name || '').trim().length > 0, realName: cleaned.name, rerolls: 0, genName: !!gen || !cleaned.ok || lockedByTeacher, nameLocked: lockedByTeacher,
       taps: 0, redTaps: 0, tapTotal: 0, grabMs: null, offers: 0,
     };
     this.players[pid] = p;
@@ -933,11 +935,15 @@
     const p = this.players[pid]; if (!p) return;
     p.kicked = true; p.pending = null; this.banned[pid] = true; this.touch(pid); this.touchAll();
   };
+  // Teacher gives ONE pupil a random name and locks it; everyone else keeps typing as normal.
+  // The exact name they typed is remembered, so rejoining with it gets a random name again.
   P.rename = function (pid) {
     const p = this.players[pid]; if (!p) return;
     p.name = this.uniqueName(Content.funName(this.rng, this.nameTheme() || 'festive'), pid);
-    p.genName = true;
-    this.toast(p, 'Your teacher gave you a new name: ' + p.name, 'info');
+    p.genName = true; p.nameLocked = true;
+    const key = String(p.realName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (key) this.lockedTyped[key] = true;
+    this.toast(p, '🎲 Your teacher has given you a random name: ' + p.name, 'info');
     this.touchAll();
   };
   P.moveTeam = function (pid, tid) {
@@ -1204,7 +1210,7 @@
     return out;
   };
 
-  const SAVE_KEYS = ['phase', 'players', 'order', 'teams', 'feed', 'feedId', 'toastId', 'paused', 'pausedAt', 'startedAt', 'endsAt', 'countdownEnds', 'nextEventAt', 'eventCount', 'blizzardUntil', 'results', 'goldenAnnounced', 'banned', 'reactions', 'reactId',
+  const SAVE_KEYS = ['phase', 'players', 'order', 'teams', 'feed', 'feedId', 'toastId', 'paused', 'pausedAt', 'startedAt', 'endsAt', 'countdownEnds', 'nextEventAt', 'eventCount', 'blizzardUntil', 'results', 'goldenAnnounced', 'banned', 'reactions', 'reactId', 'lockedTyped',
     'stage', 'stageEnds', 'round', 'board', 'turn', 'turnOrder', 'turnIdx', 'teamStats', 'gameBag', 'blizzardNext'];
   P.serialize = function () {
     const d = { v: 2, code: this.code, settings: this.settings, savedAt: this.now() };
