@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Bundle src/ into a single self-contained index.html."""
+import pathlib, re
+
+ROOT = pathlib.Path(__file__).parent
+SRC = ROOT / 'src'
+QR_DIR = pathlib.Path('/opt/node22/lib/node_modules/npm/node_modules/qrcode-terminal/vendor/QRCode')
+
+def qr_bundle():
+    mods = ['QRMode', 'QRMath', 'QRMaskPattern', 'QRErrorCorrectLevel', 'QRPolynomial', 'QRRSBlock', 'QRBitBuffer', 'QR8bitByte', 'QRUtil', 'index']
+    parts = []
+    for m in mods:
+        code = (QR_DIR / f'{m}.js').read_text()
+        parts.append(f"defs[{m!r}] = function (module, exports, require) {{\n{code}\n}};")
+    return (
+        "/* QR Code generator — Copyright (c) 2009 Kazuhiko Arase, MIT licence (via qrcode-terminal, Apache-2.0) */\n"
+        "(function () {\n  var defs = {}, cache = {};\n"
+        "  function req(name) { name = name.replace('./', ''); if (cache[name]) return cache[name].exports;"
+        " var module = { exports: {} }; cache[name] = module; defs[name](module, module.exports, req); return module.exports; }\n"
+        + "\n".join(parts) +
+        "\n  window.QRCodeLib = { QRCode: req('index'), QRErrorCorrectLevel: req('QRErrorCorrectLevel') };\n})();"
+    )
+
+TEMPLATE = """<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1530">
+<meta name="description" content="Snowball Showdown — the ERGS Christmas team game">
+<title>Snowball Showdown · ERGS</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<script>
+/* ==================== SETTINGS YOU CAN EDIT ====================
+   1. School network mode (recommended on C2k): paste your Firebase web config below,
+      e.g. window.ERGS_FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", databaseURL: "https://....firebasedatabase.app", projectId: "..." };
+      Leave as null to use direct peer-to-peer connections (no set-up needed).
+   2. School name shown on screens.                                                     */
+window.ERGS_FIREBASE_CONFIG = window.ERGS_FIREBASE_CONFIG || null;
+window.ERGS_SCHOOL_NAME = window.ERGS_SCHOOL_NAME || 'Enniskillen Royal Grammar School';
+</script>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="app"><noscript><p style="padding:20px">Snowball Showdown needs JavaScript turned on.</p></noscript></div>
+<div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
+<div id="liveA" class="sr" aria-live="assertive" aria-atomic="true"></div>
+<script>
+/*QR*/
+</script>
+<script>
+/*CONTENT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*NET*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
+"""
+
+def main():
+    html = TEMPLATE
+    repl = {
+        '/*CSS*/': (SRC / 'fonts.css').read_text() + (SRC / 'style.css').read_text(),
+        '/*QR*/': qr_bundle(),
+        '/*CONTENT*/': (SRC / 'content.js').read_text(),
+        '/*ENGINE*/': (SRC / 'engine.js').read_text(),
+        '/*NET*/': (SRC / 'net.js').read_text(),
+        '/*APP*/': (SRC / 'app.js').read_text(),
+    }
+    for k, v in repl.items():
+        assert '</script' not in v.lower() or k == '/*CSS*/', f'{k} contains a closing script tag'
+        html = html.replace(k, v)
+    out = ROOT / 'dist'
+    out.mkdir(exist_ok=True)
+    (out / 'index.html').write_text(html)
+    print('built', out / 'index.html', len(html) // 1024, 'KB')
+
+if __name__ == '__main__':
+    main()

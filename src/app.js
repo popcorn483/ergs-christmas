@@ -1,0 +1,1287 @@
+/* ===== APP: home, pupil device and teacher big screen ===== */
+(function () {
+  'use strict';
+  const C = window.Content, E = window.Engine, Net = window.Net;
+  const app = document.getElementById('app');
+  const SCHOOL = window.ERGS_SCHOOL_NAME || 'Enniskillen Royal Grammar School';
+  const YEAR = new Date().getFullYear();
+  const SHAPES = ['▲', '◆', '●', '■'];
+  const KEYS = ['A', 'B', 'C', 'D'];
+  const CREST = '<div class="crest" aria-hidden="true"><svg viewBox="0 0 64 72"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#f5c542"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>' +
+    '<path d="M32 2 60 10v24c0 18-13 30-28 36C17 64 4 52 4 34V10z" fill="url(#cg)"/><path d="M32 7.5 55 14v20c0 15-10.6 25-23 30.5C19.6 59 9 49 9 34V14z" fill="#0e1f4d"/>' +
+    '<g stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M32 16v26M20.7 22.5l22.6 13M20.7 35.5l22.6-13"/><path d="M28.5 18.5 32 22l3.5-3.5M28.5 39.5 32 36l3.5 3.5M21 27.5l4.8 1.3-1.3 4.8M43 27.5l-4.8 1.3 1.3 4.8" stroke-width="2"/></g>' +
+    '<text x="32" y="56.5" text-anchor="middle" font-family="ERGS Display, Arial Black, sans-serif" font-weight="900" font-size="10.5" letter-spacing=".5" fill="#f5c542">ERGS</text></svg></div>';
+
+  // ---------- utils ----------
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $all(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } }
+  function rid(n) { const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = new Uint32Array(n); (window.crypto || window.msCrypto).getRandomValues(r); for (let i = 0; i < n; i++) s += a[r[i] % a.length]; return s; }
+  function fmtTime(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function fmtNum(n) { return Math.round(n).toLocaleString('en-GB'); }
+  function nowMs() { return performance.now(); }
+  function announce(text, assertive) { const el = document.getElementById(assertive ? 'liveA' : 'live'); if (!el) return; el.textContent = ''; setTimeout(function () { el.textContent = text; }, 30); }
+  function teamDef(id) { return E.TEAM_DEFS[id] || E.TEAM_DEFS[0]; }
+  function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  const NET_Q = (function () { const m = new URLSearchParams(location.search).get('net'); return m ? '&net=' + encodeURIComponent(m) : ''; })();
+
+  // ---------- preferences (per device) ----------
+  const prefs = Object.assign({ ts: 'normal', calm: false, spacing: false, sound: null }, load('ergsxmas-prefs', {}));
+  function applyPrefs() {
+    document.body.classList.toggle('ts-large', prefs.ts === 'large');
+    document.body.classList.toggle('ts-xl', prefs.ts === 'xl');
+    document.body.classList.toggle('calm', !!prefs.calm);
+    document.body.classList.toggle('spacing', !!prefs.spacing);
+    Snow.setEnabled(!prefs.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function reducedMotion() { return prefs.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  // ---------- sound (synthesised, no files) ----------
+  const Sfx = {
+    ctx: null, on: false, musicTimer: null,
+    ensure: function () {
+      if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { this.ctx = new AC(); } catch (e) { return null; } }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return this.ctx;
+    },
+    tone: function (f, dur, type, vol, when) {
+      const ctx = this.ensure(); if (!ctx) return;
+      const t = ctx.currentTime + (when || 0);
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
+    },
+    bell: function (f, when, vol) { this.tone(f, 0.9, 'sine', vol || 0.09, when); this.tone(f * 2.01, 0.5, 'sine', (vol || 0.09) * 0.35, when); this.tone(f * 3.02, 0.25, 'triangle', (vol || 0.09) * 0.15, when); },
+    noise: function (dur, vol) {
+      const ctx = this.ensure(); if (!ctx) return;
+      const len = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+      const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol || 0.2; s.buffer = buf; s.connect(g); g.connect(ctx.destination); s.start();
+    },
+    play: function (name) {
+      if (!this.on) return;
+      const b = this.bell.bind(this), t = this.tone.bind(this);
+      switch (name) {
+        case 'correct': b(784, 0); b(1175, 0.09); break;
+        case 'wrong': t(196, 0.25, 'square', 0.05); t(147, 0.3, 'square', 0.05, 0.12); break;
+        case 'present': [523, 659, 784, 1047].forEach(function (f, i) { b(f, i * 0.07, 0.08); }); break;
+        case 'bad': t(330, 0.2, 'sawtooth', 0.05); t(220, 0.35, 'sawtooth', 0.05, 0.15); break;
+        case 'splat': this.noise(0.25, 0.25); break;
+        case 'tap': t(880 + Math.random() * 200, 0.05, 'triangle', 0.05); break;
+        case 'tick': t(1200, 0.06, 'square', 0.03); break;
+        case 'go': b(1047, 0); b(1319, 0.06); b(1568, 0.12); break;
+        case 'event': [392, 523, 659, 784, 1047].forEach(function (f, i) { b(f, i * 0.1, 0.1); }); break;
+        case 'win': [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { b(f, i * 0.14, 0.1); }); break;
+        case 'join': b(1319, 0, 0.05); break;
+      }
+    },
+    // Gentle original bell loop for the lobby
+    startMusic: function () {
+      if (this.musicTimer || !this.ensure()) return;
+      const prog = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
+      let bar = 0; const self = this;
+      function playBar() {
+        if (!self.on) return;
+        const ch = prog[bar % prog.length];
+        [0, 1, 2, 1, 2, 1, 0, 2].forEach(function (n, i) { self.bell(ch[n] * 2, i * 0.3, 0.035); });
+        self.tone(ch[0] / 2, 2.2, 'sine', 0.04, 0);
+        bar++;
+      }
+      playBar(); this.musicTimer = setInterval(playBar, 2400);
+    },
+    stopMusic: function () { clearInterval(this.musicTimer); this.musicTimer = null; },
+  };
+
+  // ---------- snowfall ----------
+  const Snow = (function () {
+    const cv = document.getElementById('snow'); const ctx = cv.getContext('2d');
+    let flakes = [], enabled = true, intensity = 1, raf = null, w = 0, h = 0;
+    function resize() { w = cv.width = innerWidth; h = cv.height = innerHeight; }
+    function make() { return { x: Math.random() * w, y: Math.random() * h - h, r: 1 + Math.random() * 3, s: 0.3 + Math.random() * 1.2, d: Math.random() * 6.28 }; }
+    function frame() {
+      ctx.clearRect(0, 0, w, h);
+      const target = Math.round(Math.min(220, (w * h) / 16000) * intensity);
+      while (flakes.length < target) flakes.push(make());
+      if (flakes.length > target) flakes.length = target;
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i]; f.y += f.s * (intensity > 1.5 ? 2.2 : 1); f.d += 0.01; f.x += Math.sin(f.d) * 0.5 + (intensity > 1.5 ? 1.5 : 0);
+        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; } if (f.x > w + 5) f.x = -5;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    addEventListener('resize', resize); resize();
+    return {
+      setEnabled: function (on) { enabled = on; if (on && !raf) raf = requestAnimationFrame(frame); if (!on && raf) { cancelAnimationFrame(raf); raf = null; ctx.clearRect(0, 0, w, h); } },
+      setIntensity: function (v) { intensity = v; },
+    };
+  })();
+
+  function confetti() {
+    if (reducedMotion()) return;
+    const cv = document.createElement('canvas'); cv.className = 'confetti'; document.body.appendChild(cv);
+    const ctx = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+    const cols = ['#f5c542', '#e0313f', '#1f9d55', '#2f80ed', '#ffffff'];
+    const ps = []; for (let i = 0; i < 180; i++) ps.push({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height, vx: -1 + Math.random() * 2, vy: 2 + Math.random() * 4, r: Math.random() * 6.28, c: cols[i % cols.length], s: 6 + Math.random() * 8 });
+    const start = nowMs();
+    (function f() {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ps.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.r += 0.1; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
+      if (nowMs() - start < 5000) requestAnimationFrame(f); else cv.remove();
+    })();
+  }
+
+  // ---------- QR ----------
+  function qrSvg(text) {
+    try {
+      const QR = window.QRCodeLib;
+      const q = new QR.QRCode(-1, QR.QRErrorCorrectLevel.M);
+      q.addData(text); q.make();
+      const n = q.getModuleCount(); let d = '';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+      return '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" role="img" aria-label="QR code to join the game" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#0a1530"/></svg>';
+    } catch (e) { return ''; }
+  }
+
+  // ---------- settings drawer (accessibility) ----------
+  function openPrefs() {
+    const d = document.createElement('div'); d.className = 'drawer'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Accessibility and sound settings');
+    function seg(name, opts, cur) { return '<div class="seg" role="group" aria-label="' + name + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+    d.innerHTML = '<div class="card" style="display:grid;gap:14px"><h2>Settings</h2>' +
+      '<div class="field"><span>Text size</span><div id="pf-ts">' + seg('Text size', [['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']], prefs.ts) + '</div></div>' +
+      '<label class="check"><input type="checkbox" id="pf-calm"' + (prefs.calm ? ' checked' : '') + '> <span><b>Calm mode</b> — no snow or animations, no reflex games, more time on memory games</span></label>' +
+      '<label class="check"><input type="checkbox" id="pf-sp"' + (prefs.spacing ? ' checked' : '') + '> <span><b>Easy-read spacing</b> — wider letter and line spacing</span></label>' +
+      '<label class="check"><input type="checkbox" id="pf-snd"' + (Sfx.on ? ' checked' : '') + '> <span><b>Sound effects</b></span></label>' +
+      '<p class="help">Keyboard: answer with 1–4 or A–D, tap games with Space, pick presents with 1–3.</p>' +
+      '<button class="btn gold" id="pf-done" type="button">Done</button></div>';
+    document.body.appendChild(d);
+    $all('#pf-ts button', d).forEach(function (b) { b.onclick = function () { prefs.ts = b.dataset.v; $all('#pf-ts button', d).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); applyPrefs(); save('ergsxmas-prefs', prefs); }; });
+    $('#pf-calm', d).onchange = function (e) { prefs.calm = e.target.checked; applyPrefs(); save('ergsxmas-prefs', prefs); };
+    $('#pf-sp', d).onchange = function (e) { prefs.spacing = e.target.checked; applyPrefs(); save('ergsxmas-prefs', prefs); };
+    $('#pf-snd', d).onchange = function (e) { Sfx.on = e.target.checked; prefs.sound = Sfx.on; save('ergsxmas-prefs', prefs); if (Sfx.on) Sfx.play('correct'); };
+    function close() { d.remove(); document.removeEventListener('keydown', onKey, true); const g = $('#gear'); if (g) g.focus(); }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    $('#pf-done', d).onclick = close;
+    d.addEventListener('click', function (e) { if (e.target === d) close(); });
+    $('#pf-ts button[aria-pressed=true]', d).focus();
+  }
+
+  // =====================================================================
+  //  HOME
+  // =====================================================================
+  function renderHome(err) {
+    teardownPlayer();
+    const params = new URLSearchParams(location.search);
+    const code = params.get('code') || '';
+    const name = load('ergsxmas-name', '');
+    document.title = 'Snowball Showdown · ERGS';
+    app.innerHTML =
+      '<main class="home"><div class="home-inner">' +
+      '<div class="hero">' + CREST + '' +
+      '<h1 class="title-big">Snowball <span class="gold">Showdown</span></h1>' +
+      '<div class="muted" style="font-weight:700">' + esc(SCHOOL) + ' · Christmas ' + YEAR + '</div></div>' +
+      '<form class="card" id="joinForm" style="display:grid;gap:14px" autocomplete="off">' +
+      '<h2 style="font-size:1.4em">Join a game</h2>' +
+      (err ? '<div class="toast bad" role="alert">' + esc(err) + '</div>' : '') +
+      '<label class="field"><span>Game code</span><input class="code-input" id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" value="' + esc(code) + '" aria-describedby="codehelp" required></label>' +
+      '<div id="codehelp" class="help">The 6-digit code is on the big screen.</div>' +
+      '<label class="field"><span>Your first name or nickname</span><input id="name" type="text" maxlength="16" value="' + esc(name) + '" placeholder="e.g. Aoife" required></label>' +
+      '<button class="btn gold big" type="submit">Let\'s go! 🛷</button></form>' +
+      '<div class="row" style="justify-content:center"><button class="btn" id="hostBtn" type="button">🎓 I\'m the teacher — host a game</button>' +
+      '<button class="iconbtn" id="gear" type="button" aria-label="Accessibility and sound settings">⚙️</button></div>' +
+      '<p class="footer-note">Works on phones, tablets, Chromebooks and PCs. Use your first name only — your teacher can see and change names.</p>' +
+      '</div></main>';
+    $('#gear').onclick = openPrefs;
+    $('#hostBtn').onclick = function () { history.replaceState(null, '', location.pathname + '?host' + NET_Q); renderSetup(); };
+    $('#joinForm').onsubmit = function (e) {
+      e.preventDefault();
+      const c = $('#code').value.replace(/\D/g, '');
+      const n = $('#name').value.trim();
+      if (c.length !== 6) { $('#code').focus(); $('#code').classList.add('shake'); setTimeout(function () { $('#code').classList.remove('shake'); }, 500); announce('Please enter the 6-digit code', true); return; }
+      if (!n) { $('#name').focus(); announce('Please enter your name', true); return; }
+      save('ergsxmas-name', n);
+      Sfx.ensure();
+      joinGame(c, n);
+    };
+    setTimeout(function () { (code ? $('#name') : $('#code')).focus(); }, 50);
+  }
+
+  // =====================================================================
+  //  PLAYER
+  // =====================================================================
+  let PL = null;
+  function teardownPlayer() {
+    if (!PL) return;
+    clearInterval(PL.timer); clearInterval(PL.ping); clearTimeout(PL.notFoundTimer);
+    try { PL.net && PL.net.close(); } catch (e) { /* ignore */ }
+    if (PL.wake) { try { PL.wake.release(); } catch (e) { /* ignore */ } }
+    PL = null;
+  }
+
+  function joinGame(code, name) {
+    teardownPlayer();
+    const as = new URLSearchParams(location.search).get('as');
+    const pidKey = 'ergsxmas-pid-' + code + (as ? '-' + as : '');
+    let pid = load(pidKey, null);
+    if (!pid) { pid = rid(14); save(pidKey, pid); }
+    if (Sfx.on === false && prefs.sound === true) Sfx.on = true;
+    PL = { code: code, name: name, pid: pid, view: null, status: 'connecting', mode: '', chSeq: 0, challenge: null, seenReveal: -1, lastToast: -1, awaiting: 0, picked: null, raidSent: false, taps: 0, tapsSent: 0, lastSolvedSent: 0, lastStash: null, revealShownAt: 0, red: 0, redSent: 0 };
+    history.replaceState(null, '', location.pathname + '?code=' + code + NET_Q + (as ? '&as=' + encodeURIComponent(as) : ''));
+    renderPlayerShell();
+    const me = PL;
+    Net.join(code, pid, {
+      onMsg: function (v) { if (PL === me) onView(v); },
+      onStatus: function (s) { if (PL === me) onStatus(s); },
+    }).then(function (net) {
+      if (PL !== me) { net.close(); return; }
+      PL.net = net;
+      net.send({ t: 'hello', name: name });
+      PL.ping = setInterval(function () { if (PL && PL.net) PL.net.send({ t: 'ping' }); }, 5000);
+      PL.notFoundTimer = setTimeout(function () { if (PL === me && !PL.view) onStatus('notfound'); }, 15000);
+      // re-say hello until the host answers
+      (function hello(n) { setTimeout(function () { if (PL === me && !PL.view && n < 6) { PL.net.send({ t: 'hello', name: name }); hello(n + 1); } }, 2000); })(0);
+    }).catch(function (e) { if (PL === me) { teardownPlayer(); renderHome(e.message || 'Could not connect.'); } });
+    PL.timer = setInterval(playerTick, 200);
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (PL === me) PL.wake = w; }).catch(function () {}); } catch (e) { /* ignore */ }
+  }
+
+  function onStatus(s) {
+    const prevStatus = PL.status;
+    PL.status = s;
+    if (s === 'connected' && prevStatus !== 'connected' && PL.net) PL.net.send({ t: 'hello', name: PL.name }); // re-register straight after a reconnect
+    if (s === 'notfound' && !PL.view) { const c = PL.code; teardownPlayer(); renderHome('No game found with code ' + c + '. Check the code on the big screen.'); return; }
+    if (s.indexOf('error:') === 0) { teardownPlayer(); renderHome(s.slice(6)); return; }
+    const bar = $('#connbar');
+    if (bar) { bar.classList.toggle('hide', s === 'connected' || !PL.view); bar.textContent = s === 'reconnecting' ? 'Reconnecting… keep this page open' : 'Connecting…'; }
+  }
+
+  function renderPlayerShell() {
+    app.innerHTML =
+      '<div class="conn hide" id="connbar" role="status"></div>' +
+      '<div class="toasts" id="toasts" aria-hidden="true"></div>' +
+      '<div class="pshell"><header class="phead" id="phead"></header><main class="pmain" id="pmain" tabindex="-1"><div class="waiting">' + CREST + '<h2>Connecting to game ' + esc(PL.code) + '…</h2><p class="muted">Hang on a tick.</p></div></main></div>';
+  }
+
+  function onView(v) {
+    if (!PL) return;
+    const first = !PL.view;
+    const prev = PL.view;
+    PL.view = v;
+    const t = nowMs();
+    PL.recvAt = t;
+    if (first) {
+      PL.seenReveal = v.reveal ? v.reveal.id : -1;
+      PL.lastToast = (v.toasts || []).reduce(function (m, x) { return Math.max(m, x.id); }, -1);
+      onStatus('connected');
+      announce('Joined! You are on team ' + (v.me ? teamDef(v.me.team).name : ''));
+    }
+    PL.endsLocal = t + (v.remaining || 0);
+    PL.countLocal = t + (v.countdown || 0);
+    if (v.event) {
+      const k = v.event.type + v.event.startedAt + v.event.phase;
+      if (PL.evKey !== k) { PL.evKey = k; PL.evEndsLocal = t + v.event.left; if (v.event.phase === 'live') { PL.taps = 0; PL.tapsSent = 0; PL.red = 0; PL.redSent = 0; PL.liveStart = t - (v.event.since || 0); PL.goAt = v.event.goIn !== undefined ? t + v.event.goIn : 0; PL.grabbed = false; PL.early = false; } }
+    }
+    // toasts
+    (v.toasts || []).forEach(function (x) { if (x.id > PL.lastToast) { PL.lastToast = x.id; showToast(x.text, x.kind); } });
+    if (v.pending && PL.awaiting) PL.awaiting = 0;
+    if (prev && v.mode === 'party' && prev.stage !== v.stage) { PL.challenge = null; PL.awaiting = 0; if (v.stage === 'earn') announce('Round ' + v.round + ': earn snowflakes!', true); }
+    if (v.turn && v.turn.sub === 'roll' && v.turn.captain === PL.pid && !(prev && prev.turn && prev.turn.sub === 'roll' && prev.turn.idx === v.turn.idx && prev.round === v.round)) { Sfx.play('event'); announce('You are the captain. Roll the dice!', true); if (navigator.vibrate) try { navigator.vibrate([80, 60, 80]); } catch (e) { /* ignore */ } }
+    if (prev && prev.phase !== v.phase) { if (v.phase === 'play') Sfx.play('go'); if (v.phase === 'ended') { Sfx.play('win'); confetti(); } if (v.phase === 'lobby') { PL.challenge = null; PL.seenReveal = v.reveal ? v.reveal.id : PL.seenReveal; } }
+    if (prev && prev.event && v.event && prev.event.phase !== v.event.phase && v.event.phase === 'intro') Sfx.play('event');
+    if (prev && !prev.event && v.event) { Sfx.play('event'); announce(v.event.info.name + ' ' + v.event.info.blurb, true); }
+    pRender();
+  }
+
+  function showToast(text, kind) {
+    const box = $('#toasts'); if (!box) return;
+    const d = document.createElement('div'); d.className = 'toast ' + (kind || ''); d.textContent = text; box.appendChild(d);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(function () { d.remove(); }, 4200);
+    announce(text);
+    if (kind === 'bad') { Sfx.play('splat'); const m = $('#pmain'); if (m && !reducedMotion()) { m.classList.add('shake'); setTimeout(function () { m.classList.remove('shake'); }, 450); } }
+    else if (kind === 'good') Sfx.play('present');
+  }
+
+  function pMode() {
+    const v = PL.view;
+    if (!v) return 'connecting';
+    if (v.phase === 'kicked') return 'kicked';
+    if (v.phase === 'rejected') return 'rejected';
+    if (v.phase === 'lobby') return 'lobby';
+    if (v.phase === 'countdown') return 'countdown';
+    if (v.phase === 'ended') return 'results';
+    if (v.paused) return 'paused';
+    if (v.event && v.event.info && v.event.info.live) return 'event:' + v.event.type + ':' + v.event.phase + ':' + v.event.startedAt + (v.event.type === 'bauble' && v.event.phase === 'live' ? ':' + v.event.holder : '');
+    if (v.mode === 'party' && v.stage === 'board' && v.turn && v.turn.sub === 'roll' && v.turn.captain === PL.pid) return 'roll:' + v.round + ':' + v.turn.idx;
+    if (v.reveal && v.reveal.id > PL.seenReveal) return 'reveal:' + v.reveal.id;
+    if (v.pending && v.pending.kind === 'present') return 'present:' + v.pending.id + ':' + (PL.picked && PL.picked.id === v.pending.id ? 'opening' : 'pick');
+    if (v.pending && v.pending.kind === 'raid') return 'raid:' + v.pending.id + ':' + (PL.raidSent === v.pending.id ? 'sent' : 'pick');
+    if (v.mode === 'party' && v.stage !== 'earn') return 'board:' + (v.turn ? v.turn.team + ':' + v.turn.sub + ':' + v.turn.idx : v.stage);
+    if (PL.awaiting) return 'waiting';
+    if (!PL.challenge) newChallenge();
+    return 'challenge:' + PL.chSeq + ':' + (PL.challenge.answered ? 'fb' : (PL.challenge.kind === 'memory' && !PL.challenge.memDone ? 'mem' : 'q'));
+  }
+
+  function pRender() {
+    if (!PL) return;
+    renderHeader();
+    const mode = pMode();
+    if (mode === PL.mode) { updateLive(); return; }
+    const prevBase = (PL.mode || '').split(':')[0];
+    PL.mode = mode;
+    const base = mode.split(':')[0];
+    const main = $('#pmain'); if (!main) return;
+    const R = { roll: rRoll, board: rBoardWatch, connecting: rConnecting, kicked: rKicked, rejected: rRejected, lobby: rLobby, countdown: rCountdown, results: rResults, paused: rPaused, event: rEvent, reveal: rReveal, present: rPresent, raid: rRaid, waiting: rWaiting, challenge: rChallenge };
+    main.innerHTML = '';
+    R[base](main);
+    if (prevBase !== base || base === 'challenge') { const f = main.querySelector('[data-autofocus]') || main; try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
+    updateLive();
+  }
+
+  function renderHeader() {
+    const v = PL.view, h = $('#phead'); if (!h || !v || !v.me) { if (h) h.innerHTML = ''; return; }
+    const t = teamDef(v.me.team);
+    if (!h.dataset.ready) {
+      h.innerHTML = '<span class="teamchip" id="h-team"></span><span class="stash" id="h-stash" aria-live="off"></span><span class="mods" id="h-mods"></span><span class="badge timer" id="h-timer" aria-label="Time left"></span><button class="iconbtn" id="gear" type="button" aria-label="Settings">⚙️</button>';
+      h.dataset.ready = '1';
+      $('#gear').onclick = openPrefs;
+    }
+    $('#h-team').style.background = t.color;
+    $('#h-team').innerHTML = '<span class="em" aria-hidden="true">' + t.emblem + '</span><span class="nm">' + esc(v.me.name) + '</span><span class="sr"> on team ' + t.name + '</span>';
+    const st = $('#h-stash');
+    st.innerHTML = '❄️ ' + fmtNum(v.me.stash) + '<span class="sr"> snowflakes</span>';
+    if (v.mode === 'party') { const myT = (v.teams || []).find(function (x) { return x.id === v.me.team; }); if (myT) st.innerHTML += ' <span class="badge" style="font-size:.5em;vertical-align:middle">⭐ ' + myT.stars + '</span>'; }
+    if (PL.lastStash !== null && v.me.stash > PL.lastStash && !reducedMotion()) { st.classList.remove('bump'); void st.offsetWidth; st.classList.add('bump'); }
+    PL.lastStash = v.me.stash;
+    let mods = '';
+    if (v.me.streak >= 2) mods += '<span class="mod" style="background:#ff7a3d;color:#2a0e00">🔥 ' + v.me.streak + ' streak</span>';
+    if (v.me.shield) mods += '<span class="mod" style="background:#cfe3ff;color:#0a2a5a">🛡️ Shielded</span>';
+    if (v.blizzard) mods += '<span class="mod bliz">🌨️ ×2 Blizzard</span>';
+    if (v.golden) mods += '<span class="mod gold">⭐ Golden minute</span>';
+    $('#h-mods').innerHTML = mods;
+    $('#h-timer').classList.toggle('hide', v.phase !== 'play');
+  }
+
+  function playerTick() {
+    if (!PL || !PL.view) return;
+    const v = PL.view, t = nowMs();
+    const tm = $('#h-timer');
+    if (tm && v.phase === 'play') {
+      if (v.mode === 'party' && (v.stage !== 'earn' || v.event)) tm.textContent = '🎲 ' + v.round + '/' + v.rounds;
+      else tm.textContent = (v.mode === 'party' ? 'R' + v.round + ' ⏱ ' : '⏱ ') + fmtTime(v.paused ? v.remaining : PL.endsLocal - t);
+    }
+    updateLive();
+    // challenge timeout
+    const c = PL.challenge;
+    if (c && !c.answered && PL.mode.indexOf('challenge:') === 0 && c.kind !== 'reflex') {
+      const limit = (prefs.calm ? 45000 : 30000) + (c.kind === 'memory' ? 3000 : 0);
+      const el = t - c.started;
+      const bar = $('#ch-bar'); if (bar) bar.style.width = Math.max(0, 100 - el / limit * 100) + '%';
+      if (el > limit) answer(-1);
+    }
+    if (PL.awaiting && t - PL.awaiting > 4000) { PL.awaiting = 0; newChallenge(); pRender(); }
+    // auto-continue reveal
+    if (PL.mode.indexOf('reveal:') === 0 && PL.revealShownAt && v.reveal) {
+      const r = v.reveal; const dur = r.joke ? 7000 : r.kind === 'raid' ? 1800 : r.kind === 'raidResult' ? 3000 : 3200;
+      if (t - PL.revealShownAt > dur) continueReveal();
+    }
+    // host went quiet (e.g. teacher refreshed): say hello again so we're re-registered
+    if (PL.net && PL.recvAt && t - PL.recvAt > 8000 && (!PL.lastHello || t - PL.lastHello > 5000)) { PL.lastHello = t; PL.net.send({ t: 'hello', name: PL.name }); }
+    // send batched taps
+    if ((PL.taps > PL.tapsSent || PL.red > PL.redSent) && PL.net) { PL.net.send({ t: 'tap', n: (PL.taps - PL.tapsSent) + (PL.red - PL.redSent), red: PL.red - PL.redSent }); PL.tapsSent = PL.taps; PL.redSent = PL.red; }
+  }
+
+  // ----- live updates inside current mode -----
+  function updateLive() {
+    if (!PL || !PL.view) return;
+    const v = PL.view, t = nowMs();
+    const cd = $('#p-count'); if (cd) { const s = Math.max(0, Math.ceil(((PL.mode.indexOf('countdown') === 0 ? PL.countLocal : PL.evEndsLocal) - t) / 1000)); if (cd.textContent !== String(s)) cd.textContent = s; }
+    const rl2 = $('#roll-left'); if (rl2 && v.turn) rl2.textContent = Math.max(0, Math.ceil((v.turn.left - (t - PL.recvAt)) / 1000));
+    const rl = $('#raid-left'); if (rl && v.pending) rl.textContent = Math.max(0, Math.ceil((v.pending.left - (t - PL.recvAt)) / 1000)) + 's';
+    if (v.event && v.event.phase === 'live') {
+      const mt = $('#my-taps'); if (mt) mt.textContent = PL.taps;
+      const gb = $('#grinch-fill'); if (gb) gb.style.width = Math.min(100, (v.event.progress / Math.max(1, v.event.target)) * 100) + '%';
+      const tt = $('#team-taps'); if (tt && v.event.teamTaps) tt.innerHTML = teamTapsHtml(v);
+      const bb = $('#build-bars'); if (bb) bb.innerHTML = buildBarsHtml(v.event, v.teams, v.me.team);
+      const bp = $('#bauble-fill'); if (bp) bp.style.width = Math.min(100, v.event.progress / Math.max(1, v.event.need) * 100) + '%';
+      const fs = $('#freeze-score'); if (fs) fs.textContent = (PL.taps - 3 * PL.red);
+      const gbtn = $('#grabbtn');
+      if (gbtn && !PL.grabbed && !PL.early && PL.goAt && t >= PL.goAt && !gbtn.classList.contains('go')) { gbtn.classList.remove('wait'); gbtn.classList.add('go'); gbtn.textContent = 'GRAB!'; PL.goShownAt = t; Sfx.play('go'); announce('Grab now!', true); }
+    }
+    if (PL.mode.indexOf('lobby') === 0) {
+      const tm = $('#teammates'); if (tm && v.teammates) { const html = v.teammates.map(function (n) { return '<span class="badge">' + esc(n) + '</span>'; }).join(' '); if (tm.innerHTML !== html) tm.innerHTML = html; }
+      $all('#teampick button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.t === v.me.team)); });
+      const ln = $('#lobby-team'); if (ln) { const td = teamDef(v.me.team); ln.textContent = td.emblem + ' Team ' + td.name; ln.style.color = td.color; }
+      const nm = $('#lobby-name'); if (nm) nm.textContent = v.me.name;
+    }
+    if (PL.mode.indexOf('results') === 0) { /* static */ }
+  }
+  function teamTapsHtml(v) {
+    const max = Math.max.apply(null, v.event.teamTaps.concat([1]));
+    return v.teams.map(function (tm, i) { const val = v.event.teamTaps[i] || 0; return '<div class="row" style="gap:8px"><span style="width:110px;text-align:left;font-weight:800">' + tm.emblem + ' ' + esc(tm.name) + '</span><div class="bar grow"><i style="width:' + (val / max * 100) + '%;background:' + tm.color + '"></i></div><span style="width:44px">' + val + '</span></div>'; }).join('');
+  }
+
+  // ----- screens -----
+  function rConnecting(m) { m.innerHTML = '<div class="waiting">' + CREST + '<h2>Connecting…</h2></div>'; }
+  function rKicked(m) { m.innerHTML = '<div class="waiting"><h2>You have been removed from this game</h2><p class="muted">Your teacher removed you. Ask them if you think this was a mistake.</p><button class="btn gold" id="home" data-autofocus>Back to start</button></div>'; $('#home').onclick = function () { teardownPlayer(); history.replaceState(null, '', location.pathname + (NET_Q ? '?' + NET_Q.slice(1) : '')); renderHome(); }; }
+  function rRejected(m) {
+    const why = PL.view.reason === 'full' ? 'This game is full (80 players).' : 'That game has already finished.';
+    m.innerHTML = '<div class="waiting"><h2>' + why + '</h2><button class="btn gold" id="home" data-autofocus>Back to start</button></div>';
+    $('#home').onclick = function () { teardownPlayer(); renderHome(); };
+  }
+  function rLobby(m) {
+    const v = PL.view, t = teamDef(v.me.team);
+    let html = '<div class="waiting" role="status"><div style="font-size:64px" aria-hidden="true">🛷</div><div class="muted">You\'re in!</div><div class="name" id="lobby-name">' + esc(v.me.name) + '</div>' +
+      '<div class="display" style="font-size:1.6em;color:' + t.color + '" id="lobby-team">' + t.emblem + ' Team ' + esc(t.name) + '</div>';
+    if (v.settings && v.settings.teamChoice) {
+      html += '<div class="card" style="width:100%"><h3 style="margin-bottom:10px">Pick your team</h3><div class="teampick" id="teampick">' + v.teams.map(function (tm) { return '<button type="button" data-t="' + tm.id + '" style="background:' + tm.color + '" aria-pressed="' + (tm.id === v.me.team) + '">' + tm.emblem + ' ' + esc(tm.name) + '</button>'; }).join('') + '</div></div>';
+    }
+    html += '<div class="card" style="width:100%"><h3 style="margin-bottom:8px">Your teammates</h3><div id="teammates" class="row" style="justify-content:center"></div></div>' +
+      '<p class="muted">Eyes on the big screen — the game starts soon!</p>' + howToPlayHtml() + '</div>';
+    m.innerHTML = html;
+    $all('#teampick button', m).forEach(function (b) { b.onclick = function () { PL.net.send({ t: 'team', team: +b.dataset.t }); }; });
+  }
+  function howToPlayHtml() {
+    return '<details class="card" style="width:100%;text-align:left"><summary style="font-weight:800;cursor:pointer;min-height:32px">How to play</summary>' +
+      '<ul style="margin:10px 0 0;padding-left:20px;display:grid;gap:6px"><li>Beat quick challenges — puzzles, maths, memory, reflexes and a few quiz questions.</li><li>Every win lets you open a <b>present</b>. It could be snowflakes, a jackpot, a shield, a gift for your whole team… or the Grinch!</li>' +
+      '<li><b>Snowball raids</b> let you steal snowflakes from a rival. An <b>elf shield</b> blocks one raid.</li><li>Your team\'s score is everyone\'s snowflakes added together. Get your team to the North Pole first!</li><li>Watch the big screen for surprise events: Snowball Fights, Present Drops and the Grinch!</li></ul></details>';
+  }
+  function rCountdown(m) { m.innerHTML = '<div class="ev" role="status"><div class="emo">🛷</div><h2>Get ready!</h2><div class="bigcount" id="p-count" aria-live="off">3</div></div>'; }
+  function rPaused(m) { m.innerHTML = '<div class="waiting" role="status"><div style="font-size:72px">⏸️</div><h2>Paused</h2><p class="muted">Eyes on the board ⭐</p></div>'; }
+  function rWaiting(m) { m.innerHTML = '<div class="waiting" role="status"><div style="font-size:72px" aria-hidden="true">🎁</div><h2>Wrapping your present…</h2></div>'; }
+
+  function rResults(m) {
+    const v = PL.view, r = v.results; if (!r) { m.innerHTML = '<div class="waiting"><h2>Game over!</h2></div>'; return; }
+    const mineT = r.teams.find(function (t) { return t.id === v.me.team; });
+    const t = teamDef(v.me.team);
+    const mine = r.awards.filter(function (a) { return a.mine; });
+    m.innerHTML = '<div class="waiting" role="status">' +
+      '<div style="font-size:80px" aria-hidden="true">' + (mineT && mineT.rank === 1 ? '🏆' : '🎄') + '</div>' +
+      '<h2 style="font-size:2em;color:' + t.color + '">Team ' + esc(t.name) + ' came ' + ordinal(mineT ? mineT.rank : 0) + '!</h2>' +
+      (r.party && mineT ? '<div class="display" style="font-size:1.6em">⭐ ' + mineT.stars + ' star' + (mineT.stars === 1 ? '' : 's') + '</div>' : '') +
+      (r.party && r.bonus && r.bonus.length ? '<div class="card" style="width:100%;text-align:left"><h3 style="margin-bottom:8px">Bonus stars</h3><div class="awards">' + r.bonus.map(function (b) { const bt = teamDef(b.team); return '<div class="award' + (b.team === v.me.team ? ' mine' : '') + '"><span class="e" aria-hidden="true">' + b.emoji + '</span><div><b>' + esc(b.title) + ' ⭐</b><div><span class="tpill" style="background:' + bt.color + '">' + bt.emblem + ' Team ' + esc(bt.name) + '</span></div><div class="muted">' + esc(b.value) + '</div></div></div>'; }).join('') + '</div></div>' : '') +
+      '<div class="card" style="width:100%"><div class="display" style="font-size:1.6em">❄️ ' + fmtNum(v.me.stash) + '</div><div class="muted">You finished ' + ordinal(r.myRank || 0) + ' of ' + r.players + ' players · ' + v.me.correct + ' challenges solved</div></div>' +
+      (mine.length ? '<div class="awards" style="width:100%">' + mine.map(awardHtml).join('') + '</div>' : '') +
+      '<div class="card" style="width:100%;text-align:left"><h3 style="margin-bottom:8px">Awards</h3><div class="awards">' + r.awards.map(awardHtml).join('') + '</div></div>' +
+      '<p class="muted">Happy Christmas from ' + esc(SCHOOL) + '! 🎄 Stay on this page if your teacher is starting another round.</p></div>';
+  }
+  function awardHtml(a) { const t = teamDef(a.team); return '<div class="award' + (a.mine ? ' mine' : '') + '"><span class="e" aria-hidden="true">' + a.emoji + '</span><div><b>' + esc(a.title) + '</b><div>' + esc(a.name) + ' <span class="tpill" style="background:' + t.color + '">' + t.emblem + ' ' + esc(t.name) + '</span></div><div class="muted">' + esc(a.value) + '</div></div></div>'; }
+
+  // ----- challenges -----
+  function newChallenge() {
+    const s = (PL.view && PL.view.settings) || {};
+    PL.chSeq++;
+    PL.challenge = C.makeChallenge(Math.random, s, { calm: prefs.calm, avoid: PL.lastType });
+    PL.lastType = PL.challenge.type;
+    PL.challenge.started = nowMs();
+  }
+
+  function rChallenge(m) {
+    const c = PL.challenge;
+    if (c.answered) { rFeedback(m); return; }
+    let html = '<div class="card" style="display:grid;gap:10px"><div class="ch-title"><span class="ch-kind">' + esc(c.title) + '</span>' + (c.kind !== 'reflex' ? '<div class="bar" style="width:40%" aria-hidden="true"><i id="ch-bar" style="width:100%"></i></div>' : '') + '</div>';
+    if (c.kind === 'memory' && !c.memDone) {
+      html += '<div class="prompt">Memorise the order!</div><div class="memseq" aria-label="Sequence: ' + c.seq.map(function (e, i) { return (i + 1) + ' ' + e; }).join(', ') + '">' + c.seq.map(function (e, i) { return '<span aria-hidden="true">' + e + '<small>' + (i + 1) + '</small></span>'; }).join('') + '</div><div class="bar"><i id="mem-bar" style="width:100%;transition:width ' + (prefs.calm ? 5 : 2.8) + 's linear"></i></div></div>';
+      m.innerHTML = html;
+      requestAnimationFrame(function () { requestAnimationFrame(function () { const b = $('#mem-bar'); if (b) b.style.width = '0%'; }); });
+      const seq = PL.chSeq;
+      setTimeout(function () { if (PL && PL.chSeq === seq && PL.challenge === c) { c.memDone = true; c.started = nowMs(); pRender(); } }, prefs.calm ? 5000 : 2800);
+      return;
+    }
+    if (c.kind === 'reflex') { rReflex(m, html); return; }
+    html += '<div class="prompt' + (c.big ? ' huge' : '') + '" id="qprompt">' + esc(c.prompt) + '</div>';
+    if (c.kind === 'count') html += '<div class="grid-emoji" aria-label="Grid of emoji">' + c.grid.map(function (e) { return '<span>' + e + '</span>'; }).join('') + '</div>';
+    html += '</div>';
+    const long = c.options.some(function (o) { return String(o).length > (c.kind === 'scramble' ? 9 : 18); });
+    html += '<div class="answers' + (c.options.length === 2 ? '' : '') + (long ? ' long' : '') + '" role="group" aria-labelledby="qprompt">' + c.options.map(function (o, i) {
+      return '<button type="button" class="ans a' + i + (c.emojiOptions ? ' emoji' : '') + '" data-i="' + i + '"' + (i === 0 ? ' data-autofocus' : '') + ' aria-label="' + KEYS[i] + ': ' + esc(o) + '"><span class="shape" aria-hidden="true">' + SHAPES[i] + '</span>' + esc(o) + '<span class="key" aria-hidden="true">' + (i + 1) + '</span></button>';
+    }).join('') + '</div>';
+    m.innerHTML = html;
+    $all('.ans', m).forEach(function (b) { b.onclick = function () { answer(+b.dataset.i); }; });
+  }
+
+  function rReflex(m, head) {
+    const c = PL.challenge;
+    m.innerHTML = head + '<div class="prompt">' + esc(c.prompt) + '</div>' +
+      '<div class="reflex-track" aria-hidden="true"><div class="reflex-zone" style="left:' + (c.zoneStart * 100) + '%;width:' + ((c.zoneEnd - c.zoneStart) * 100) + '%"></div><div class="reflex-mark" id="rmark">🛷</div></div>' +
+      '<button type="button" class="btn gold big" id="stopbtn" data-autofocus style="width:100%">STOP! <span class="muted" style="color:#5a4300">(Space)</span></button></div>';
+    const mark = $('#rmark', m);
+    const t0 = nowMs();
+    let raf;
+    function posAt(t) { const ph = ((t - t0) / 1000 * c.speed) % 2; return ph < 1 ? ph : 2 - ph; }
+    (function f() { if (!document.body.contains(mark) || c.answered) return; mark.style.left = (4 + posAt(nowMs()) * 92) + '%'; raf = requestAnimationFrame(f); })();
+    $('#stopbtn', m).onclick = function () {
+      if (c.answered) return;
+      cancelAnimationFrame(raf);
+      const p = 0.04 + posAt(nowMs()) * 0.92;
+      c.stopAt = p;
+      mark.style.left = (p * 100) + '%';
+      answer(p >= c.zoneStart - 0.02 && p <= c.zoneEnd + 0.02 ? 0 : 1, true);
+    };
+  }
+
+  function answer(i, reflex) {
+    const c = PL.challenge; if (!c || c.answered) return;
+    c.answered = true;
+    c.correct = reflex ? i === 0 : i === c.answer;
+    c.chosen = i;
+    Sfx.play(c.correct ? 'correct' : 'wrong');
+    announce(c.correct ? 'Correct! Open a present.' : (c.kind === 'reflex' ? 'Missed!' : 'Not quite. The answer was ' + c.options[c.answer]));
+    pRender();
+    const seq = PL.chSeq;
+    const wait = c.correct ? 700 : 1700;
+    const minGap = Math.max(0, 1100 - (Date.now() - PL.lastSolvedSent));
+    setTimeout(function () {
+      if (!PL || PL.chSeq !== seq) return;
+      PL.lastSolvedSent = Date.now();
+      if (PL.net) PL.net.send({ t: 'solved', correct: !!c.correct, kind: c.kind });
+      if (c.correct) PL.awaiting = nowMs();
+      newChallenge();
+      if (c.correct && PL.view && PL.view.pending) PL.awaiting = 0;
+      pRender();
+    }, Math.max(wait, minGap));
+  }
+
+  function rFeedback(m) {
+    const c = PL.challenge;
+    let html = '<div class="feedback ' + (c.correct ? 'good' : 'bad') + '" role="status">' + (c.correct ? '✅ Brilliant!<div style="font-size:.6em;margin-top:6px">Pick a present…</div>' : (c.chosen === -1 ? '⏰ Too slow!' : '❄️ Brrr! Not quite')) + '</div>';
+    if (c.kind !== 'reflex' && c.options) {
+      html += '<div class="answers">' + c.options.map(function (o, i) { return '<div class="ans a' + i + (c.emojiOptions ? ' emoji' : '') + (i === c.answer ? ' right' : ' dim') + '"><span class="shape" aria-hidden="true">' + SHAPES[i] + '</span>' + esc(o) + (i === c.answer ? ' ✓' : '') + '</div>'; }).join('') + '</div>';
+    }
+    m.innerHTML = html;
+  }
+
+  // ----- presents -----
+  function rPresent(m) {
+    const v = PL.view;
+    const opening = PL.picked && PL.picked.id === v.pending.id;
+    m.innerHTML = '<div class="center"><h2 style="font-size:1.8em">' + (opening ? 'Opening…' : 'Pick a present!') + '</h2><p class="muted">' + (v.blizzard ? '🌨️ Blizzard: presents are worth double!' : 'What could be inside? 👀') + '</p></div>' +
+      '<div class="presents" role="group" aria-label="Choose one of three presents">' + [0, 1, 2].map(function (i) {
+        const sel = opening && PL.picked.idx === i;
+        return '<button type="button" class="present p' + i + (opening ? (sel ? ' mine' : ' other') : ' wiggle') + '" data-i="' + i + '"' + (opening ? ' disabled' : '') + (i === 0 ? ' data-autofocus' : '') + ' aria-label="Present ' + (i + 1) + '"><span class="bow" aria-hidden="true">🎀</span></button>';
+      }).join('') + '</div><p class="center help">Press 1, 2 or 3 on a keyboard</p>';
+    $all('.present', m).forEach(function (b) { b.onclick = function () { pickPresent(+b.dataset.i); }; });
+  }
+  function pickPresent(i) {
+    const v = PL.view; if (!v.pending || v.pending.kind !== 'present' || (PL.picked && PL.picked.id === v.pending.id)) return;
+    PL.picked = { id: v.pending.id, idx: i };
+    PL.net.send({ t: 'pick', id: v.pending.id, idx: i });
+    Sfx.play('tick');
+    pRender();
+  }
+
+  function rReveal(m) {
+    const r = PL.view.reveal;
+    PL.revealShownAt = nowMs();
+    let html = '';
+    if (r.outs) {
+      html += '<div class="presents">' + r.outs.map(function (o, i) { return '<div class="present p' + i + ' open ' + (i === r.idx ? 'mine' : 'other') + '" aria-hidden="' + (i !== r.idx) + '"><span>' + o.emoji + '</span><span class="lbl">' + esc(o.label) + '</span></div>'; }).join('') + '</div>';
+    } else {
+      html += '<div class="center" style="font-size:90px" aria-hidden="true">' + (r.text.indexOf('blocked') !== -1 ? '🛡️' : '⚪') + '</div>';
+    }
+    html += '<div class="reveal-text" role="status">' + esc(r.text) + '</div>';
+    if (r.joke) html += '<div class="joke">' + esc(r.joke[0]) + '<b>' + esc(r.joke[1]) + '</b></div>';
+    html += '<button type="button" class="btn gold big" id="contbtn" data-autofocus>' + (r.kind === 'raid' ? 'Choose a target ⚪' : 'Next challenge →') + '</button>';
+    m.innerHTML = html;
+    $('#contbtn', m).onclick = continueReveal;
+    const good = ['small', 'medium', 'large', 'jackpot', 'boost', 'teamgift', 'shield', 'cracker'].indexOf(r.kind) !== -1 || (r.kind === 'raidResult' && r.text.indexOf('stole') !== -1);
+    Sfx.play(r.kind === 'grinch' || r.kind === 'coal' ? 'bad' : r.kind === 'raidResult' ? 'splat' : good ? 'present' : 'tick');
+    if (r.kind === 'jackpot') confetti();
+  }
+  function continueReveal() {
+    if (!PL || !PL.view || !PL.view.reveal) return;
+    PL.seenReveal = Math.max(PL.seenReveal, PL.view.reveal.id);
+    PL.revealShownAt = 0;
+    pRender();
+  }
+
+  function rRaid(m) {
+    const v = PL.view;
+    const sent = PL.raidSent === v.pending.id;
+    const targets = v.targets || [];
+    m.innerHTML = '<div class="center"><h2 style="font-size:1.7em">⚪ Who gets the snowball?</h2><p class="muted">Steal ' + (v.golden ? '30' : '20') + '% of their snowflakes — unless they have a shield! <span class="badge" id="raid-left"></span></p></div>' +
+      (sent ? '<div class="waiting"><h2>Throwing…</h2></div>' :
+        '<div class="targets" role="group" aria-label="Rival players">' + targets.map(function (tg, i) { const td = teamDef(tg.team); return '<button type="button" class="target" data-p="' + esc(tg.pid) + '"' + (i === 0 ? ' data-autofocus' : '') + ' style="border-left:8px solid ' + td.color + '"><span class="em" aria-hidden="true">' + td.emblem + '</span><span>' + esc(tg.name) + '<div class="muted" style="font-size:.85em">Team ' + esc(td.name) + '</div></span><span class="amt">❄️ ' + fmtNum(tg.stash) + '</span></button>'; }).join('') + '</div>');
+    $all('.target', m).forEach(function (b) { b.onclick = function () { if (PL.raidSent === v.pending.id) return; PL.raidSent = v.pending.id; PL.net.send({ t: 'raid', target: b.dataset.p }); Sfx.play('splat'); pRender(); }; });
+  }
+
+  // ----- events (player) -----
+  function rEvent(m) {
+    const e = PL.view.event, info = e.info;
+    if (e.phase === 'intro') {
+      m.innerHTML = '<div class="ev" role="alert"><div class="emo" aria-hidden="true">' + info.emoji + '</div><h2>' + esc(info.name) + '</h2><p style="font-size:1.2em;font-weight:700">' + esc(info.blurb) + '</p><div class="bigcount" id="p-count">4</div></div>';
+      return;
+    }
+    if (e.phase === 'result') {
+      const res = e.result || { lines: [] };
+      let head = '🎉';
+      if (e.type === 'grinch') head = res.success ? '🎉 The Grinch ran away!' : '😈 The Grinch escaped!';
+      if (e.type === 'snowball') head = res.winners && res.winners.length ? '🏆 Team ' + teamDef(res.winners[0]).name + ' wins!' : 'Snowball Fight over!';
+      if (e.type === 'drop') head = e.myGrab === -1 ? '😬 Too early!' : (res.winners || []).indexOf(PL.pid) !== -1 ? '🎁 You got one!' : '🎁 Presents grabbed!';
+      if (e.type === 'build' || e.type === 'freeze') head = res.winTeam !== null && res.winTeam !== undefined ? (res.winTeam === PL.view.me.team ? '🏆 Your team won!' : '🏆 Team ' + teamDef(res.winTeam).name + ' wins!') : info.name;
+      if (e.type === 'bauble') head = res.loser === PL.view.me.team ? '💥 POP! Your team was holding it!' : '😅 Phew! Team ' + teamDef(res.loser).name + ' got popped!';
+      m.innerHTML = '<div class="ev" role="status"><h2>' + esc(head) + '</h2><div class="card" style="width:100%;display:grid;gap:6px;text-align:left">' + res.lines.map(function (l) { return '<div style="font-weight:700">' + esc(l.text) + '</div>'; }).join('') + '</div></div>';
+      return;
+    }
+    // live
+    if (e.type === 'build' || e.type === 'freeze' || e.type === 'bauble') { rTeamGameLive(m, e); return; }
+    if (e.type === 'snowball' || e.type === 'grinch') {
+      const g = e.type === 'grinch';
+      m.innerHTML = '<div class="ev"><h2>' + (g ? '😈 Chase the Grinch!' : '⚔️ Snowball Fight!') + '</h2>' +
+        (g ? '<div class="grinchbar" style="height:30px" aria-hidden="true"><i id="grinch-fill" style="width:0%"></i></div>' : '<div id="team-taps" style="width:100%;display:grid;gap:6px"></div>') +
+        '<button type="button" class="tapbtn' + (g ? ' grinch' : '') + '" id="tapbtn" data-autofocus aria-label="Tap! Press Space or Enter to tap">' + (g ? 'SHOO!' : 'THROW!') + '</button>' +
+        '<div><span class="bigcount" id="my-taps">0</span> <span class="muted">taps</span></div></div>';
+      const b = $('#tapbtn', m);
+      b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); doTap(b); });
+      b.addEventListener('click', function (ev) { if (ev.detail === 0) doTap(b); });
+      b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      return;
+    }
+    if (e.type === 'drop') {
+      m.innerHTML = '<div class="ev"><h2>🎁 Present Drop!</h2><p style="font-weight:700">Wait for green… then GRAB!</p>' +
+        '<button type="button" class="tapbtn wait" id="grabbtn" data-autofocus aria-label="Wait for green, then press to grab">WAIT…</button><div id="grab-msg" role="status" style="font-weight:800;font-size:1.3em"></div></div>';
+      const b = $('#grabbtn', m);
+      b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); doGrab(b); });
+      b.addEventListener('click', function (ev) { if (ev.detail === 0) doGrab(b); });
+      updateLive();
+    }
+  }
+
+  // ----- new team games (player) -----
+  function buildBarsHtml(e, teams, mine) {
+    return teams.filter(function (t) { return e.targets && e.targets[t.id] !== undefined; }).map(function (t) {
+      const pct = Math.min(100, (e.prog[t.id] || 0) / e.targets[t.id] * 100);
+      const done = e.finished.indexOf(t.id);
+      const stage = done !== -1 ? '☃️' : pct > 66 ? '⛄' : pct > 33 ? '⚪' : '❄️';
+      return '<div class="row" style="gap:8px;' + (t.id === mine ? 'font-size:1.1em' : 'opacity:.85') + '"><span style="width:110px;text-align:left;font-weight:800">' + t.emblem + ' ' + esc(t.name) + '</span><div class="bar grow" style="height:' + (t.id === mine ? 18 : 10) + 'px"><i style="width:' + pct + '%;background:' + t.color + '"></i></div><span style="width:44px;font-size:1.4em">' + stage + '</span>' + (done !== -1 ? '<span class="badge">' + ordinal(done + 1) + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  function bindTap(b) {
+    b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); doTap(b); });
+    b.addEventListener('click', function (ev) { if (ev.detail === 0) doTap(b); });
+    b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  }
+  function rTeamGameLive(m, e) {
+    const v = PL.view, mine = v.me.team, td = teamDef(mine);
+    if (e.type === 'build') {
+      const done = e.finished.indexOf(mine) !== -1;
+      m.innerHTML = '<div class="ev"><h2>⛄ Build your snowman!</h2><div id="build-bars" style="width:100%;display:grid;gap:8px">' + buildBarsHtml(e, v.teams, mine) + '</div>' +
+        (done ? '<div class="feedback good" style="width:100%">☃️ Your snowman is built! Cheer on the others…</div>' :
+          '<button type="button" class="tapbtn" id="tapbtn" data-autofocus aria-label="Build! Press Space to tap" style="background:radial-gradient(circle at 35% 30%,#fff,' + td.color + ' 140%)">BUILD!</button><div><span class="bigcount" id="my-taps">' + PL.taps + '</span> <span class="muted">snowballs rolled</span></div>') + '</div>';
+    } else if (e.type === 'freeze') {
+      m.innerHTML = '<div class="ev"><h2>🚦 Freeze!</h2><p style="font-weight:700;margin:0">Tap on <b style="color:#2fbf71">GREEN</b>. Stop on <b style="color:#ff5d6c">RED</b>!</p>' +
+        '<button type="button" class="tapbtn go" id="tapbtn" data-autofocus aria-label="Tap on green, stop on red. Press Space to tap">TAP!</button>' +
+        '<div class="row" style="justify-content:center"><span class="badge">Taps <b id="my-taps">' + PL.taps + '</b></span><span class="badge">Score <b id="freeze-score">' + (PL.taps - 3 * PL.red) + '</b></span></div><div id="freeze-state" class="sr" aria-live="assertive"></div></div>';
+      const b = $('#tapbtn', m), st = $('#freeze-state', m);
+      let last = null;
+      (function loop() {
+        if (!document.body.contains(b)) return;
+        const g = E.freezeGreen(e.segs, nowMs() - PL.liveStart);
+        if (g !== last) { last = g; b.classList.toggle('go', g); b.classList.toggle('wait', !g); b.textContent = g ? 'TAP!' : 'FREEZE!'; st.textContent = g ? 'Green, tap!' : 'Red, freeze!'; if (!g) Sfx.play('tick'); }
+        requestAnimationFrame(loop);
+      })();
+    } else {
+      const mineHolds = e.holder === mine, ht = teamDef(e.holder);
+      m.innerHTML = '<div class="ev"><h2>🔴 Hot Bauble!</h2>' +
+        (e.lastThrower ? '<div class="badge">' + esc(e.lastThrower) + ' threw it to Team ' + esc(ht.name) + '!</div>' : '') +
+        (mineHolds ? '<p style="font-weight:800;font-size:1.3em;color:#ffb547;margin:0">YOUR TEAM HAS IT! Tap together to throw it on!</p><div class="bar" style="width:100%;height:18px"><i id="bauble-fill" style="width:' + Math.min(100, e.progress / Math.max(1, e.need) * 100) + '%;background:#ff5d6c"></i></div>' +
+          '<button type="button" class="tapbtn wait" id="tapbtn" data-autofocus aria-label="Throw the bauble! Press Space to tap">THROW IT!</button><div><span class="bigcount" id="my-taps">' + PL.taps + '</span> <span class="muted">taps</span></div>'
+          : '<div style="font-size:110px" aria-hidden="true">😅</div><p style="font-weight:800;font-size:1.3em;margin:0">Team <span style="color:' + ht.color + '">' + ht.emblem + ' ' + esc(ht.name) + '</span> has the bauble…</p><p class="muted">Get ready — it could come to you next!</p>') + '</div>';
+    }
+    const b = $('#tapbtn', m); if (b) bindTap(b);
+  }
+
+  // ----- party board (player) -----
+  function rRoll(m) {
+    const v = PL.view;
+    m.innerHTML = '<div class="ev" role="alert"><div class="badge">Round ' + v.round + ' of ' + v.rounds + '</div><h2>🎲 You\'re the captain!</h2><p style="font-weight:700;margin:0">Roll the dice for Team ' + esc(teamDef(v.me.team).name) + '</p>' +
+      '<button type="button" class="tapbtn" id="rollbtn" data-autofocus aria-label="Roll the dice"><span id="diceface" style="font-size:2.4em">🎲</span><br>ROLL!</button><div class="muted">Auto-roll in <span id="roll-left"></span>s</div></div>';
+    const b = $('#rollbtn', m), face = $('#diceface', m);
+    let sent = false;
+    (function spin() { if (!document.body.contains(face) || sent) return; face.textContent = 1 + Math.floor(Math.random() * 6); setTimeout(spin, 70); })();
+    function go() { if (sent) return; sent = true; PL.net.send({ t: 'roll' }); b.disabled = true; face.textContent = '…'; Sfx.play('go'); }
+    b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); go(); });
+    b.addEventListener('click', go);
+  }
+  function rBoardWatch(m) {
+    const v = PL.view, t = v.turn, mine = v.teams.find(function (x) { return x.id === v.me.team; }) || {};
+    let main = '';
+    if (v.stage === 'board' && t) {
+      const td = teamDef(t.team);
+      main = '<div class="badge" style="background:' + td.color + ';color:#fff">' + td.emblem + ' Team ' + esc(td.name) + '\'s turn</div>';
+      if (t.sub === 'roll') main += '<h2>' + esc(t.captainName) + ' is rolling…</h2><div style="font-size:90px" aria-hidden="true">🎲</div>';
+      else if (t.sub === 'move') main += '<h2>Rolled a ' + t.dice + '!</h2><div class="dice-big" aria-hidden="true">' + t.dice + '</div>';
+      else main += '<h2>' + (t.star === 'bought' ? '⭐ STAR! ⭐' : 'Landed!') + '</h2><div class="card" style="width:100%;display:grid;gap:6px">' + (t.lines || []).map(function (l) { return '<div style="font-weight:800">' + esc(l) + '</div>'; }).join('') + '</div>';
+    } else main = '<h2>Team game coming up…</h2>';
+    m.innerHTML = '<div class="ev" role="status"><div class="muted">Round ' + v.round + ' of ' + v.rounds + ' · eyes on the big screen!</div>' + main +
+      '<div class="card" style="width:100%"><div class="row" style="justify-content:space-around"><div><div class="display" style="font-size:1.8em">⭐ ' + (mine.stars || 0) + '</div><div class="muted">team stars</div></div><div><div class="display" style="font-size:1.8em">❄️ ' + fmtNum(mine.score || 0) + '</div><div class="muted">team snowflakes</div></div></div>' +
+      '<p class="muted" style="margin:8px 0 0">A star costs your team <b>' + fmtNum(v.starCost || 0) + '</b> ❄️ when you pass it on the board.</p></div></div>';
+  }
+
+  function doTap(b) {
+    if (!PL || !PL.view || !PL.view.event || PL.view.event.phase !== 'live') return;
+    const e = PL.view.event;
+    if (e.type === 'bauble' && e.holder !== PL.view.me.team) return;
+    if (e.type === 'build' && e.finished && e.finished.indexOf(PL.view.me.team) !== -1) return;
+    if (e.type === 'freeze' && !E.freezeGreen(e.segs, nowMs() - PL.liveStart)) {
+      PL.red++; Sfx.play('wrong');
+      if (navigator.vibrate) try { navigator.vibrate(120); } catch (x) { /* ignore */ }
+      const fs = $('#freeze-score'); if (fs) fs.textContent = (PL.taps - 3 * PL.red);
+      return;
+    }
+    PL.taps++;
+    const mt = $('#my-taps'); if (mt) mt.textContent = PL.taps;
+    const fs = $('#freeze-score'); if (fs) fs.textContent = (PL.taps - 3 * PL.red);
+    if (!reducedMotion()) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
+    Sfx.play('tap');
+  }
+  function doGrab(b) {
+    if (!PL || PL.grabbed || PL.early) return;
+    const t = nowMs(), msg = $('#grab-msg');
+    if (!PL.goAt || t < PL.goAt || !b.classList.contains('go')) {
+      PL.early = true; PL.net.send({ t: 'grab', early: true });
+      b.classList.remove('go'); b.classList.add('wait'); b.textContent = 'TOO EARLY!'; Sfx.play('wrong');
+      if (msg) msg.textContent = 'Too early! You\'re out this time.';
+      return;
+    }
+    PL.grabbed = true;
+    const ms = Math.round(t - (PL.goShownAt || PL.goAt));
+    PL.net.send({ t: 'grab', ms: ms });
+    b.textContent = ms + 'ms!'; Sfx.play('present');
+    if (msg) msg.textContent = 'Grabbed in ' + ms + ' milliseconds!';
+  }
+
+  // keyboard for player
+  document.addEventListener('keydown', function (e) {
+    if (!PL || !PL.view || document.querySelector('.drawer')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    const base = (PL.mode || '').split(':')[0];
+    const k = e.key.toLowerCase();
+    if (base === 'challenge' && PL.challenge && !PL.challenge.answered) {
+      if (PL.challenge.kind === 'reflex') { if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) { const b = $('#stopbtn'); if (b) b.click(); } } return; }
+      let idx = ['1', '2', '3', '4'].indexOf(k); if (idx === -1) idx = ['a', 'b', 'c', 'd'].indexOf(k);
+      if (idx !== -1 && PL.challenge.options && idx < PL.challenge.options.length && (PL.challenge.kind !== 'memory' || PL.challenge.memDone)) { e.preventDefault(); answer(idx); }
+    } else if (base === 'roll' && (k === ' ' || k === 'enter')) {
+      e.preventDefault(); if (!e.repeat) { const rb = $('#rollbtn'); if (rb && !rb.disabled) rb.click(); }
+    } else if (base === 'present') {
+      const idx = ['1', '2', '3'].indexOf(k); if (idx !== -1) { e.preventDefault(); pickPresent(idx); }
+    } else if (base === 'event' && (k === ' ' || k === 'enter')) {
+      e.preventDefault(); if (e.repeat) return;
+      const tb = $('#tapbtn'), gb = $('#grabbtn');
+      if (tb) doTap(tb); else if (gb) doGrab(gb);
+    }
+  });
+
+  // =====================================================================
+  //  HOST (teacher)
+  // =====================================================================
+  let H = null;
+  const DEFAULT_SETTINGS = { mode: 'party', rounds: 8, earnSec: 40, eventFreq: 'lots', teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, teamChoice: false, safeNames: false, types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs'], customText: '' };
+
+  function renderSetup(msg) {
+    teardownPlayer();
+    if (H) teardownHost();
+    const s = Object.assign({}, DEFAULT_SETTINGS, load('ergsxmas-settings', {}));
+    s.types = Object.assign({}, DEFAULT_SETTINGS.types, s.types || {});
+    const saved = load('ergsxmas-host', null);
+    let resumeHtml = '';
+    try {
+      if (saved && saved.state) {
+        const st = JSON.parse(saved.state);
+        const age = Date.now() - (st.savedAt || 0);
+        if (st.phase !== 'ended' && age < 3 * 3600 * 1000) resumeHtml = '<div class="card row" style="border-color:var(--gold)"><div class="grow"><b>Resume game ' + esc(saved.code) + '?</b><div class="muted">' + st.order.length + ' players · saved ' + Math.round(age / 60000) + ' min ago. Pupils reconnect automatically.</div></div><button class="btn gold" id="resumeBtn" type="button">Resume</button></div>';
+      }
+    } catch (e) { /* ignore corrupt save */ }
+    function seg(id, opts, cur) { return '<div class="seg" id="' + id + '" role="group">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+    function chk(id, on, label) { return '<label class="check"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> <span>' + label + '</span></label>'; }
+    app.innerHTML = '<main class="setup">' +
+      '<div class="row">' + CREST + '<div class="grow"><h1 style="font-size:2em">Snowball Showdown — teacher set-up</h1><div class="muted">' + esc(SCHOOL) + '</div></div><button class="btn small" id="backHome" type="button">← Pupil screen</button></div>' +
+      (msg ? '<div class="toast bad" role="alert">' + esc(msg) + '</div>' : '') + resumeHtml +
+      '<div class="setup-grid"><section class="card"><h2 style="margin-bottom:14px">The game</h2>' +
+      '<div class="field"><span>Game mode</span>' + seg('s-mode', [['party', '🎲 Party Board — rounds, dice, stars & team games'], ['race', '🛷 Sleigh Race — timed race with surprise team games']], s.mode) + '</div>' +
+      '<div id="party-opts"><div class="field"><span>Rounds</span>' + seg('s-rounds', [[3, '3 (≈6 min)'], [5, '5 (≈10 min)'], [8, '8 (≈16 min)'], [10, '10 (≈20 min)'], [12, '12 (≈25 min)']], s.rounds) + '</div>' +
+      '<div class="field"><span>Earning time each round</span>' + seg('s-earn', [[30, '30 s'], [40, '40 s'], [60, '60 s'], [90, '90 s']], s.earnSec) + '</div></div>' +
+      '<div id="race-opts"><div class="field"><span>Game length</span>' + seg('s-dur', [[5, '5 min'], [8, '8 min'], [10, '10 min'], [12, '12 min'], [15, '15 min'], [20, '20 min']], s.durationMin) + '</div>' +
+      '<div class="field"><span>Team games</span>' + seg('s-freq', [['lots', 'Lots (about every minute)'], ['some', 'Some (every 2 min)'], ['off', 'Off']], s.events ? s.eventFreq : 'off') + '</div></div>' +
+      '<div class="field"><span>Number of teams</span>' + seg('s-teams', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], s.teams) + '</div>' +
+      '<div class="field"><span>Year groups</span>' + seg('s-diff', [['junior', 'Years 8–10'], ['mixed', 'Mixed / all years'], ['senior', 'Years 11–14']], s.difficulty) + '</div>' +
+      '<div class="field"><span>Play style</span>' + seg('s-raids', [['true', '⚔️ Battle mode (raids & Grinch)'], ['false', '🤝 Kind mode (no stealing)']], s.raids) + '</div>' +
+      '<p class="help">Team games: ⚔️ Snowball Fight · ⛄ Snowman Build-Off · 🚦 Freeze! · 🔴 Hot Bauble · 🎁 Present Drop · 😈 Grinch Attack</p>' +
+      chk('s-choice', s.teamChoice, '<b>Pupils pick their own team</b> (otherwise teams are balanced automatically)') +
+      chk('s-safe', s.safeNames, '<b>Festive names only</b> — everyone gets a fun random name like "Jolly Penguin"') +
+      '</section><section class="card"><h2 style="margin-bottom:14px">Challenges</h2>' +
+      '<p class="help" style="margin-top:0">Pupils beat a quick challenge to earn each present. Mix and match:</p>' +
+      chk('t-maths', s.types.maths, '🔢 Quick maths') + chk('t-words', s.types.words, '🔤 Word scrambles & odd one out') + chk('t-brain', s.types.brain, '🧠 Memory flash & quick count') + chk('t-reflex', s.types.reflex, '🛷 Reflex: Sleigh Stop') + chk('t-quiz', s.types.quiz, '❓ Quiz questions') +
+      '<div class="field" style="margin-top:8px"><span>Quiz topics</span><div class="row">' + chk('c-xmas', s.cats.indexOf('xmas') !== -1, 'Christmas') + chk('c-general', s.cats.indexOf('general') !== -1, 'General knowledge') + chk('c-ergs', s.cats.indexOf('ergs') !== -1, 'ERGS & Fermanagh') + '</div></div>' +
+      '<details><summary style="font-weight:800;cursor:pointer;min-height:36px">➕ Add your own quiz questions (optional)</summary>' +
+      '<p class="help">One per line: <code>Question | right answer | wrong | wrong | wrong</code>. These are saved on this computer for next year.</p>' +
+      '<textarea id="s-custom" rows="6" placeholder="Which ERGS teacher has run the most Christmas jumper days? | Mr Smith | Mrs Jones | Dr Brown">' + esc(s.customText || '') + '</textarea><div id="customMsg" class="help" role="status"></div></details>' +
+      '</section></div>' +
+      '<div class="row" style="justify-content:center"><button class="btn gold big" id="openRoom" type="button">🎄 Open the game room</button><button class="iconbtn" id="gear" type="button" aria-label="Sound and accessibility settings">⚙️</button></div>' +
+      '<p class="help center">Put this screen on the projector. Pupils join on their own devices with the code shown next. ' + connectionNote() + '</p>' +
+      '</main>';
+    $('#gear').onclick = openPrefs;
+    $('#backHome').onclick = function () { history.replaceState(null, '', location.pathname + (NET_Q ? '?' + NET_Q.slice(1) : '')); renderHome(); };
+    function showMode() { const party = segVal('s-mode') !== 'race'; $('#party-opts').classList.toggle('hide', !party); $('#race-opts').classList.toggle('hide', party); }
+    $all('.seg').forEach(function (g) { $all('button', g).forEach(function (b) { b.onclick = function () { $all('button', g).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); showMode(); }; }); });
+    showMode();
+    const ta = $('#s-custom');
+    ta.oninput = function () { const p = C.parseCustom(ta.value); $('#customMsg').textContent = p.questions.length + ' question' + (p.questions.length === 1 ? '' : 's') + ' ready' + (p.errors.length ? ' · ' + p.errors[0] : ''); };
+    ta.oninput();
+    $('#openRoom').onclick = function () {
+      const st = readSetup();
+      if (!st) return;
+      save('ergsxmas-settings', st);
+      Sfx.on = prefs.sound !== false; Sfx.ensure();
+      startHost(st, null);
+    };
+    const rb = $('#resumeBtn'); if (rb) rb.onclick = function () { Sfx.on = prefs.sound !== false; Sfx.ensure(); startHost(null, saved); };
+  }
+  function connectionNote() {
+    const m = Net.mode();
+    if (m === 'firebase') return 'Connection: school network mode (Firebase).';
+    if (m === 'local') return 'Connection: this-browser test mode.';
+    return 'Connection: direct (peer-to-peer).';
+  }
+  function segVal(id) { const b = $('#' + id + ' button[aria-pressed=true]'); return b ? b.dataset.v : null; }
+  function readSetup() {
+    const types = { quiz: $('#t-quiz').checked, maths: $('#t-maths').checked, words: $('#t-words').checked, brain: $('#t-brain').checked, reflex: $('#t-reflex').checked };
+    if (!Object.keys(types).some(function (k) { return types[k]; })) { announce('Pick at least one challenge type', true); $('#t-maths').focus(); alertBox('Please tick at least one type of challenge.'); return null; }
+    const cats = ['xmas', 'general', 'ergs'].filter(function (c) { return $('#c-' + c).checked; });
+    return {
+      durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
+      mode: segVal('s-mode') || 'party', rounds: +segVal('s-rounds') || 8, earnSec: +segVal('s-earn') || 40, eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
+      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, safeNames: $('#s-safe').checked, types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
+    };
+  }
+  function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
+  function engineSettings(st) {
+    const custom = C.parseCustom(st.customText || '').questions;
+    return { mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, safeNames: st.safeNames, types: st.types, cats: st.cats, custom: custom };
+  }
+
+  function teardownHost() {
+    if (!H) return;
+    clearInterval(H.loop);
+    try { H.net && H.net.close(); } catch (e) { /* ignore */ }
+    Sfx.stopMusic();
+    if (H.wake) { try { H.wake.release(); } catch (e) { /* ignore */ } }
+    Snow.setIntensity(1);
+    H = null;
+  }
+
+  function startHost(st, saved, attempt) {
+    attempt = attempt || 0;
+    app.innerHTML = '<main class="home"><div class="waiting">' + CREST + '<h2>Opening the game room…</h2><p class="muted" id="openmsg"></p></div></main>';
+    let hostId = load('ergsxmas-hostid', null); if (!hostId) { hostId = rid(12); save('ergsxmas-hostid', hostId); }
+    const code = saved ? saved.code : String(100000 + Math.floor(Math.random() * 900000));
+    const game = saved ? E.HostGame.restore(saved.state) : new E.HostGame(engineSettings(st), { code: code });
+    const h = { game: game, code: code, net: null, lastFlush: 0, lastFull: 0, key: '', lastSave: 0, seenFeed: game.feedId, lastRender: 0, panel: 'feed', dragging: false, tokSig: '' };
+    Net.host(code, { hostId: hostId, onMsg: function (pid, m) { if (H === h) { const before = game.activeList().length; game.handle(pid, m); if (game.activeList().length > before) Sfx.play('join'); } } })
+      .then(function (net) {
+        h.net = net; H = h;
+        history.replaceState(null, '', location.pathname + '?host' + NET_Q);
+        h.loop = setInterval(hostLoop, 100);
+        try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (H === h) h.wake = w; }).catch(function () {}); } catch (e) { /* ignore */ }
+        if (game.phase === 'lobby' && Sfx.on) Sfx.startMusic();
+        hRender(true);
+      })
+      .catch(function (e) {
+        if (e && e.message === 'CODE_TAKEN') {
+          if (saved && attempt < 12) { const m = $('#openmsg'); if (m) m.textContent = 'Reclaiming code ' + code + '… (' + (attempt + 1) + ')'; setTimeout(function () { startHost(st, saved, attempt + 1); }, 3000); return; }
+          if (!saved && attempt < 4) { startHost(st, null, attempt + 1); return; }
+        }
+        renderSetup((e && e.message) || 'Could not open the game room. Check the internet connection.');
+      });
+  }
+
+  function hostLoop() {
+    const h = H; if (!h) return;
+    const g = h.game, t = Date.now();
+    g.tick();
+    if (t - h.lastFull > 4000) { g.allDirty = true; h.lastFull = t; }
+    if (t - h.lastFlush >= 150) {
+      h.lastFlush = t;
+      const out = g.flush();
+      Object.keys(out).forEach(function (pid) { h.net.send(pid, out[pid]); });
+    }
+    if (t - h.lastSave > 2000) { h.lastSave = t; save('ergsxmas-host', { code: h.code, state: g.serialize() }); }
+    // feed sounds
+    if (g.feedId !== h.seenFeed) {
+      g.feed.filter(function (f) { return f.id > h.seenFeed; }).forEach(function (f) { if (f.kind === 'raid') Sfx.play('splat'); else if (f.kind === 'jackpot') Sfx.play('present'); else if (f.kind === 'event') Sfx.play('event'); });
+      h.seenFeed = g.feedId;
+    }
+    hRender(false);
+  }
+
+  function hostKey() {
+    const g = H.game;
+    let k = g.phase;
+    if (g.phase === 'play') {
+      k += (g.paused ? ':paused' : '') + (g.event ? ':ev:' + g.event.type + ':' + g.event.phase + ':' + g.event.startedAt + (g.event.type === 'bauble' && g.event.phase === 'live' ? ':' + g.event.holder : '') : '') + ':' + H.panel;
+      if (g.isParty()) k += ':st:' + g.stage + ':' + g.round + ':' + (g.turn ? g.turn.team + g.turn.sub + g.turnIdx : '');
+    }
+    return k;
+  }
+
+  function hRender(force) {
+    const h = H; if (!h) return;
+    const g = h.game;
+    const key = hostKey();
+    const t = Date.now();
+    if (force || key !== h.key) {
+      const prevPhase = h.key.split(':')[0];
+      const keepBoard = h.key.split(':st:')[0] === key.split(':st:')[0] && g.phase === 'play' && g.isParty() && $('#board');
+      h.key = key;
+      if (g.phase !== 'lobby') Sfx.stopMusic();
+      if (keepBoard) hBoardCenter(); // only the middle of the board changes
+      else if (g.phase === 'lobby') hLobby(); else if (g.phase === 'countdown') hCountdown(); else if (g.phase === 'play') hPlay(); else hEnded(prevPhase !== 'ended');
+      g.hostDirty = true;
+    }
+    // per-frame updates
+    const tm = $('#htimer');
+    if (tm) {
+      if (g.isParty()) { tm.textContent = g.stage === 'earn' && !g.event ? fmtTime(g.remaining()) : 'Round ' + g.round + '/' + g.settings.rounds; tm.classList.toggle('low', g.stage === 'earn' && !g.event && g.remaining() <= 10000); }
+      else { const rem = g.remaining(); tm.textContent = fmtTime(rem); tm.classList.toggle('low', g.phase === 'play' && rem <= E.GOLDEN_MS); }
+    }
+    const bt = $('#bc-timer'); if (bt) bt.textContent = fmtTime(g.remaining());
+    const cd = $('#hcount'); if (cd) { const s = Math.max(1, Math.ceil((g.countdownEnds - t) / 1000)); if (cd.textContent !== String(s)) { cd.textContent = s; Sfx.play('tick'); } }
+    const evl = $('#ev-left'); if (evl && g.event) { const s = Math.max(0, Math.ceil((g.clock() - 0 > 0 ? g.event.phaseEnds - g.clock() : 0) / 1000)); if (evl.textContent !== String(s)) evl.textContent = s; }
+    if (g.event && g.event.phase === 'live' && g.event.type === 'drop') { const dm = $('#drop-msg'); if (dm) { const go = t >= g.event.liveAt + g.event.goDelay; dm.textContent = go ? 'GRAB!' : 'Wait for it…'; dm.style.color = go ? '#2fbf71' : '#ff5d6c'; } }
+    if (g.event && g.event.phase === 'live' && g.event.type === 'freeze') {
+      const lt = $('#ev-light'); if (lt) { const green = E.freezeGreen(g.event.segs, g.clock() - g.event.liveAt); if (lt.dataset.g !== String(green)) { lt.dataset.g = String(green); lt.style.background = green ? '#2fbf71' : '#e0313f'; lt.textContent = green ? 'TAP!' : 'FREEZE!'; Sfx.play(green ? 'go' : 'tick'); } }
+    }
+    if (g.turn) {
+      const dl = $('#bc-left'); if (dl) dl.textContent = Math.max(0, Math.ceil((g.turn.ends - g.clock()) / 1000));
+      const df = $('#bc-dice'); if (df && g.turn.sub === 'roll') df.textContent = 1 + Math.floor(Math.random() * 6);
+    }
+    if (g.phase === 'play' && g.isParty()) hBoardTokens();
+    Snow.setIntensity(g.isBlizzard() ? 3 : 1);
+    if (!g.hostDirty || t - h.lastRender < 200) return;
+    h.lastRender = t; g.hostDirty = false;
+    if (g.phase === 'lobby') hLobbyUpdate();
+    if (g.phase === 'play') hPlayUpdate();
+  }
+
+  function hTop(extra) {
+    const g = H.game;
+    return '<header class="htop"><div class="brand">' + CREST + '<div><h1>Snowball <span style="color:var(--gold)">Showdown</span></h1><div class="sub">' + esc(SCHOOL) + ' · Christmas ' + YEAR + '</div></div></div><div class="grow"></div>' + (extra || '') +
+      (g.phase !== 'lobby' && g.phase !== 'ended' ? '<div class="joinchip">Join with code<b>' + esc(H.code) + '</b></div>' : '') +
+      '<button class="iconbtn" id="hsound" type="button" aria-label="Sound on or off" aria-pressed="' + Sfx.on + '">' + (Sfx.on ? '🔊' : '🔇') + '</button></header>';
+  }
+  function bindTop() {
+    const b = $('#hsound'); if (b) b.onclick = function () { Sfx.on = !Sfx.on; prefs.sound = Sfx.on; save('ergsxmas-prefs', prefs); b.textContent = Sfx.on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', Sfx.on); if (Sfx.on && H.game.phase === 'lobby') Sfx.startMusic(); else Sfx.stopMusic(); };
+  }
+  function joinUrl() { return location.origin + location.pathname + '?code=' + H.code + NET_Q; }
+  function modeSummary(g) {
+    const s = g.settings;
+    return (g.isParty() ? '🎲 Party Board · <b>' + s.rounds + ' rounds</b> · ' + s.earnSec + 's earning' : '🛷 Sleigh Race · <b>' + s.durationMin + ' min</b>' + (s.events ? ' · team games: ' + s.eventFreq : '')) +
+      ' · ' + ({ junior: 'Years 8–10', mixed: 'All years', senior: 'Years 11–14' })[s.difficulty] + ' · ' + (s.raids ? '⚔️ Battle mode' : '🤝 Kind mode');
+  }
+
+  // ----- team manager (drag & drop) -----
+  function playerChip(p, showStash) {
+    return '<li class="pchip' + (p.online ? '' : ' off') + '" draggable="true" data-drag="' + esc(p.pid) + '" title="Drag to another team"><button type="button" data-act="move" data-pid="' + esc(p.pid) + '" class="pname" aria-label="Move ' + esc(p.name) + ' to the next team">' + esc(p.name) + (showStash ? ' <span class="muted">' + fmtNum(p.stash) + '</span>' : '') + '</button><button type="button" data-act="rename" data-pid="' + esc(p.pid) + '" aria-label="Give ' + esc(p.name) + ' a festive name">✎</button><button type="button" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + '">✕</button></li>';
+  }
+  function teamBoardHtml(showStash) {
+    const g = H.game, ps = g.activeList();
+    return g.teams.map(function (t) {
+      const m = ps.filter(function (p) { return p.team === t.id; });
+      return '<div class="tcol" data-team="' + t.id + '" aria-label="Team ' + esc(t.name) + '"><h3 style="background:' + t.color + '"><span>' + t.emblem + ' ' + esc(t.name) + '</span><span>' + m.length + (showStash ? ' · ❄️ ' + fmtNum(g.teamScore(t.id)) : '') + '</span></h3><ul>' + m.map(function (p) { return playerChip(p, showStash); }).join('') + '</ul></div>';
+    }).join('');
+  }
+  function bindTeamBoard(el) {
+    const g = H.game;
+    el.addEventListener('click', function (e) {
+      const b = e.target.closest('button[data-act]'); if (!b) return;
+      const pid = b.dataset.pid;
+      if (b.dataset.act === 'move') g.moveTeam(pid);
+      else if (b.dataset.act === 'rename') g.rename(pid);
+      else if (b.dataset.act === 'kick') { if (g.phase === 'lobby' || window.confirm('Remove this player from the game?')) g.kick(pid); }
+    });
+    el.addEventListener('dragstart', function (e) { const c = e.target.closest('[data-drag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; H.dragging = true; c.classList.add('dragging'); });
+    el.addEventListener('dragend', function () { H.dragging = false; $all('.tcol.over, .pchip.dragging').forEach(function (x) { x.classList.remove('over'); x.classList.remove('dragging'); }); g.hostDirty = true; });
+    el.addEventListener('dragover', function (e) { const col = e.target.closest('.tcol'); if (col) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; $all('.tcol.over').forEach(function (x) { if (x !== col) x.classList.remove('over'); }); col.classList.add('over'); } });
+    el.addEventListener('drop', function (e) { const col = e.target.closest('.tcol'); if (!col) return; e.preventDefault(); const pid = e.dataTransfer.getData('text/plain'); H.dragging = false; col.classList.remove('over'); if (pid) g.moveTeam(pid, +col.dataset.team); });
+  }
+  function updateTeamBoard(box, showStash) {
+    if (!box || H.dragging) return;
+    const html = teamBoardHtml(showStash);
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
+  function hLobby() {
+    const g = H.game;
+    const url = joinUrl();
+    const isFile = location.protocol === 'file:';
+    app.innerHTML = '<div class="host">' + hTop() +
+      '<div class="lobby"><section class="card joinbox" aria-label="How to join"><div style="font-weight:800;font-size:1.2em">Join on your phone or computer</div>' +
+      (isFile ? '<div class="toast warn">This file is open from your computer, so pupils can\'t use the link. Put it on a website (e.g. GitHub Pages) for the QR code to work. Testing in one browser works fine.</div>' : '<div class="qr">' + qrSvg(url) + '</div><div class="url">' + esc(location.host + location.pathname) + '</div>') +
+      '<div>and enter the code</div><div class="bigcode" aria-label="Game code ' + H.code.split('').join(' ') + '">' + esc(H.code) + '</div>' +
+      '<div class="muted"><span id="pcount">0</span> players joined</div></section>' +
+      '<section style="display:grid;gap:14px;align-content:start"><div class="teams-grid" id="lobbyTeams"></div>' +
+      '<div class="hbar"><button class="btn gold big" id="startBtn" type="button">▶ Start the game</button><button class="btn" id="shuffleBtn" type="button">🔀 Shuffle teams</button><button class="btn" id="balanceBtn" type="button">⚖️ Balance teams</button><button class="btn" id="setBtn" type="button">⚙ Settings</button></div>' +
+      '<p class="help" style="margin:0"><b>Drag a pupil</b> onto another team to move them (or click their name to send them to the next team). ✎ gives them a festive name, ✕ removes them.</p>' +
+      '<div class="card help">' + modeSummary(g) + '</div>' + howToStrip(g) + '</section></div></div>';
+    bindTop();
+    $('#startBtn').onclick = function () { if (!g.start()) { alertBox('Wait for at least one player to join.'); return; } Sfx.stopMusic(); };
+    $('#shuffleBtn').onclick = function () { g.shuffleTeams(); };
+    $('#balanceBtn').onclick = function () { g.balanceTeams(); };
+    $('#setBtn').onclick = function () { if (g.activeList().length && !window.confirm('Go back to settings? Pupils will need to rejoin with a new code.')) return; save('ergsxmas-host', null); teardownHost(); renderSetup(); };
+    bindTeamBoard($('#lobbyTeams'));
+    hLobbyUpdate();
+  }
+  function hLobbyUpdate() {
+    const g = H.game;
+    updateTeamBoard($('#lobbyTeams'), false);
+    const n = g.activeList().length;
+    const pc = $('#pcount'); if (pc) pc.textContent = n;
+    const sb = $('#startBtn'); if (sb) sb.disabled = !n;
+  }
+
+  function howToStrip(g) {
+    const steps = g.isParty() ? [['🎄', 'Earn', 'Beat quick challenges on your device. Every win opens a present.'], ['🎲', 'Roll', 'Each team\'s captain rolls the dice. Pass the ⭐ to buy a Star!'], ['🏆', 'Team game', 'Snowball Fights, Freeze!, Hot Bauble and more. Win for your team.']]
+      : [['🎄', 'Earn', 'Beat quick challenges on your device. Every win opens a present.'], ['⚪', 'Raid', 'Snowball rivals to steal snowflakes. Shields block raids!'], ['🏆', 'Team games', 'Surprise team games pop up. Win them for big bonuses.']];
+    return '<div class="howto">' + steps.map(function (st, i) { return '<div class="step"><div class="num">' + (i + 1) + '</div><div class="ic" aria-hidden="true">' + st[0] + '</div><b>' + st[1] + '</b><span>' + st[2] + '</span></div>'; }).join('<div class="arrow" aria-hidden="true">➜</div>') + '</div>' +
+      '<p class="center help" style="margin:0">' + (g.isParty() ? 'Most ⭐ Stars at the end wins — watch out for bonus stars!' : 'The team with the most snowflakes when time runs out wins!') + '</p>';
+  }
+
+  function hCountdown() {
+    const party = H.game.isParty();
+    app.innerHTML = '<div class="host">' + hTop() + '<div class="overlay"><div class="inner"><div class="emo">' + (party ? '🎲' : '🛷') + '</div><h2>Ready…</h2><div class="count" id="hcount">3</div><div class="blurb">' + (party ? 'Round 1 starts now — earn snowflakes on your device!' : 'Eyes on your screens — the race to the North Pole starts now!') + '</div></div></div></div>';
+    bindTop();
+  }
+
+  // ----- play screen -----
+  function hPlay() {
+    const g = H.game, party = g.isParty();
+    let main;
+    if (H.panel === 'teams') main = '<section class="card" style="display:grid;gap:12px;align-content:start;overflow:auto"><div class="row"><h2 class="grow">👥 Teams</h2><button class="btn small" id="balance2" type="button">⚖️ Balance teams</button></div><p class="help" style="margin:0">Drag pupils between teams (or click a name to move them on). Their snowflakes move with them.</p><div class="teams-grid" id="teamMgr"></div></section>';
+    else if (party) main = '<section class="board" id="board" aria-label="Party board">' + boardSpacesHtml() + '<div class="bcenter" id="bcenter"></div></section>';
+    else main = '<section class="track" id="track" aria-label="Team race"></section>';
+    app.innerHTML = '<div class="host">' + hTop('<div class="htimer timer" id="htimer" role="timer" aria-label="Time left">0:00</div>') +
+      '<div id="hbanner"></div>' +
+      '<div class="hmain">' + main + '<aside class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0">' +
+      (party ? '<div id="standings" class="standings" aria-label="Team standings"></div>' : '') +
+      '<div class="feed" id="feed" aria-live="off"></div></aside></div>' +
+      '<footer class="hbar"><button class="btn" id="pauseBtn" type="button">' + (g.paused ? '▶ Resume' : '⏸ Pause') + '</button>' +
+      (party ? '<button class="btn" id="plusBtn" type="button">+30 s</button><button class="btn" id="skipBtn" type="button">⏭ Roll dice now</button>' : '<button class="btn" id="plusBtn" type="button">+1 min</button>') +
+      '<button class="btn" id="teamsBtn" type="button" aria-pressed="' + (H.panel === 'teams') + '">' + (H.panel === 'teams' ? (party ? '🎲 Show board' : '🛷 Show race') : '👥 Teams') + '</button>' +
+      '<div class="evmenu-wrap"><button class="btn" id="evMenuBtn" type="button" aria-expanded="false" aria-controls="evMenu">🎮 Launch a team game ▾</button><div class="evmenu hide" id="evMenu" role="menu">' + ['snowball', 'build', 'freeze', 'bauble', 'drop', 'grinch', 'blizzard'].map(function (k) { const i = E.EVENT_INFO[k]; return '<button class="btn small" role="menuitem" data-ev="' + k + '" type="button"><span>' + i.emoji + ' <b>' + esc(i.name.replace('!', '')) + '</b></span><span class="help" style="font-weight:600">' + esc(i.blurb) + '</span></button>'; }).join('') + '</div></div>' +
+      '<div class="grow"></div><button class="btn red" id="endBtn" type="button">🏁 End game</button></footer></div>';
+    if (g.paused) app.insertAdjacentHTML('beforeend', '<div class="paused-banner" role="status"><div class="center" style="display:grid;gap:18px;justify-items:center"><div style="font-size:110px">⏸️</div><h2 class="title-big">Paused</h2><button class="btn gold big" id="resume2" type="button">▶ Resume</button></div></div>');
+    if (g.event && !g.paused) app.insertAdjacentHTML('beforeend', hEventOverlay());
+    bindTop();
+    $('#pauseBtn').onclick = function () { g.pause(!g.paused); };
+    const r2 = $('#resume2'); if (r2) { r2.onclick = function () { g.pause(false); }; r2.focus(); }
+    $('#plusBtn').onclick = function () { g.addTime(party ? 30000 : 60000); alertBox(party ? (g.stage === 'earn' ? 'Added 30 seconds' : 'Extra time only works while pupils are earning') : 'Added 1 minute'); };
+    const sk = $('#skipBtn'); if (sk) sk.onclick = function () { g.skipStage(); };
+    $('#teamsBtn').onclick = function () { H.panel = H.panel === 'teams' ? 'feed' : 'teams'; };
+    $('#endBtn').onclick = function () { if (window.confirm('End the game now and show the results?')) g.end(); };
+    const mb = $('#evMenuBtn'), menu = $('#evMenu');
+    function setMenu(open) { menu.classList.toggle('hide', !open); mb.setAttribute('aria-expanded', String(open)); if (open) { const f = menu.querySelector('button'); if (f) f.focus(); } }
+    mb.onclick = function () { setMenu(menu.classList.contains('hide')); };
+    menu.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMenu(false); mb.focus(); } });
+    $all('[data-ev]').forEach(function (b) { b.onclick = function () { setMenu(false); if (!g.startEvent(b.dataset.ev)) alertBox(party && g.stage !== 'earn' ? 'Team games can be launched while pupils are earning.' : 'Wait for the current team game to finish.'); }; });
+    const tm = $('#teamMgr'); if (tm) { bindTeamBoard(tm); const b2 = $('#balance2'); if (b2) b2.onclick = function () { g.balanceTeams(); }; }
+    H.feedInit = false; H.tokSig = '';
+    if (party && $('#board')) hBoardCenter();
+    hPlayUpdate();
+  }
+
+  // ----- party board -----
+  function spaceRC(i) {
+    if (i < 8) return [1, i + 1];
+    if (i < 12) return [i - 6, 8];
+    if (i < 20) return [6, 8 - (i - 12)];
+    return [6 - (i - 19), 1];
+  }
+  function boardSpacesHtml() {
+    return E.BOARD.map(function (type, i) {
+      const rc = spaceRC(i), info = E.SPACE_INFO[type];
+      return '<div class="space sp-' + type + '" data-i="' + i + '" style="grid-row:' + rc[0] + ';grid-column:' + rc[1] + '" aria-label="Space ' + (i + 1) + ': ' + info.label + '"><span class="ico" aria-hidden="true">' + info.emoji + '</span><span class="toks"></span></div>';
+    }).join('');
+  }
+  function hBoardTokens() {
+    const g = H.game, board = $('#board'); if (!board || !g.board) return;
+    const now = g.clock(), t = g.turn;
+    const pos = {};
+    g.teams.forEach(function (tm) {
+      if (!g.teamMembers(tm.id).length) return;
+      let p = g.board.pos[tm.id];
+      if (t && t.team === tm.id && t.sub === 'move') { const step = Math.min(t.path.length, Math.floor((now - t.moveStart) / E.STEP_MS)); p = step ? t.path[step - 1] : t.from; }
+      if (t && t.team === tm.id && t.sub === 'roll') p = t.from;
+      pos[tm.id] = p;
+    });
+    const sig = JSON.stringify(pos) + ':' + g.board.star + ':' + (t ? t.team : '');
+    if (sig === H.tokSig) return;
+    const moved = H.tokSig && t && t.sub === 'move';
+    H.tokSig = sig;
+    $all('.space', board).forEach(function (sp) { sp.classList.toggle('star', +sp.dataset.i === g.board.star); $('.toks', sp).innerHTML = ''; });
+    Object.keys(pos).forEach(function (tid) {
+      const tm = g.teams[tid], sp = board.querySelector('.space[data-i="' + pos[tid] + '"] .toks'); if (!sp) return;
+      const d = document.createElement('span'); d.className = 'tok' + (t && t.team === +tid ? ' active' : ''); d.style.background = tm.color; d.textContent = tm.emblem; d.title = 'Team ' + tm.name;
+      sp.appendChild(d);
+    });
+    if (moved) Sfx.play('tick');
+  }
+  function hBoardCenter() {
+    const g = H.game, c = $('#bcenter'); if (!c) return;
+    const t = g.turn;
+    let html = '<div class="badge" style="font-size:1.1em">Round ' + g.round + ' of ' + g.settings.rounds + (g.isGolden() ? ' · ⭐ FINAL ROUND' : '') + '</div>';
+    if (g.stage === 'earn') {
+      html += '<h2 class="display bc-title">🎄 Earn snowflakes!</h2><div class="bc-timer timer" id="bc-timer">0:00</div><p class="bc-sub">Beat challenges on your device and open presents. Then each team\'s captain rolls the dice!</p>';
+    } else if (g.stage === 'board' && t) {
+      const td = g.teams[t.team];
+      html += '<div class="bc-team" style="background:' + td.color + '">' + td.emblem + ' Team ' + esc(td.name) + '</div>';
+      if (t.sub === 'roll') html += '<h2 class="display bc-title">🎲 ' + esc(t.captainName) + ', roll the dice!</h2><div class="dice-big" id="bc-dice">?</div><p class="bc-sub">Tap ROLL on your device · auto-roll in <span id="bc-left">10</span>s</p>';
+      else if (t.sub === 'move') html += '<h2 class="display bc-title">' + (t.auto ? 'Auto-rolled' : esc(t.captainName) + ' rolled') + '…</h2><div class="dice-big rolled">' + t.dice + '</div>';
+      else html += '<h2 class="display bc-title">' + (t.star === 'bought' ? '⭐ STAR! ⭐' : E.SPACE_INFO[t.space].emoji + ' ' + E.SPACE_INFO[t.space].label + ' space') + '</h2><div class="bc-lines">' + (t.lines || []).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
+      if (t.sub === 'land') { if (t.star === 'bought') { Sfx.play('win'); confetti(); } else Sfx.play(t.space === 'red' ? 'bad' : 'present'); }
+      if (t.sub === 'move') Sfx.play('go');
+    } else {
+      html += '<h2 class="display bc-title">🏆 Team game time!</h2>';
+    }
+    html += '<p class="bc-sub muted">⭐ A star costs ' + fmtNum(150 + 50 * Math.max(1, g.round)) + ' snowflakes per team member</p>';
+    c.innerHTML = html;
+  }
+  function standingsHtml() {
+    const g = H.game;
+    return g.standings().slice().sort(function (a, b) { return a.rank - b.rank; }).map(function (t) {
+      return '<div class="stand-row' + (g.turn && g.turn.team === t.id ? ' active' : '') + '" style="border-left-color:' + t.color + '"><span class="rank">' + t.rank + '</span><span class="nm">' + t.emblem + ' ' + esc(t.name) + '</span><span class="stars">⭐ ' + t.stars + '</span><span class="flakes">❄️ ' + fmtNum(t.score) + '</span></div>';
+    }).join('');
+  }
+
+  function hPlayUpdate() {
+    const g = H.game;
+    const sd = $('#standings'); if (sd) { const h2 = standingsHtml(); if (sd.innerHTML !== h2) sd.innerHTML = h2; }
+    updateTeamBoard($('#teamMgr'), true);
+    const track = $('#track');
+    if (track) {
+      const st = g.standings();
+      const max = Math.max(500, Math.max.apply(null, st.map(function (t) { return t.score; })) * 1.12);
+      if (!track.children.length) track.innerHTML = st.map(function (t) {
+        return '<div class="lane" data-t="' + t.id + '" style="border-color:' + t.color + '"><div class="ll" style="background:' + t.color + '55"><span class="rank"></span><span class="em" aria-hidden="true">' + t.emblem + '</span><span class="nm"><span>' + esc(t.name) + '</span><span class="score"></span></span><span class="grow"></span><span class="cnt"></span></div>' +
+          '<div class="lt"><div class="fill" style="background:' + t.color + '"></div><div class="finish" aria-hidden="true"></div><div class="sleigh" aria-hidden="true"><span class="rider">' + t.emblem + '</span><span>🛷</span></div></div></div>';
+      }).join('') + '<div class="row muted" style="justify-content:space-between;font-weight:800;padding-left:clamp(220px,22vw,330px)"><span>🏫 ERGS</span><span>North Pole 🎅</span></div>';
+      st.forEach(function (t) {
+        const lane = track.querySelector('.lane[data-t="' + t.id + '"]'); if (!lane) return;
+        const pct = Math.max(0, Math.min(100, t.score / max * 100));
+        lane.querySelector('.fill').style.width = pct + '%';
+        lane.querySelector('.sleigh').style.left = 'max(' + pct + '%, 90px)';
+        lane.querySelector('.score').textContent = '❄️ ' + fmtNum(t.score);
+        lane.querySelector('.rank').textContent = t.rank;
+        lane.querySelector('.cnt').textContent = t.members + ' 👤';
+        lane.classList.toggle('leader', t.rank === 1 && t.score > 0);
+        lane.setAttribute('aria-label', 'Team ' + t.name + ', position ' + t.rank + ', ' + t.score + ' snowflakes');
+      });
+    }
+    const feed = $('#feed');
+    if (feed && (!H.feedInit || H.feedShown !== g.feedId)) {
+      const fresh = !H.feedInit;
+      if (fresh) feed.innerHTML = '';
+      const empty = feed.querySelector('.empty'); if (empty && g.feed.length) empty.remove();
+      g.feed.filter(function (f) { return fresh || f.id > H.feedShown; }).slice(-9).forEach(function (f) {
+        const c = f.team !== null && f.team !== undefined ? teamDef(f.team).color : 'var(--gold)';
+        const d = document.createElement('div'); d.className = 'item'; d.style.borderLeftColor = c; d.textContent = f.text;
+        if (fresh) d.style.animation = 'none';
+        feed.insertBefore(d, feed.firstChild);
+      });
+      while (feed.children.length > (g.isParty() ? 7 : 9)) feed.lastChild.remove();
+      if (!feed.children.length) feed.innerHTML = '<div class="muted empty">Raids, jackpots and team gifts will appear here…</div>';
+      H.feedShown = g.feedId; H.feedInit = true;
+    }
+    const ban = $('#hbanner');
+    if (ban) {
+      let b = '';
+      if (g.isBlizzard()) b += '<span class="mod bliz" style="font-size:1.2em">🌨️ BLIZZARD — double presents! ' + Math.ceil((g.blizzardUntil - Date.now()) / 1000) + 's</span> ';
+      if (g.isGolden()) b += '<span class="mod gold" style="font-size:1.2em">' + (g.isParty() ? '⭐ FINAL ROUND — double presents!' : '⭐ GOLDEN MINUTE — double presents & bigger raids!') + '</span>';
+      if (ban.innerHTML !== b) ban.innerHTML = b;
+    }
+    const e = g.event;
+    if ($('#evov') && e && e.phase === 'live') {
+      if (e.type === 'snowball' || e.type === 'freeze') { const tt = $('#ev-tug'); if (tt) tt.innerHTML = tugHtml(); }
+      if (e.type === 'grinch') { const f = $('#ev-grinch'); if (f) f.style.width = Math.min(100, e.progress / Math.max(1, e.target) * 100) + '%'; const n = $('#ev-gn'); if (n) n.textContent = e.progress + ' / ' + e.target; }
+      if (e.type === 'drop') { const n = $('#ev-grabbed'); if (n) n.textContent = g.activeList().filter(function (p) { return p.grabMs > 0; }).length; }
+      if (e.type === 'build') { const b = $('#ev-build'); if (b) b.innerHTML = buildHostHtml(); }
+      if (e.type === 'bauble') { const f = $('#ev-bfill'); if (f) f.style.width = Math.min(100, e.progress / Math.max(1, e.need) * 100) + '%'; }
+    }
+  }
+  function tugHtml() {
+    const g = H.game, v = g.eventView(null), vals = v.teamTaps || [];
+    const max = Math.max.apply(null, vals.map(function (x) { return Math.abs(x); }).concat([1]));
+    return g.teams.filter(function (t) { return g.onlineMembers(t.id).length; }).map(function (t) { const val = vals[t.id] || 0; return '<div class="row2"><span>' + t.emblem + ' ' + esc(t.name) + '</span><div class="b"><i style="width:' + (Math.max(0, val) / max * 100) + '%;background:' + t.color + '"></i></div><span>' + val + '</span></div>'; }).join('');
+  }
+  function buildHostHtml() {
+    const g = H.game, e = g.event;
+    return g.teams.filter(function (t) { return e.targets[t.id] !== undefined; }).map(function (t) {
+      const pct = Math.min(100, e.prog[t.id] / e.targets[t.id] * 100), done = e.finished.indexOf(t.id);
+      const stage = done !== -1 ? '☃️' : pct > 66 ? '⛄' : pct > 33 ? '⚪' : '❄️';
+      return '<div class="row2"><span>' + t.emblem + ' ' + esc(t.name) + '</span><div class="b"><i style="width:' + pct + '%;background:' + t.color + '"></i></div><span style="font-size:1.6em">' + stage + (done !== -1 ? '<small style="font-size:.5em"> ' + ordinal(done + 1) + '</small>' : '') + '</span></div>';
+    }).join('');
+  }
+  function hEventOverlay() {
+    const g = H.game, e = g.event, info = E.EVENT_INFO[e.type];
+    let inner = '';
+    if (e.phase === 'intro') inner = '<div class="emo">' + info.emoji + '</div><h2>' + esc(info.name) + '</h2><div class="blurb">' + esc(info.blurb) + '</div><div class="count" id="ev-left">4</div>';
+    else if (e.phase === 'live') {
+      if (e.type === 'snowball') inner = '<h2>⚔️ TAP TAP TAP!</h2><div class="tug" id="ev-tug">' + tugHtml() + '</div><div class="blurb">Average taps per player · <span id="ev-left"></span>s</div>';
+      if (e.type === 'grinch') inner = '<div class="emo">😈</div><h2>Chase the Grinch away!</h2><div class="grinchbar"><i id="ev-grinch" style="width:0%"></i></div><div class="blurb"><span id="ev-gn"></span> taps · <span id="ev-left"></span>s left</div>';
+      if (e.type === 'drop') inner = '<div class="emo">🎁</div><h2 id="drop-msg">Wait for it…</h2><div class="blurb"><span id="ev-grabbed">0</span> grabbed so far</div>';
+      if (e.type === 'build') inner = '<h2>⛄ Build your snowman!</h2><div class="tug" id="ev-build">' + buildHostHtml() + '</div><div class="blurb">First team to finish wins · <span id="ev-left"></span>s</div>';
+      if (e.type === 'freeze') inner = '<div class="light" id="ev-light" data-g="">…</div><div class="tug" id="ev-tug">' + tugHtml() + '</div><div class="blurb">Points per player (red taps cost 3) · <span id="ev-left"></span>s</div>';
+      if (e.type === 'bauble') { const ht = g.teams[e.holder]; inner = (e.lastThrower ? '<div class="blurb">' + esc(e.lastThrower) + ' threw it!</div>' : '') + '<div class="emo bauble-wobble">🔴</div><h2 style="color:' + ht.color + '">Team ' + esc(ht.name) + ' ' + ht.emblem + ' has it!</h2><div class="grinchbar" style="border-color:' + ht.color + '"><i id="ev-bfill" style="width:0%;background:' + ht.color + '"></i></div><div class="blurb">Tap together to throw it on… it could pop any second! · ' + e.passes + ' throws</div>'; }
+    } else {
+      const r = e.result || { lines: [] };
+      let head = info.name;
+      if (r.winTeam !== null && r.winTeam !== undefined && e.type !== 'drop') head = '🏆 Team ' + teamDef(r.winTeam).name + ' wins!';
+      if (e.type === 'grinch') head = r.success ? '🎉 The Grinch ran away!' : '😈 The Grinch escaped!';
+      if (e.type === 'drop') head = '🎁 Fastest grabbers';
+      if (e.type === 'bauble') head = '💥 POP! Team ' + teamDef(r.loser).name + ' got caught!';
+      inner = '<h2>' + esc(head) + '</h2><div class="results-lines">' + r.lines.map(function (l) { return '<div' + (l.team !== undefined && l.team !== null ? ' style="color:' + teamDef(l.team).color + ';text-shadow:0 1px 0 #000"' : '') + '>' + esc(l.text) + '</div>'; }).join('') + '</div>';
+    }
+    return '<div class="overlay" id="evov" role="alert"><div class="inner">' + inner + '</div></div>';
+  }
+
+  function hEnded(fresh) {
+    const g = H.game, r = g.results, party = r.party;
+    if (fresh) { Sfx.play('win'); confetti(); }
+    const top3 = r.teams.slice(0, 3);
+    const order = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3.length === 2 ? [top3[1], top3[0]] : top3;
+    const heights = { 1: 220, 2: 160, 3: 120 };
+    app.innerHTML = '<div class="host results">' + hTop() +
+      (party && r.bonus.length ? '<section class="card"><h2 style="margin-bottom:10px">⭐ Bonus stars!</h2><div class="awards">' + r.bonus.map(function (b, i) { const t = teamDef(b.team); return '<div class="award reveal-pop" style="animation-delay:' + (i * 0.8) + 's;border:2px solid ' + t.color + '"><span class="e" aria-hidden="true">' + b.emoji + '</span><div><b>' + esc(b.title) + '</b><div class="muted">' + esc(b.desc) + '</div><div style="font-weight:800;margin-top:4px"><span class="tpill" style="background:' + t.color + '">' + t.emblem + ' Team ' + esc(t.name) + '</span> +1 ⭐ <span class="muted">(' + esc(b.value) + ')</span></div></div></div>'; }).join('') + '</div></section>' : '') +
+      '<h2 class="title-big center">🏆 Team <span style="color:' + r.teams[0].color + '">' + esc(r.teams[0].name) + '</span> wins!</h2>' +
+      '<div class="podium">' + order.map(function (t) { return '<div class="pod"><div class="tn">' + t.emblem + ' ' + esc(t.name) + '</div><div class="display">' + (party ? '⭐ ' + t.stars + ' · ' : '') + '❄️ ' + fmtNum(t.score) + '</div><div class="block" style="height:' + heights[t.rank] + 'px;background:' + t.color + '">' + ordinal(t.rank) + '</div></div>'; }).join('') + '</div>' +
+      (r.teams.length > 3 ? '<div class="row" style="justify-content:center">' + r.teams.slice(3).map(function (t) { return '<span class="badge">' + ordinal(t.rank) + ' ' + t.emblem + ' ' + esc(t.name) + ' — ' + (party ? '⭐ ' + t.stars + ' · ' : '') + fmtNum(t.score) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="awards">' + r.awards.map(function (a) { return awardHtml(a); }).join('') + '</div>' +
+      '<details class="card"><summary style="font-weight:800;cursor:pointer">Full player rankings</summary><ol style="columns:3 220px">' + r.ranking.map(function (p) { return '<li>' + esc(p.name) + ' ' + teamDef(p.team).emblem + ' — ' + fmtNum(p.stash) + '</li>'; }).join('') + '</ol></details>' +
+      '<div class="hbar" style="justify-content:center"><button class="btn gold big" id="againBtn" type="button">🔁 Play again (same players)</button><button class="btn" id="newBtn" type="button">New game / change settings</button></div></div>';
+    bindTop();
+    $('#againBtn').onclick = function () { g.resetForReplay(); if (Sfx.on) Sfx.startMusic(); };
+    $('#newBtn').onclick = function () { save('ergsxmas-host', null); teardownHost(); renderSetup(); };
+  }
+
+  // =====================================================================
+  //  BOOT
+  // =====================================================================
+  Sfx.on = prefs.sound === true;
+  applyPrefs();
+  const params = new URLSearchParams(location.search);
+  (function boot() {
+    if (params.has('host')) { renderSetup(); return; }
+    const code = (params.get('code') || '').replace(/\D/g, '');
+    const as = params.get('as');
+    const known = code.length === 6 && load('ergsxmas-pid-' + code + (as ? '-' + as : ''), null);
+    const name = load('ergsxmas-name', '');
+    if (known && name) joinGame(code, name); // page was refreshed mid-game: rejoin as the same player
+    else renderHome();
+  })();
+  window.addEventListener('beforeunload', function (e) { if (H && H.game.phase === 'play') { e.preventDefault(); e.returnValue = ''; } });
+  window.__ERGS = { get H() { return H; }, get PL() { return PL; } };
+})();

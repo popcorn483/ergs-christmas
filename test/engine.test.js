@@ -1,0 +1,213 @@
+const assert = require('assert');
+const Content = require('../src/content.js');
+const { HostGame } = require('../src/engine.js');
+
+function seeded(s) { return function () { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; }
+
+let checks = 0;
+function ok(c, m) { checks++; assert.ok(c, m); }
+
+// ---------- Content generators ----------
+(function testContent() {
+  const rng = seeded(7);
+  // static bank sanity
+  Object.keys(Content.QUIZ).forEach(cat => Content.QUIZ[cat].forEach(q => {
+    ok(typeof q[0] === 'string' && q[0].length > 5, 'question text ' + q[0]);
+    const opts = [q[1], q[2], q[3], q[4]].filter(x => x !== null);
+    ok(new Set(opts).size === opts.length, 'duplicate options in: ' + q[0]);
+    ok(q[5] === 1 || q[5] === 2, 'level ' + q[0]);
+    if (q[1] === 'True' || q[1] === 'False') ok(q[2] === (q[1] === 'True' ? 'False' : 'True'), 'tf pair ' + q[0]);
+    else ok(opts.length === 4, '4 options ' + q[0]);
+  }));
+  Content.ODD.forEach(o => { ok(o[0].length === 4 && new Set(o[0]).size === 4 && o[1] >= 0 && o[1] < 4, 'odd ' + o[0]); });
+  const allSettings = [
+    { difficulty: 'junior' }, { difficulty: 'senior' }, { difficulty: 'mixed' },
+    { difficulty: 'mixed', types: { quiz: false, maths: false, words: false, brain: false, reflex: false } },
+    { difficulty: 'junior', types: { quiz: true, maths: false, words: false, brain: false, reflex: false }, cats: ['ergs'] },
+    { difficulty: 'senior', custom: Content.parseCustom('Who is head of IT? | Mr B | Mrs C | Dr D\nTrue? | Yes | No').questions },
+  ];
+  const kinds = {};
+  allSettings.forEach(s => {
+    for (let i = 0; i < 4000; i++) {
+      const c = Content.makeChallenge(rng, s, { calm: i % 5 === 0, avoid: i % 2 ? 'quiz' : null });
+      kinds[c.kind] = (kinds[c.kind] || 0) + 1;
+      if (c.kind === 'reflex') {
+        ok(c.zoneStart > 0 && c.zoneEnd < 1 && c.zoneEnd > c.zoneStart, 'reflex zone');
+        ok(!(i % 5 === 0), 'calm mode never gives reflex');
+        continue;
+      }
+      ok(Array.isArray(c.options) && c.options.length >= 2 && c.options.length <= 4, 'options len ' + JSON.stringify(c));
+      ok(new Set(c.options).size === c.options.length, 'unique options ' + JSON.stringify(c));
+      ok(c.answer >= 0 && c.answer < c.options.length, 'answer idx ' + JSON.stringify(c));
+      ok(c.options.every(o => o !== 'null' && o !== 'undefined' && o !== 'NaN' && String(o).length), 'bad option ' + JSON.stringify(c));
+      if (c.kind === 'maths') {
+        const m = c.prompt.match(/^(.*) = \?$/);
+        if (m) {
+          let expr = m[1].replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/(\d+)% of (\d+)/, '($1/100*$2)').replace(/(\d+)²/, '($1*$1)').replace(/√(\d+)/, 'Math.sqrt($1)');
+          const val = eval(expr);
+          ok(String(val) === c.options[c.answer], 'maths correct ' + c.prompt + ' got ' + c.options[c.answer] + ' expected ' + val);
+        } else {
+          const s2 = c.prompt.match(/Solve: (\d+)x \+ (\d+) = (\d+)/);
+          ok(s2 && String((+s2[3] - +s2[2]) / +s2[1]) === c.options[c.answer], 'algebra ' + c.prompt);
+        }
+      }
+      if (c.kind === 'count') ok(c.grid.filter(e => c.prompt.indexOf(e) !== -1).length === +c.options[c.answer], 'count correct');
+      if (c.kind === 'scramble') ok(c.prompt.split('').sort().join('') === c.options[c.answer].split('').sort().join('') && c.prompt !== c.options[c.answer], 'scramble');
+      if (c.kind === 'memory') { const pos = ['1st','2nd','3rd','4th','5th','6th'].findIndex(o => c.prompt.indexOf(o) !== -1); ok(c.seq[pos] === c.options[c.answer], 'memory'); }
+      if (s.difficulty === 'junior' && c.kind === 'quiz') {
+        const all = [].concat(...Object.values(Content.QUIZ));
+        const src = all.find(q => q[0] === c.prompt);
+        ok(!src || src[5] === 1, 'junior gets level 1 only');
+      }
+    }
+  });
+  ['quiz', 'maths', 'scramble', 'odd', 'memory', 'count', 'reflex'].forEach(k => ok(kinds[k] > 50, 'kind appears ' + k));
+  const pc = Content.parseCustom('# comment\nGood | a | b | c | d\nBad line\nDup | x | x\n\nTwo | y | z');
+  ok(pc.questions.length === 2 && pc.errors.length === 2, 'parseCustom ' + JSON.stringify(pc));
+  ok(!Content.cleanName('sh1t head').ok && Content.cleanName('Aoife').ok && Content.cleanName('<b>x</b>').name.indexOf('<') === -1, 'name filter');
+  ok(Content.cleanName('A very very very long name here').name.length <= 16, 'name length');
+  console.log('content ok', kinds);
+})();
+
+// ---------- Engine simulation ----------
+function simulate(seed, opts) {
+  opts = Object.assign({ mode: seed % 2 ? 'party' : 'race', rounds: 3 + (seed % 4), earnSec: 20 }, opts || {});
+  const rng = seeded(seed);
+  let t = 1_000_000;
+  const now = () => t;
+  const g = new HostGame(Object.assign({ teams: 2 + (seed % 5), durationMin: 3 + (seed % 4), raids: seed % 3 !== 0, events: true, teamChoice: seed % 3 === 0, safeNames: seed % 4 === 0, eventFreq: seed % 5 ? 'lots' : 'some' }, opts), { rng, now, code: '123456' });
+  const N = 5 + (seed % 36);
+  const pids = [];
+  for (let i = 0; i < N; i++) { const pid = 'p' + i; pids.push(pid); g.handle(pid, { t: 'hello', pid, name: i % 7 === 0 ? 'fuck' : 'Pupil ' + (i % 10) }); }
+  // duplicate hello, garbage messages
+  g.handle('p0', { t: 'hello', name: 'again' });
+  g.handle('', { t: 'hello' }); g.handle('x', null); g.handle('x', { t: 'nonsense' }); g.handle('ghost', { t: 'pick', idx: 1 });
+  if (g.settings.teamChoice) pids.forEach((pid, i) => g.handle(pid, { t: 'team', team: i % 9 }));
+  ok(Object.keys(g.players).length === N, 'players joined');
+  const names = g.activeList().map(p => p.name.toLowerCase());
+  ok(new Set(names).size === names.length, 'unique names');
+  ok(g.activeList().every(p => p.name.indexOf('fuck') === -1), 'filtered names');
+  const sizes = g.teams.map(tm => g.teamMembers(tm.id).length);
+  ok(Math.max(...sizes) - Math.min(...sizes) <= 2, 'balanced teams ' + sizes);
+  g.flush();
+  ok(g.start(), 'start');
+  let views = 0, events = {}, kicked = false, paused = false;
+  let steps = 0;
+  while (g.phase !== 'ended' && steps < 200000) {
+    steps++;
+    t += 50 + Math.floor(rng() * 200);
+    g.tick();
+    if (g.phase === 'play') {
+      // bots act
+      for (let k = 0; k < 3; k++) {
+        const pid = pids[Math.floor(rng() * pids.length)];
+        const p = g.players[pid];
+        const e = g.event;
+        if (g.turn && g.turn.sub === 'roll' && rng() < 0.3) g.handle(rng() < 0.9 ? g.turn.captain : pid, { t: 'roll' });
+        if (e && e.phase === 'live') {
+          if (['snowball', 'grinch', 'build', 'bauble'].indexOf(e.type) !== -1) g.handle(pid, { t: 'tap', n: Math.floor(rng() * 12) + (rng() < 0.01 ? 1000 : 0) });
+          if (e.type === 'freeze') g.handle(pid, { t: 'tap', n: 5, red: Math.floor(rng() * 4) + (rng() < 0.01 ? 99 : 0) });
+          if (e.type === 'drop') g.handle(pid, rng() < 0.1 ? { t: 'grab', early: true } : { t: 'grab', ms: 150 + rng() * 800 });
+          continue;
+        }
+        if (!p.pending) g.handle(pid, { t: 'solved', correct: rng() < 0.7 });
+        else if (p.pending.kind === 'present') g.handle(pid, { t: 'pick', id: p.pending.id, idx: Math.floor(rng() * 4) - (rng() < 0.05 ? 5 : 0) });
+        else if (p.pending.kind === 'raid' && rng() < 0.8) {
+          const targets = g.raidTargets(p);
+          const tg = rng() < 0.1 ? { pid: pids.find(x => g.players[x].team === p.team) } : targets[Math.floor(rng() * targets.length)];
+          g.handle(pid, { t: 'raid', target: tg && tg.pid });
+        }
+      }
+      if (g.event) events[g.event.type] = 1;
+      if (g.turn && g.turn.sub === 'land') { events['space:' + g.turn.space] = 1; if (g.turn.star === 'bought') events.starBought = 1; }
+      if (g.isParty()) ok(g.board.pos && Object.values(g.board.pos).every(x => x >= 0 && x < 24) && g.board.star > 0 && g.board.star < 24, 'board valid');
+      if (g.isBlizzard()) events.blizzard = 1;
+      if (!kicked && rng() < 0.001) { g.kick(pids[1]); g.rename(pids[2]); g.moveTeam(pids[3]); kicked = true; }
+      if (!paused && rng() < 0.0005) { g.pause(true); paused = true; const r = g.remaining(); t += 30000; g.tick(); ok(g.remaining() === r, 'pause freezes time'); g.pause(false); }
+      if (rng() < 0.003) g.startEvent(['snowball', 'drop', 'grinch', 'blizzard', 'build', 'freeze', 'bauble'][Math.floor(rng() * 7)]);
+      if (rng() < 0.002) g.moveTeam(pids[Math.floor(rng() * pids.length)], Math.floor(rng() * 6));
+      if (rng() < 0.0005) g.balanceTeams();
+      if (rng() < 0.0003) g.skipStage();
+      if (rng() < 0.002) { pids.push('late' + steps); g.handle('late' + steps, { t: 'hello', name: 'Late' }); }
+    }
+    // invariants
+    g.activeList().forEach(p => {
+      ok(Number.isFinite(p.stash) && p.stash >= 0 && Number.isInteger(p.stash), 'stash valid ' + p.stash);
+    });
+    if (steps % 7 === 0) {
+      const out = g.flush();
+      Object.keys(out).forEach(id => { const s = JSON.stringify(out[id]); ok(s.indexOf('NaN') === -1 && s.indexOf('null,"me"') === -1, 'view clean'); views++; });
+      const hv = JSON.stringify(g.hostView());
+      ok(hv.indexOf('NaN') === -1, 'host view clean');
+      // serialize / restore round trip
+      if (steps % 700 === 0) {
+        const g2 = HostGame.restore(g.serialize(), { rng, now });
+        ok(g2.activeList().length === g.activeList().length, 'restore players');
+        ok(g2.teams.every(tm => g2.teamScore(tm.id) === g.teamScore(tm.id)), 'restore scores');
+      }
+    }
+  }
+  ok(g.phase === 'ended', 'game ended (seed ' + seed + ')');
+  const r = g.results;
+  ok(r && r.teams.length === g.teams.length && r.ranking.length === g.activeList().length, 'results');
+  if (!g.isParty()) ok(r.teams[0].score >= r.teams[r.teams.length - 1].score, 'results sorted');
+  const v = g.viewFor('p0');
+  ok(v.results && v.results.myRank >= 1, 'player results view');
+  ok(g.viewFor(pids[1]).phase === (kicked ? 'kicked' : 'ended'), 'kicked view');
+  g.handle('newbie', { t: 'hello', name: 'x' }); ok(g.viewFor('newbie').phase === 'rejected', 'late join after end rejected');
+  if (g.isParty()) { ok(r.bonus.length >= 1, 'bonus stars'); ok(r.teams.every((t, i) => i === 0 || r.teams[i - 1].stars >= t.stars), 'sorted by stars'); }
+  return { mode: g.settings.mode, steps, views, events: Object.keys(events), totals: g.standings().map(s => s.score + '/' + s.stars + '★'), players: g.activeList().length };
+}
+
+const summary = [];
+for (let s = 1; s <= 60; s++) summary.push(simulate(s));
+summary.slice(0, 5).forEach(x => console.log(JSON.stringify(x)));
+const evTypes = new Set([].concat(...summary.map(x => x.events)));
+ok(['snowball', 'drop', 'grinch', 'blizzard', 'build', 'freeze', 'bauble', 'space:blue', 'space:red', 'space:gift', 'space:lucky', 'starBought'].every(e => evTypes.has(e)), 'all events seen ' + [...evTypes]);
+
+// Kind mode never raids or grinches
+(function () {
+  const rng = seeded(99); let t = 0;
+  const g = new HostGame({ raids: false, teams: 3 }, { rng, now: () => t });
+  for (let i = 0; i < 30; i++) g.handle('k' + i, { t: 'hello', name: 'K' + i });
+  for (let i = 0; i < 3000; i++) { const p = g.players['k' + (i % 30)]; ok(['raid', 'grinch', 'shield'].indexOf(g.rollOutcome(p)) === -1, 'kind mode'); }
+})();
+
+// Raid mechanics exact
+(function () {
+  let t = 0; const g = new HostGame({ teams: 2, events: false, mode: 'race' }, { rng: seeded(3), now: () => t });
+  g.handle('a', { t: 'hello', name: 'A' }); g.handle('b', { t: 'hello', name: 'B' });
+  ok(g.players.a.team !== g.players.b.team, 'different teams');
+  g.start(); t += 5000; g.tick(); ok(g.phase === 'play', 'playing');
+  g.players.b.stash = 1000;
+  g.players.a.pending = { kind: 'raid', id: 1, deadline: t + 15000, pct: 0.2 };
+  g.handle('a', { t: 'raid', target: 'b' });
+  ok(g.players.a.stash === 200 && g.players.b.stash === 800, 'raid 20%');
+  g.players.b.shield = true; g.players.a.pending = { kind: 'raid', id: 2, deadline: t + 15000, pct: 0.2 };
+  g.handle('a', { t: 'raid', target: 'b' });
+  ok(g.players.b.stash === 800 && !g.players.b.shield, 'shield blocks');
+  g.players.a.pending = { kind: 'raid', id: 3, deadline: t + 100, pct: 0.2 }; t += 200; g.tick();
+  ok(!g.players.a.pending && g.players.b.stash === 640, 'raid timeout auto-targets');
+  // rate limit
+  g.handle('a', { t: 'solved', correct: true }); const p1 = g.players.a.pending;
+  g.players.a.pending = null; g.handle('a', { t: 'solved', correct: true });
+  ok(p1 && !g.players.a.pending, 'rate limited');
+  // tap cap
+  g.startEvent('snowball'); t += 4100; g.tick(); ok(g.event.phase === 'live', 'event live');
+  g.handle('a', { t: 'tap', n: 40 }); g.handle('a', { t: 'tap', n: 40 });
+  ok(g.players.a.taps <= 16, 'tap cap ' + g.players.a.taps);
+  t += 10100; g.tick(); ok(g.event.phase === 'result', 'event result');
+  t += 6100; g.tick(); ok(g.event === null, 'event done');
+})();
+
+// kicked players stay out after replay and restore
+(function () {
+  let t = 0; const g = new HostGame({ teams: 2 }, { rng: seeded(5), now: () => t });
+  g.handle('a', { t: 'hello', name: 'A' }); g.handle('b', { t: 'hello', name: 'B' });
+  g.kick('b'); g.resetForReplay(); g.handle('b', { t: 'hello', name: 'B' });
+  ok(!g.players.b && g.viewFor('b').phase === 'kicked', 'kick survives replay');
+  const g2 = HostGame.restore(g.serialize(), { now: () => t }); g2.handle('b', { t: 'hello', name: 'B' });
+  ok(!g2.players.b && g2.viewFor('b').phase === 'kicked', 'kick survives restore');
+})();
+
+console.log('ALL ENGINE TESTS PASSED —', checks, 'checks,', summary.length, 'full games simulated');
