@@ -168,7 +168,7 @@
   // ---------- snowfall ----------
   const Snow = (function () {
     const cv = document.getElementById('snow'); const ctx = cv.getContext('2d');
-    let flakes = [], enabled = true, intensity = 1, raf = null, w = 0, h = 0;
+    let flakes = [], enabled = true, suspended = false, intensity = 1, raf = null, w = 0, h = 0;
     function resize() { w = cv.width = innerWidth; h = cv.height = innerHeight; }
     function make() { return { x: Math.random() * w, y: Math.random() * h - h, r: 1 + Math.random() * 3, s: 0.3 + Math.random() * 1.2, d: Math.random() * 6.28 }; }
     function frame() {
@@ -186,8 +186,14 @@
     }
     addEventListener('resize', resize); resize();
     return {
-      setEnabled: function (on) { enabled = on; if (on && !raf) raf = requestAnimationFrame(frame); if (!on && raf) { cancelAnimationFrame(raf); raf = null; ctx.clearRect(0, 0, w, h); } },
+      setEnabled: function (on) { enabled = on; if (on && !raf && !suspended) raf = requestAnimationFrame(frame); if (!on && raf) { cancelAnimationFrame(raf); raf = null; ctx.clearRect(0, 0, w, h); } },
       setIntensity: function (v) { intensity = v; },
+      // the 3D board draws its own snow, so the full-screen 2D layer pauses while it's showing
+      setSuspended: function (on) {
+        if (on === suspended) return; suspended = on;
+        cv.style.visibility = on ? 'hidden' : '';
+        if (on && raf) { cancelAnimationFrame(raf); raf = null; } else if (!on && enabled && !raf) raf = requestAnimationFrame(frame);
+      },
     };
   })();
 
@@ -303,7 +309,7 @@
     let pid = load(pidKey, null);
     if (!pid) { pid = rid(14); save(pidKey, pid); }
     if (Sfx.on === false && prefs.sound === true) Sfx.on = true;
-    PL = { code: code, name: name, pid: pid, view: null, status: 'connecting', mode: '', chSeq: 0, challenge: null, seenReveal: -1, lastToast: -1, awaiting: 0, picked: null, raidSent: false, taps: 0, tapsSent: 0, lastSolvedSent: 0, lastStash: null, revealShownAt: 0, red: 0, redSent: 0 };
+    PL = { code: code, name: name, pid: pid, view: null, status: 'connecting', mode: '', chSeq: 0, challenge: null, seenReveal: -1, lastToast: -1, awaiting: 0, picked: null, raidSent: false, taps: 0, tapsSent: 0, hypeTaps: 0, hypeSent: 0, duelTaps: 0, duelSent: 0, lastSolvedSent: 0, lastStash: null, revealShownAt: 0, red: 0, redSent: 0 };
     history.replaceState(null, '', location.pathname + '?code=' + code + NET_Q + (as ? '&as=' + encodeURIComponent(as) : ''));
     renderPlayerShell();
     const me = PL;
@@ -363,6 +369,7 @@
     // toasts
     (v.toasts || []).forEach(function (x) { if (x.id > PL.lastToast) { PL.lastToast = x.id; showToast(x.text, x.kind); } });
     if (v.pending && PL.awaiting) PL.awaiting = 0;
+    if (v.card && prev && (!prev.card || prev.card.id !== v.card.id || prev.round !== v.round)) cardPop(v.card);
     if (prev && v.mode === 'party' && prev.stage !== v.stage) { PL.challenge = null; PL.awaiting = 0; if (v.stage === 'earn') announce('Round ' + v.round + ': earn snowflakes!', true); }
     if (v.turn && v.turn.sub === 'roll' && v.turn.captain === PL.pid && !(prev && prev.turn && prev.turn.sub === 'roll' && prev.turn.idx === v.turn.idx && prev.round === v.round)) { Sfx.play('event'); announce('You are the captain. Roll the dice!', true); if (navigator.vibrate) try { navigator.vibrate([80, 60, 80]); } catch (e) { /* ignore */ } }
     if (prev && prev.phase !== v.phase) { if (v.phase === 'play') Sfx.play('go'); if (v.phase === 'ended') { Sfx.play('win'); confetti(); } if (v.phase === 'lobby') { PL.challenge = null; PL.seenReveal = v.reveal ? v.reveal.id : PL.seenReveal; } }
@@ -392,6 +399,8 @@
     if (v.paused) return 'paused';
     if (v.event && v.event.info && v.event.info.live) return 'event:' + v.event.type + ':' + v.event.phase + ':' + v.event.startedAt + (v.event.type === 'bauble' && v.event.phase === 'live' ? ':' + v.event.holder : '');
     if (v.mode === 'party' && v.stage === 'board' && v.turn && v.turn.sub === 'roll' && v.turn.captain === PL.pid) return 'roll:' + v.round + ':' + v.turn.idx;
+    if (v.mode === 'party' && v.stage === 'board' && v.turn && v.turn.hs && (v.turn.sub === 'roll' || v.turn.sub === 'hype')) return 'hype:' + v.round + ':' + v.turn.idx;
+    if (v.mode === 'party' && v.stage === 'board' && v.turn && v.turn.sub === 'duel' && v.turn.duel && (v.turn.duel.a === v.me.team || v.turn.duel.b === v.me.team)) return 'duel:' + v.round + ':' + v.turn.idx;
     if (v.reveal && v.reveal.id > PL.seenReveal) return 'reveal:' + v.reveal.id;
     if (v.pending && v.pending.kind === 'present') return 'present:' + v.pending.id + ':' + (PL.picked && PL.picked.id === v.pending.id ? 'opening' : 'pick');
     if (v.pending && v.pending.kind === 'raid') return 'raid:' + v.pending.id + ':' + (PL.raidSent === v.pending.id ? 'sent' : 'pick');
@@ -410,7 +419,7 @@
     PL.mode = mode;
     const base = mode.split(':')[0];
     const main = $('#pmain'); if (!main) return;
-    const R = { roll: rRoll, board: rBoardWatch, connecting: rConnecting, kicked: rKicked, rejected: rRejected, lobby: rLobby, countdown: rCountdown, results: rResults, paused: rPaused, event: rEvent, reveal: rReveal, present: rPresent, raid: rRaid, waiting: rWaiting, challenge: rChallenge };
+    const R = { roll: rRoll, hype: rHype, duel: rDuel, board: rBoardWatch, connecting: rConnecting, kicked: rKicked, rejected: rRejected, lobby: rLobby, countdown: rCountdown, results: rResults, paused: rPaused, event: rEvent, reveal: rReveal, present: rPresent, raid: rRaid, waiting: rWaiting, challenge: rChallenge };
     main.innerHTML = '';
     R[base](main);
     if (prevBase !== base || base === 'challenge') { const f = main.querySelector('[data-autofocus]') || main; try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
@@ -437,6 +446,7 @@
     if (v.me.shield) mods += '<span class="mod" style="background:#cfe3ff;color:#0a2a5a">🛡️ Shielded</span>';
     if (v.blizzard) mods += '<span class="mod bliz">🌨️ ×2 Blizzard</span>';
     if (v.golden) mods += '<span class="mod gold">⭐ Golden minute</span>';
+    if (v.card) mods += '<span class="mod card" title="' + esc(v.card.desc) + '">' + v.card.emoji + ' ' + esc(v.card.name) + '</span>';
     $('#h-mods').innerHTML = mods;
     $('#h-timer').classList.toggle('hide', v.phase !== 'play');
   }
@@ -467,6 +477,9 @@
     // host went quiet (e.g. teacher refreshed): say hello again so we're re-registered
     if (PL.net && PL.recvAt && t - PL.recvAt > 8000 && (!PL.lastHello || t - PL.lastHello > 5000)) { PL.lastHello = t; PL.net.send({ t: 'hello', name: PL.name }); }
     if (PL.gs && PL.net && PL.gs.dirty && (!PL.gs.sentAt || t - PL.gs.sentAt > 300)) { PL.gs.dirty = false; PL.gs.sentAt = t; PL.net.send(PL.gs.picks ? { t: 'score', picks: PL.gs.picks } : { t: 'score', v: PL.gs.score }); }
+    // Cheer/Jinx and duel taps (batched)
+    if (PL.net && PL.hypeTaps > PL.hypeSent && (!PL.hypeAt || t - PL.hypeAt > 220)) { PL.net.send({ t: 'hype', n: PL.hypeTaps - PL.hypeSent }); PL.hypeSent = PL.hypeTaps; PL.hypeAt = t; }
+    if (PL.net && PL.duelTaps > PL.duelSent && (!PL.duelAt || t - PL.duelAt > 220)) { PL.net.send({ t: 'duel', n: PL.duelTaps - PL.duelSent }); PL.duelSent = PL.duelTaps; PL.duelAt = t; }
     // send batched taps
     if ((PL.taps > PL.tapsSent || PL.red > PL.redSent) && PL.net) { PL.net.send({ t: 'tap', n: (PL.taps - PL.tapsSent) + (PL.red - PL.redSent), red: PL.red - PL.redSent }); PL.tapsSent = PL.taps; PL.redSent = PL.red; }
   }
@@ -488,6 +501,9 @@
       const gbtn = $('#grabbtn');
       if (gbtn && !PL.grabbed && !PL.early && PL.goAt && t >= PL.goAt && !gbtn.classList.contains('go')) { gbtn.classList.remove('wait'); gbtn.classList.add('go'); gbtn.textContent = 'GRAB!'; PL.goShownAt = t; Sfx.play('go'); announce('Grab now!', true); }
     }
+    if (v.turn && v.turn.hs) { const tg = $('#p-tug'); if (tg) tg.innerHTML = hypeTugHtml(v.turn.hs, false); }
+    if (v.turn && v.turn.duel) { const db = $('#p-duel'); if (db) db.innerHTML = duelBarsHtml(v.turn.duel, false); const dl = $('#duel-ready'); if (dl) { const s2 = Math.ceil((PL.duelLiveLocal - t) / 1000); const go = s2 <= 0; dl.textContent = go ? 'THROW!' : 'Get ready… ' + s2; const b = $('#duelbtn'); if (b && go && b.disabled) { b.disabled = false; Sfx.play('go'); announce('Throw now!', true); } } }
+    const hl = $('#hype-left'); if (hl && v.turn) hl.textContent = Math.max(0, Math.ceil((v.turn.left - (t - PL.recvAt)) / 1000));
     if (PL.mode.indexOf('lobby') === 0) {
       const tm = $('#teammates'); if (tm && v.teammates) { const html = v.teammates.map(function (n) { return '<span class="badge">' + charOf(n.char).emoji + ' ' + esc(n.name) + '</span>'; }).join(' '); if (tm.innerHTML !== html) tm.innerHTML = html; }
       $all('#teampick button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.t === v.me.team)); });
@@ -890,20 +906,74 @@
     b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); go(); });
     b.addEventListener('click', function () { go(); });
   }
+  // ----- Cheer & Jinx (everyone joins in while the dice roll) -----
+  function hypeTugHtml(hs, big) {
+    const c = hs.cheer, j = hs.jinx, tot = c + j, pct = tot ? Math.round(c / tot * 100) : 50;
+    const b = hs.bonus, bl = b > 0 ? '+' + b : b < 0 ? String(b) : '±0';
+    return '<div class="htug' + (big ? ' big' : '') + '" role="img" aria-label="Cheer ' + c + ' versus jinx ' + j + ', dice bonus ' + bl + '"><div class="htug-c" style="width:' + pct + '%"></div><div class="htug-mid" style="left:' + pct + '%"></div></div>' +
+      '<div class="htug-lab"><span>📣 Cheer <b>' + c + '</b></span><span class="htug-b ' + (b > 0 ? 'up' : b < 0 ? 'down' : '') + '">Dice ' + bl + '</span><span>Jinx <b>' + j + '</b> 🧊</span></div>';
+  }
+  function duelBarsHtml(d, big) {
+    const A = teamDef(d.a), B = teamDef(d.b), mx = Math.max(10, d.avgA, d.avgB);
+    function row(td, val) { return '<div class="dbar' + (big ? ' big' : '') + '"><span class="dn">' + td.emblem + ' ' + esc(td.name) + '</span><div class="dtrack"><div class="dfill" style="width:' + Math.min(100, val / mx * 100) + '%;background:' + td.color + '"></div></div><b>' + val + '</b></div>'; }
+    return row(A, d.avgA) + row(B, d.avgB);
+  }
+  function cardPop(c) {
+    announce('Round card: ' + c.name + '. ' + c.desc);
+    if (prefs.calm) return;
+    const d = document.createElement('div'); d.className = 'cardpop'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = '<div class="roundcard flip"><div class="rc-top">🃏 ROUND CARD</div><span class="rc-e">' + c.emoji + '</span><b>' + esc(c.name) + '</b><div>' + esc(c.desc) + '</div></div>';
+    document.body.appendChild(d); Sfx.play('event');
+    d.addEventListener('click', function () { d.remove(); });
+    setTimeout(function () { d.classList.add('out'); setTimeout(function () { d.remove(); }, 400); }, 3200);
+  }
+  function rHype(m) {
+    const v = PL.view, t = v.turn, mine = v.me.team === t.team, td = teamDef(t.team);
+    if (PL.hypeKey !== v.round + ':' + t.idx) { PL.hypeKey = v.round + ':' + t.idx; PL.hypeTaps = 0; PL.hypeSent = 0; }
+    m.innerHTML = '<div class="ev"><div class="badge" style="background:' + td.color + ';color:#fff">' + td.emblem + ' Team ' + esc(td.name) + '\'s turn</div>' +
+      '<h2>' + (mine ? '📣 CHEER for your captain!' : '🧊 JINX Team ' + esc(td.name) + '!') + '</h2>' +
+      '<p class="muted" style="margin:0">' + (t.sub === 'roll' ? esc(t.captainName) + ' is about to roll' : '🎲 The dice are spinning') + ' — mash to push their roll ' + (mine ? '<b class="gold-l">UP</b>' : '<b style="color:#7fc4ff">DOWN</b>') + '! <span class="muted">(<span id="hype-left"></span>s)</span></p>' +
+      '<div id="p-tug" style="width:100%">' + hypeTugHtml(t.hs, false) + '</div>' +
+      '<button type="button" class="tapbtn ' + (mine ? 'cheer' : 'jinx') + '" id="hypebtn" data-autofocus aria-label="' + (mine ? 'Cheer' : 'Jinx') + '! Press Space or Enter">' + (mine ? '📣 CHEER!' : '🧊 JINX!') + '</button>' +
+      '<div class="muted">You: <b id="hype-mine">' + PL.hypeTaps + '</b></div></div>';
+    const b = $('#hypebtn', m);
+    function hit() { PL.hypeTaps++; const hm = $('#hype-mine'); if (hm) hm.textContent = PL.hypeTaps; if (!reducedMotion()) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } if (PL.hypeTaps % 3 === 0) Sfx.play('tick'); }
+    b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); hit(); });
+    b.addEventListener('click', function (ev) { if (ev.detail === 0) hit(); });
+  }
+  // ----- Snowball Duel (only the two teams involved) -----
+  function rDuel(m) {
+    const v = PL.view, t = v.turn, d = t.duel, other = teamDef(d.a === v.me.team ? d.b : d.a);
+    if (PL.duelKey !== v.round + ':' + t.idx) { PL.duelKey = v.round + ':' + t.idx; PL.duelTaps = 0; PL.duelSent = 0; }
+    PL.duelLiveLocal = PL.recvAt + d.liveIn;
+    m.innerHTML = '<div class="ev"><h2>⚔️ SNOWBALL DUEL!</h2><p style="margin:0;font-weight:800">vs Team ' + other.emblem + ' ' + esc(other.name) + ' — best average throws wins!</p>' +
+      '<div id="p-duel" style="width:100%">' + duelBarsHtml(d, false) + '</div>' +
+      '<div class="display" id="duel-ready" style="font-size:1.6em">Get ready…</div>' +
+      '<button type="button" class="tapbtn" id="duelbtn" data-autofocus disabled aria-label="Throw! Press Space or Enter">❄️ THROW!</button>' +
+      '<div class="muted">Your throws: <b id="duel-mine">' + PL.duelTaps + '</b></div></div>';
+    const b = $('#duelbtn', m);
+    function hit() { if (b.disabled) return; PL.duelTaps++; const dm = $('#duel-mine'); if (dm) dm.textContent = PL.duelTaps; if (!reducedMotion()) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } if (PL.duelTaps % 4 === 0) Sfx.play('splat'); }
+    b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); hit(); });
+    b.addEventListener('click', function (ev) { if (ev.detail === 0) hit(); });
+    updateLive();
+  }
   function rBoardWatch(m) {
     const v = PL.view, t = v.turn, mine = v.teams.find(function (x) { return x.id === v.me.team; }) || {};
     let main = '';
     if (v.stage === 'board' && t) {
       const td = teamDef(t.team);
       main = '<div class="badge" style="background:' + td.color + ';color:#fff">' + td.emblem + ' Team ' + esc(td.name) + '\'s turn</div>';
-      if (t.sub === 'roll') main += '<h2>' + esc(t.captainName) + ' is rolling…</h2><div style="font-size:90px" aria-hidden="true">🎲</div>';
-      else if (t.sub === 'move') main += '<h2>' + (t.item ? E.ITEMS[t.item].emoji + ' ' + esc(E.ITEMS[t.item].name) + '! ' : '') + (t.item === 'warp' ? 'Flying to the Star!' : 'Moving ' + t.dice + '!') + '</h2>' +
+      if (t.sub === 'roll' || t.sub === 'hype') main += '<h2>' + esc(t.captainName) + ' is rolling…</h2><div style="font-size:90px" aria-hidden="true">🎲</div>';
+      else if (t.sub === 'duel' && t.duel) main = '<h2>⚔️ Snowball Duel!</h2><p class="muted" style="margin:0">Watch the big screen!</p><div id="p-duel" style="width:100%">' + duelBarsHtml(t.duel, false) + '</div>';
+      else if (t.sub === 'duelres' && t.duelRes) { const W = teamDef(t.duelRes.win); main = '<h2>⚔️ Team ' + W.emblem + ' ' + esc(W.name) + ' wins the duel!</h2><p style="font-weight:800">' + t.duelRes.avgWin + ' vs ' + t.duelRes.avgLose + ' throws each · +' + fmtNum(t.duelRes.each) + ' each</p>'; }
+      else if (t.sub === 'move') main += '<h2>' + (t.item ? E.ITEMS[t.item].emoji + ' ' + esc(E.ITEMS[t.item].name) + '! ' : '') + (t.item === 'warp' ? 'Flying to the Star!' : 'Moving ' + t.dice + (t.dir === -1 ? ' backwards' : '') + '!') + '</h2>' + (t.hype || t.under ? '<p style="margin:0;font-weight:800">🎲 ' + t.base + (t.hype ? (t.hype > 0 ? ' 📣 +' + t.hype : ' 🧊 ' + t.hype) : '') + (t.under ? ' 🐢 +' + t.under : '') + ' = ' + t.dice + '</p>' : '') +
         (t.dice2 ? '<div class="row" style="justify-content:center;gap:28px">' + die3d(t.dice2[0]) + die3d(t.dice2[1]) + '</div>' : (t.item === 'golden' || t.item === 'warp') ? '<div class="dice-big" aria-hidden="true">' + t.dice + '</div>' : die3d(t.dice));
       else main += '<h2>' + (t.star === 'bought' ? '⭐ STAR! ⭐' : 'Landed!') + '</h2><div class="card" style="width:100%;display:grid;gap:6px">' + (t.lines || []).map(function (l) { return '<div style="font-weight:800">' + esc(l) + '</div>'; }).join('') + '</div>';
     } else main = '<h2>Team game coming up…</h2>';
     m.innerHTML = '<div class="ev" role="status"><div class="muted">Round ' + v.round + ' of ' + v.rounds + ' · eyes on the big screen!</div>' + main +
+      (v.card ? '<div class="roundcard small"><span class="rc-e" aria-hidden="true">' + v.card.emoji + '</span><div><b>' + esc(v.card.name) + '</b><div class="muted">' + esc(v.card.desc) + '</div></div></div>' : '') +
       '<div class="card" style="width:100%"><div class="row" style="justify-content:space-around"><div><div class="display" style="font-size:1.8em">⭐ ' + (mine.stars || 0) + '</div><div class="muted">team stars</div></div><div><div class="display" style="font-size:1.8em">❄️ ' + fmtNum(mine.score || 0) + '</div><div class="muted">team snowflakes</div></div></div>' +
-      '<p class="muted" style="margin:8px 0 0">A star costs your team <b>' + fmtNum(v.starCost || 0) + '</b> ❄️ when you pass it on the board.' + (v.lastChance ? ' <b class="gold-l">🔥 Last 3 rounds — spaces are worth double!</b>' : '') + '</p></div>' + reactBar() + '</div>';
+      '<p class="muted" style="margin:8px 0 0">A star costs your team <b>' + fmtNum(v.starCost || 0) + '</b> ❄️ when you pass it on the board.' + (v.card && v.card.id === 'sale' ? ' <b class="gold-l">🏷️ Half price!</b>' : '') + (v.lastChance ? ' <b class="gold-l">🔥 Last 3 rounds — spaces are worth double!</b>' : '') + '</p></div>' + reactBar() + '</div>';
     landDice(m);
     bindReact(m);
   }
@@ -1124,6 +1194,8 @@
       if (PL.challenge.kind === 'reflex') { if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) { const b = $('#stopbtn'); if (b) b.click(); } } return; }
       let idx = ['1', '2', '3', '4'].indexOf(k); if (idx === -1) idx = ['a', 'b', 'c', 'd'].indexOf(k);
       if (idx !== -1 && PL.challenge.options && idx < PL.challenge.options.length && (PL.challenge.kind !== 'memory' || PL.challenge.memDone)) { e.preventDefault(); answer(idx); }
+    } else if ((base === 'hype' || base === 'duel') && (k === ' ' || k === 'enter')) {
+      e.preventDefault(); if (!e.repeat) { const hb = $('#hypebtn') || $('#duelbtn'); if (hb && !hb.disabled) hb.click(); }
     } else if (base === 'roll' && (k === ' ' || k === 'enter')) {
       e.preventDefault(); if (!e.repeat) { const rb = $('#rollbtn'); if (rb && !rb.disabled) rb.click(); }
     } else if (base === 'present') {
@@ -1183,6 +1255,10 @@
         '<div class="row" style="margin-top:8px;gap:8px"><label class="btn small" for="s-crest" style="cursor:pointer">🛡️ Upload school crest…</label><input type="file" id="s-crest" accept="image/png,image/jpeg,image/webp" class="sr-only"><button class="btn small" type="button" id="s-crestreset">Use default crest</button><span class="help" id="crestMsg" role="status"></span></div>' +
         '<div class="help">The crest is saved on this computer and shown on the big screen.</div></div>' +
       '<div class="field" style="margin-top:6px"><span>Big-screen graphics</span>' + seg('s-gfx', [['3d', '✨ 3D board (recommended)'], ['2d', '🖥️ 2D board (older PCs)']], s.graphics || '3d') + '<div class="help">3D needs a reasonably modern PC; it lowers its own quality if things get slow, and falls back to 2D automatically if 3D isn\'t supported. Pupils\' devices always use the lighter 2D view.</div></div>' +
+      '<div class="field" style="margin-top:6px"><span>Board twists (Party Board)</span>' +
+        chk('s-hype', s.hype !== false, '<b>📣 Cheer &amp; Jinx</b> — while a captain rolls, their team mashes CHEER and everyone else mashes JINX to push the dice up or down (±2)') +
+        chk('s-duels', s.duels !== false, '<b>⚔️ Snowball Duels</b> — land on another team and both teams have a 6-second throw-off') +
+        chk('s-cards', s.cards !== false, '<b>🃏 Round cards</b> — a surprise twist each round: Star Sale, Backwards Round, Turbo Dice, Runaway Star…') + '</div>' +
       chk('s-react', s.reactions !== false, '<b>Emoji reactions</b> — pupils can send 🎉😂😱 that float up the big screen') +
       '<details style="margin-top:8px"><summary style="font-weight:800;cursor:pointer;min-height:36px">🏷️ Name the teams (forms, houses…)</summary><div class="teamnames">' + E.TEAM_DEFS.map(function (t, i) { return '<label class="field" style="margin:0"><span style="color:' + t.color + '">' + t.emblem + ' Team ' + (i + 1) + '</span><input type="text" id="tn' + i + '" maxlength="14" placeholder="' + esc(t.name) + '" value="' + esc((s.teamNames || [])[i] || '') + '"></label>'; }).join('') + '</div></details>' +
       '</section><section class="card"><h2 style="margin-bottom:14px">Challenges</h2>' +
@@ -1247,7 +1323,7 @@
     const len = segVal('s-len') || 'standard';
     const preset = LENGTHS[len];
     return {
-      length: len, colors: { accent: $('#s-accent').value, base: $('#s-base').value }, graphics: segVal('s-gfx') || '3d', board: segVal('s-board') || 'random', reactions: $('#s-react').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
+      length: len, colors: { accent: $('#s-accent').value, base: $('#s-base').value }, graphics: segVal('s-gfx') || '3d', board: segVal('s-board') || 'random', reactions: $('#s-react').checked, hype: $('#s-hype').checked, duels: $('#s-duels').checked, cards: $('#s-cards').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
       mode: segVal('s-mode') || 'party', rounds: preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
       events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
@@ -1256,7 +1332,7 @@
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function engineSettings(st) {
     const custom = C.parseCustom(st.customText || '').questions;
-    return { colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
+    return { colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, hype: st.hype, duels: st.duels, cards: st.cards, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
   }
 
   function teardownHost() {
@@ -1356,10 +1432,16 @@
     }
     if (g.turn) {
       const dl = $('#bc-left'); if (dl) dl.textContent = Math.max(0, Math.ceil((g.turn.ends - g.clock()) / 1000));
-      const df = $('#bc-dice'); if (df && g.turn.sub === 'roll') df.textContent = 1 + Math.floor(Math.random() * 6);
+      const df = $('#bc-dice'); if (df && (g.turn.sub === 'roll' || g.turn.sub === 'hype')) df.textContent = 1 + Math.floor(Math.random() * 6);
+      const tg = $('#bc-tug'); if (tg && (g.turn.sub === 'roll' || g.turn.sub === 'hype') && g.hypeOn()) { const h2 = hypeTugHtml(g.hypeStats(), true); if (tg._h !== h2) { tg._h = h2; tg.innerHTML = h2; } }
+      if (g.turn.sub === 'duel' && g.turn.duel) {
+        const av = g.duelAvgs(), db = $('#bc-duel'); if (db) { const h2 = duelBarsHtml({ a: g.turn.duel.a, b: g.turn.duel.b, avgA: av[0], avgB: av[1] }, true); if (db._h !== h2) { db._h = h2; db.innerHTML = h2; } }
+        const go = $('#bc-duel-go'); if (go) { const s2 = Math.ceil((g.turn.duel.live - g.clock()) / 1000); const txt = s2 > 0 ? 'Get ready… ' + s2 : 'THROW! ' + Math.max(0, Math.ceil((g.turn.duel.ends - g.clock()) / 1000)) + 's'; if (go.textContent !== txt) { go.textContent = txt; if (s2 === 0 || txt.indexOf('THROW! 6') === 0) Sfx.play('go'); } }
+      }
     }
     if (g.phase === 'play' && g.isParty()) { if (H.b3d && $('#board3d')) feed3D(); else hBoardTokens(); }
     if (H.b3d) H.b3d.setActive(!!$('#board3d') && !g.paused && !g.event && !document.hidden);
+    Snow.setSuspended(!!(H.b3d && $('#board3d') && !g.event));
     spawnReactions();
     const rl = $('#roulette');
     if (rl && g.event) { const since = t - g.event.startedAt; if (since < 1700) { if (!rl._last || t - rl._last > 90) { rl._last = t; const pool = E.TEAM_GAMES; const k = pool[Math.floor(Math.random() * pool.length)]; rl.textContent = E.EVENT_INFO[k].emoji + ' ' + E.EVENT_INFO[k].name; Sfx.play('tick'); } } else if (!rl.classList.contains('landed')) { rl.classList.add('landed'); rl.textContent = E.EVENT_INFO[g.event.type].emoji + ' ' + E.EVENT_INFO[g.event.type].name; Sfx.play('event'); $all('.after-roulette').forEach(function (x) { x.classList.remove('hide'); }); } }
@@ -1416,7 +1498,7 @@
   function updateTeamBoard(box, showStash) {
     if (!box || H.dragging) return;
     const html = teamBoardHtml(showStash);
-    if (box.innerHTML !== html) box.innerHTML = html;
+    if (box._html !== html) { box._html = html; box.innerHTML = html; }
   }
 
   function hLobby() {
@@ -1587,7 +1669,7 @@
     H.b3d.update({
       clock: g.clock(), stepMs: E.STEP_MS, star: g.board.star, pos: g.board.pos, blizzard: g.isBlizzard(),
       teams: g.teams.map(function (tm) { return { id: tm.id, name: tm.name, emblem: tm.emblem, color: tm.color, active: g.teamMembers(tm.id).length > 0 }; }),
-      turn: t ? { team: t.team, sub: t.sub, from: t.from, to: t.to, path: t.path, moveStart: t.moveStart, dice: t.dice, dice2: t.dice2, item: t.item, star: t.star, startAt: t.startAt } : null,
+      turn: t ? { team: t.team, sub: t.sub, from: t.from, to: t.to, path: t.path, moveStart: t.moveStart, dice: t.dice, dice2: t.dice2, item: t.item, star: t.star, startAt: t.startAt, space: t.space, duel: t.duel ? { a: t.duel.a, b: t.duel.b } : null, duelRes: t.duelRes || null } : null,
     });
   }
 
@@ -1612,7 +1694,7 @@
       if (!g.teamMembers(tm.id).length) return;
       let p = g.board.pos[tm.id];
       if (t && t.team === tm.id && t.sub === 'move') { const step = Math.min(t.path.length, Math.floor((now - t.moveStart) / E.STEP_MS)); p = step ? t.path[step - 1] : t.from; }
-      if (t && t.team === tm.id && t.sub === 'roll') p = t.from;
+      if (t && t.team === tm.id && (t.sub === 'roll' || t.sub === 'hype')) p = t.from;
       pos[tm.id] = p;
     });
     const sig = JSON.stringify(pos) + ':' + g.board.star + ':' + (t ? t.team : '');
@@ -1633,18 +1715,24 @@
     let html = '<div class="badge" style="font-size:1.1em">' + (E.BOARDS[g.board.id] ? E.BOARDS[g.board.id].emoji + ' ' + esc(g.board.name) + ' · ' : '') + 'Round ' + g.round + ' of ' + g.settings.rounds + (g.isGolden() ? ' · ⭐ FINAL ROUND' : g.isLastChance() ? ' · 🔥 LAST 3 ROUNDS' : '') + '</div>';
     if (g.stage === 'earn') {
       html += '<h2 class="display bc-title">🎄 Earn snowflakes!</h2><div class="bc-timer timer" id="bc-timer">0:00</div><p class="bc-sub">Beat challenges on your device and open presents. Then each team\'s captain rolls the dice!</p>';
+      if (g.card && g.settings.cards !== false) { const c = E.CARDS[g.card]; html += '<div class="roundcard flip"><div class="rc-top">🃏 ROUND CARD</div><span class="rc-e" aria-hidden="true">' + c.emoji + '</span><div><b>' + esc(c.name) + '</b><div>' + esc(c.desc) + '</div></div></div>'; }
     } else if (g.stage === 'board' && t) {
       const td = g.teams[t.team];
       html += '<div class="bc-team" style="background:' + td.color + '">' + td.emblem + ' Team ' + esc(td.name) + '</div>';
-      if (t.sub === 'roll') { const cp = g.players[t.captain]; html += '<h2 class="display bc-title">' + (cp ? charOf(cp.char).emoji : '🎲') + ' ' + esc(t.captainName) + ', roll the dice!</h2><div class="dice-big" id="bc-dice">?</div><p class="bc-sub">Tap ROLL on your device · auto-roll in <span id="bc-left">10</span>s' + (g.stats(t.team).items.length ? ' · items: ' + g.stats(t.team).items.map(function (it) { return E.ITEMS[it].emoji; }).join(' ') : '') + '</p>'; }
-      else if (t.sub === 'move') html += '<h2 class="display bc-title">' + (t.item ? E.ITEMS[t.item].emoji + ' ' + esc(t.captainName) + ' used ' + esc(E.ITEMS[t.item].name) + '!' : (t.auto ? 'Auto-rolled' : esc(t.captainName) + ' rolled') + '…') + '</h2><div class="dice-big rolled">' + (t.dice2 ? t.dice2.join('+') : t.dice) + '</div>';
-      else html += '<h2 class="display bc-title">' + (t.star === 'bought' ? '⭐ STAR! ⭐' : E.SPACE_INFO[t.space].emoji + ' ' + E.SPACE_INFO[t.space].label + ' space') + '</h2><div class="bc-lines">' + (t.lines || []).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
-      if (t.sub === 'land') { if (t.star === 'bought') { Sfx.play('win'); confetti(); } else Sfx.play(t.space === 'red' ? 'bad' : 'present'); }
+      if (t.sub === 'roll') { const cp = g.players[t.captain]; html += '<h2 class="display bc-title">' + (cp ? charOf(cp.char).emoji : '🎲') + ' ' + esc(t.captainName) + ', roll the dice!</h2><div class="dice-big" id="bc-dice">?</div><p class="bc-sub">Tap ROLL on your device · auto-roll in <span id="bc-left">10</span>s' + (g.stats(t.team).items.length ? ' · items: ' + g.stats(t.team).items.map(function (it) { return E.ITEMS[it].emoji; }).join(' ') : '') + '</p>' + (g.hypeOn() ? '<p class="bc-sub"><b>Team ' + esc(td.name) + ': mash 📣 CHEER!</b> Everyone else: mash 🧊 JINX!</p><div id="bc-tug" class="bc-tug">' + hypeTugHtml(g.hypeStats(), true) + '</div>' : ''); }
+      else if (t.sub === 'hype') html += '<h2 class="display bc-title">🎲 The dice are spinning… CHEER! JINX!</h2><div class="dice-big" id="bc-dice">?</div><div id="bc-tug" class="bc-tug">' + hypeTugHtml(g.hypeStats(), true) + '</div><p class="bc-sub">Rolling in <span id="bc-left">3</span>s</p>';
+      else if (t.sub === 'duel' && t.duel) { const A = g.teams[t.duel.a], Bt = g.teams[t.duel.b]; html += '<h2 class="display bc-title">⚔️ SNOWBALL DUEL!</h2><p class="bc-sub"><b>' + A.emblem + ' ' + esc(A.name) + '</b> vs <b>' + Bt.emblem + ' ' + esc(Bt.name) + '</b> — both teams mash THROW on your devices!</p><div class="display" id="bc-duel-go" style="font-size:1.6em">Get ready…</div><div id="bc-duel" style="width:100%">' + duelBarsHtml({ a: t.duel.a, b: t.duel.b, avgA: 0, avgB: 0 }, true) + '</div>'; }
+      else if (t.sub === 'duelres' && t.duelRes) { const W = g.teams[t.duelRes.win], L = g.teams[t.duelRes.lose]; html += '<h2 class="display bc-title">⚔️ Team ' + W.emblem + ' ' + esc(W.name) + ' wins the duel!</h2><div class="bc-lines"><div>' + t.duelRes.avgWin + ' vs ' + t.duelRes.avgLose + ' throws each</div><div>+' + fmtNum(t.duelRes.each) + ' each' + (t.duelRes.pot ? ' (' + fmtNum(t.duelRes.pot) + ' grabbed from Team ' + esc(L.name) + ')' : '') + '</div></div>'; Sfx.play('win'); }
+      else if (t.sub === 'move') html += '<h2 class="display bc-title">' + (t.item ? E.ITEMS[t.item].emoji + ' ' + esc(t.captainName) + ' used ' + esc(E.ITEMS[t.item].name) + '!' : (t.auto ? 'Auto-rolled' : esc(t.captainName) + ' rolled') + '…') + (t.dir === -1 ? ' ↩️ backwards!' : '') + '</h2><div class="dice-big rolled">' + (t.dice2 ? t.dice2.join('+') : t.dice) + '</div>' +
+        (t.hype || t.under ? '<div class="bc-sum">🎲 ' + (t.dice2 ? t.dice2.join('+') : t.base) + (t.hype ? (t.hype > 0 ? ' <span class="up">📣 +' + t.hype + '</span>' : ' <span class="down">🧊 ' + t.hype + '</span>') : '') + (t.under ? ' <span class="up">🐢 +' + t.under + '</span>' : '') + ' = <b>' + t.dice + '</b></div>' : '');
+      else if (t.sub === 'land') html += '<h2 class="display bc-title">' + (t.star === 'bought' ? '⭐ STAR! ⭐' : t.star === 'stolen' ? '🦹 STAR STOLEN! 🦹' : E.SPACE_INFO[t.space].emoji + ' ' + E.SPACE_INFO[t.space].label + ' space') + '</h2><div class="bc-lines">' + (t.lines || []).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>';
+      if (t.sub === 'land') { if (t.star === 'bought' || t.star === 'stolen') { Sfx.play('win'); confetti(); } else Sfx.play(t.space === 'red' ? 'bad' : 'present'); }
       if (t.sub === 'move') Sfx.play('go');
     } else {
       html += '<h2 class="display bc-title">🏆 Team game time!</h2>';
     }
-    html += '<p class="bc-sub muted">⭐ A star costs ' + fmtNum(150 + 50 * Math.max(1, g.round)) + ' snowflakes per team member</p>';
+    if (g.stage !== 'earn' && g.card && g.settings.cards !== false) { const c = E.CARDS[g.card]; html += '<div class="rc-chip">🃏 ' + c.emoji + ' <b>' + esc(c.name) + '</b> · ' + esc(c.desc) + '</div>'; }
+    html += '<p class="bc-sub muted">⭐ A star costs ' + fmtNum(g.starEach()) + ' snowflakes per team member' + (g.card === 'sale' ? ' (half price!)' : '') + '</p>';
     c.innerHTML = html;
   }
   function standingsHtml() {
@@ -1656,7 +1744,7 @@
 
   function hPlayUpdate() {
     const g = H.game;
-    const sd = $('#standings'); if (sd) { const h2 = standingsHtml(); if (sd.innerHTML !== h2) sd.innerHTML = h2; }
+    const sd = $('#standings'); if (sd) { const h2 = standingsHtml(); if (sd._html !== h2) { sd._html = h2; sd.innerHTML = h2; } }
     updateTeamBoard($('#teamMgr'), true);
     const track = $('#track');
     if (track) {

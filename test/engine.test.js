@@ -104,6 +104,8 @@ function simulate(seed, opts) {
         const pid = pids[Math.floor(rng() * pids.length)];
         const p = g.players[pid];
         const e = g.event;
+        if (g.turn && (g.turn.sub === 'roll' || g.turn.sub === 'hype')) { g.handle(pid, { t: 'hype', n: Math.floor(rng() * 14) + (rng() < 0.01 ? 500 : 0) }); }
+        if (g.turn && g.turn.sub === 'duel') { g.handle(pid, { t: 'duel', n: Math.floor(rng() * 14) + (rng() < 0.01 ? 500 : 0) }); }
         if (g.turn && g.turn.sub === 'roll' && rng() < 0.3) { const its = g.stats(g.turn.team).items; const it = its.length && rng() < 0.6 ? its[0] : (rng() < 0.05 ? 'double' : undefined); if (it) events['item:' + it] = 1; g.handle(rng() < 0.9 ? g.turn.captain : pid, { t: 'roll', item: it }); }
         if (e && e.phase === 'live' && e.type === 'minds') g.handle(pid, { t: 'score', picks: [Math.floor(rng() * 4), rng() < 0.2 ? null : Math.floor(rng() * 2), Math.floor(rng() * 9) - 2] });
         else if (e && e.phase === 'live' && Engine.EVENT_INFO[e.type].scored) g.handle(pid, { t: 'score', v: rng() < 0.02 ? 1e9 : rng() < 0.02 ? 'x' : Math.floor(rng() * 50) });
@@ -123,6 +125,24 @@ function simulate(seed, opts) {
       }
       if (g.event) events[g.event.type] = 1;
       if (g.turn && g.turn.sub === 'land') { events['space:' + g.turn.space] = 1; if (g.turn.star === 'bought') events.starBought = 1; }
+      if (g.card) events['card:' + g.card] = 1;
+      if (g.turn) {
+        const tt = g.turn;
+        if (tt.sub === 'hype') events.hype = 1;
+        if (tt.sub === 'move' || tt.sub === 'land') {
+          ok(tt.dice >= 1 && Number.isInteger(tt.dice), 'dice at least 1');
+          if (tt.item !== 'warp') ok(tt.dice === Math.max(1, tt.base + (tt.hype || 0) + (tt.under || 0)), 'dice = base + hype + underdog');
+          ok(Math.abs(tt.hype || 0) <= 4, 'hype bonus bounded');
+          ok(tt.path.length === tt.dice + (tt.boost ? 3 : 0), 'path length matches dice');
+          if (tt.hype) events['hype:' + (tt.hype > 0 ? 'cheer' : 'jinx')] = 1;
+          if (tt.dir === -1) events.backwards = 1;
+          const n = g.board.spaces.length; let pp = tt.from; tt.path.forEach(function (x) { ok(x === (pp + (tt.dir || 1) + n) % n, 'path steps one space at a time'); pp = x; });
+        }
+        if (tt.sub === 'duel') { events.duel = 1; ok(tt.duel.a !== tt.duel.b, 'duel between two teams'); }
+        if (tt.sub === 'duelres') { events.duelDone = 1; ok(tt.duelRes.win !== tt.duelRes.lose && tt.duelRes.each >= 0, 'duel result'); }
+        if (tt.star === 'stolen') events.starStolen = 1;
+      }
+      if (g.isParty() && g.teamStats) Object.keys(g.teamStats).forEach(function (k) { ok(g.teamStats[k].stars >= 0, 'stars never negative'); });
       if (g.isParty()) ok(g.board.pos && Object.values(g.board.pos).every(x => x >= 0 && x < 24) && g.board.star > 0 && g.board.star < 24, 'board valid');
       if (g.isBlizzard()) events.blizzard = 1;
       if (!kicked && rng() < 0.001) { g.kick(pids[1]); g.rename(pids[2]); g.moveTeam(pids[3]); kicked = true; }
@@ -168,9 +188,14 @@ function simulate(seed, opts) {
 
 const summary = [];
 for (let s = 1; s <= 80; s++) summary.push(simulate(s));
+// teacher can switch the new board twists off
+for (let s = 200; s < 206; s++) {
+  const r = simulate(s, { mode: 'party', hype: false, duels: false, cards: false });
+  ok(!r.events.some(e => e === 'hype' || e === 'duel' || e.indexOf('card:') === 0 || e.indexOf('hype:') === 0 || e === 'backwards'), 'twists off: ' + r.events.join(','));
+}
 summary.slice(0, 5).forEach(x => console.log(JSON.stringify(x)));
 const evTypes = new Set([].concat(...summary.map(x => x.events)));
-const needEv = Engine.TEAM_GAMES.concat(['blizzard', 'space:blue', 'space:red', 'space:gift', 'space:lucky', 'space:shop', 'space:swap', 'space:party', 'starBought', 'item:double', 'item:golden', 'item:warp']);
+const needEv = Engine.TEAM_GAMES.concat(['blizzard', 'space:blue', 'space:red', 'space:gift', 'space:lucky', 'space:shop', 'space:swap', 'space:party', 'space:thief', 'starBought', 'hype', 'hype:cheer', 'hype:jinx', 'duel', 'duelDone', 'backwards', 'starStolen', 'card:sale', 'card:gifts', 'card:turbo', 'card:reverse', 'card:underdog', 'card:runaway', 'card:megahype', 'card:duels', 'card:grinchy', 'item:double', 'item:golden', 'item:warp']);
 ok(needEv.every(e => evTypes.has(e)), 'all events seen; missing: ' + needEv.filter(e => !evTypes.has(e)));
 
 // Kind mode never raids or grinches

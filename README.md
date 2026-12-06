@@ -58,11 +58,15 @@ Pupils can join at any point. They land on the smallest team with a fair share o
 - **Big-screen graphics**
   - ✨ **3D board** (the default) shows a snowy 3D island with spinning dice, hopping team pawns, falling snow and a camera that follows each team's move.
   - Local landmarks surround the board: the school with its clock tower, Enniskillen Castle's Watergate, the Devenish round tower on Lough Erne, Cole's Monument and the rugby posts.
-  - On a slow PC the 3D lowers its own detail. If 3D isn't supported it switches to the 2D board automatically. Choose 🖥️ **2D board** for older classroom PCs.
+  - On a slow PC the 3D lowers its own detail: fewer shadows, simpler lighting and a lower resolution. It starts lower straight away on basic school graphics chips. If 3D isn't supported it switches to the 2D board automatically. Choose 🖥️ **2D board** for older classroom PCs.
   - Pupils' phones always use the lighter 2D screens, with 3D-style dice.
 - **School colours and crest**
   - Pick an **accent** and **background** colour. Pupils' screens follow them too.
   - **🛡️ Upload school crest** puts your crest image (PNG or JPG) on the big screen. It's saved on that computer only, so upload it once on each PC you present from. **Use default crest** puts the built-in snowflake crest back.
+- **Board twists** (all on by default; switch any off):
+  - 📣 **Cheer & Jinx**: while a captain rolls, everyone plays. Their team mashes CHEER and every other team mashes JINX, pushing the roll up or down by as much as 2.
+  - ⚔️ **Snowball Duels**: land on another team and both teams have a 6-second throw-off. The winners grab 10% of the losers' snowflakes. In Kind mode the winners just get a bonus.
+  - 🃏 **Round cards**: a surprise twist every round from round 2 (see below).
 - **Year groups:** Years 8–10, Mixed or Years 11–14 sets the challenge difficulty.
 - **🤝 Kind mode** turns off stealing and the Grinch.
 - **🏷️ Name the teams** with your forms or houses.
@@ -71,7 +75,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
 ## How a Party Board round works
 
 1. **Earn.** Pupils beat quick challenges (puzzles, maths, memory, reflexes and some quiz questions) to open presents. A present can hold snowflakes, a jackpot, a shield, a team gift, a snowball raid or the Grinch.
-2. **Roll.** Each team's captain (a different pupil each round) rolls the dice on their phone. Passing the ⭐ buys a **Star**. The spaces are:
+2. **Roll.** Each team's captain (a different pupil each round) rolls the dice on their phone. While the dice spin, the captain's team mashes **📣 CHEER** and everyone else mashes **🧊 JINX**. The winning side adds or takes away up to 2 spaces, based on average taps per pupil, so team size doesn't matter. Passing the ⭐ buys a **Star**. The spaces are:
    - ❄️ Bonus: snowflakes for the team.
    - 😈 Grinch: the team loses some snowflakes.
    - 🎁 Gift: a bigger snowflake bonus.
@@ -80,7 +84,25 @@ Pupils can join at any point. They land on the smallest team with a fair share o
    - 🏪 Elf Shop: gives the team an **item**. A 🎲 Double Dice rolls two dice, a 🛷 Golden Sleigh adds 4 spaces and a 🦌 Reindeer Express flies the team to the Star.
    - 🔀 Snow Globe: swaps places with another team.
    - 🎉 Party: a random bonus.
+   - 🦹 Star Thief: pay a little over half a star's price to steal a ⭐ from the team with the most stars.
+   - ⚔️ Land on another team and a **Snowball Duel** starts. Both teams mash THROW for 6 seconds, and the best average wins.
 3. **Team game.** A roulette picks one of the 14 minigames.
+
+### Round cards
+
+From round 2, each round begins with a card on the big screen and on every phone:
+
+| Card | Effect |
+|---|---|
+| 🏷️ Star Sale | Stars are half price |
+| 🎁 Gift Rain | ❄️ spaces pay triple |
+| 🚀 Turbo Dice | Every team rolls two dice |
+| ↩️ Backwards Round | Everyone moves backwards |
+| 🐢 Underdog Boost | Teams in the bottom half get +3 on their roll |
+| 💨 Runaway Star | The ⭐ hops to a new space after every turn |
+| 📣 Mega Hype | Cheer & Jinx count double |
+| ⚔️ Duel Day | Landing on or next to another team starts a duel |
+| 😈 Grinch Night | Grinch spaces take 20% (Battle mode only) |
 
 The **last 3 rounds** pay double on the board. At the end, three **bonus stars** are revealed, and the team with the most Stars wins.
 
@@ -157,7 +179,8 @@ The setup screen shows which connection type is in use.
 
 ## Testing
 
-- The game logic was checked in 80 complete simulated games (both modes, every board, item, space, perk and minigame), with about 4.7 million automated checks.
+- The game logic was checked in 80 complete simulated games (both modes, every board, item, space, perk and minigame), with about 7 million automated checks.
 - In a browser, full games were played with up to 10 simulated pupils on phones and PCs, with no console errors. This covered every minigame, characters, reactions, drag-and-drop, removing pupils, locking, late joining, pause, and refresh-and-resume for both pupils and teacher.
+- The board twists (Cheer & Jinx, duels, every round card and the Star Thief) were played through in a browser on both the 3D and 2D boards, with phone-sized pupil screens.
 - The 3D board was rendered on all four boards in a software-graphics browser (about 25 frames a second even without a graphics card), through earning, dice rolls, moves and landings, with the 2D fallback checked too.
 - The PeerJS and Firebase connection code was tested against stand-in versions of those services, including dropped connections.

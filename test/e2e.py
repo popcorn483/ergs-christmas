@@ -14,7 +14,7 @@ random.seed(4)
 
 def watch(page, label):
     page.on('pageerror', lambda e: errors.append(f'[{label}] pageerror: {e}'))
-    page.on('console', lambda m: errors.append(f'[{label}] console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+    page.on('console', lambda m: errors.append(f'[{label}] console.{m.type}: {m.text}') if m.type in ('error', 'warning') and 'GL Driver Message' not in m.text else None)
     page.on('dialog', lambda d: d.accept())
 
 def shot(page, name):

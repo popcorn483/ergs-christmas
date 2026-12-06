@@ -6,7 +6,7 @@ errors = []
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', '/home/claude/xmas/dist'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.6)
 def watch(p, l):
     p.on('pageerror', lambda e: errors.append(f'[{l}] {e}'))
-    p.on('console', lambda m: errors.append(f'[{l}] console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+    p.on('console', lambda m: errors.append(f'[{l}] console.{m.type}: {m.text}') if m.type in ('error', 'warning') and 'GL Driver Message' not in m.text else None)
     p.on('dialog', lambda d: d.accept())
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); ctx = b.new_context(viewport={'width': 1500, 'height': 860})
