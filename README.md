@@ -2,7 +2,7 @@
 
 🎮 **Play:** https://popcorn483.github.io/ergs-christmas/
 
-One web page runs everything: the teacher's big screen and every pupil's phone, tablet or PC. It's Mario Party-style: teams earn snowflakes, captains roll dice round a board, and there's a team minigame every round.
+One web page runs everything: the teacher's big screen and every pupil's phone, tablet or PC. There are five game modes (Party Board, Sleigh Race, Minigame Marathon, Last Team Standing and Boss Battle) and 24 team minigames.
 
 ## Running a game
 
@@ -24,9 +24,14 @@ Pupils can join at any point. They land on the smallest team with a fair share o
 
 ## Settings
 
-- **Game mode**
-  - 🎲 **Party Board** (rounds, dice and stars).
-  - 🛷 **Sleigh Race** (timed, with team games about once a minute).
+- **Game mode** (five to choose from)
+  - 🎲 **Party Board:** rounds, dice and stars.
+  - 🛷 **Sleigh Race:** a timed race, with team games about once a minute.
+  - 🏆 **Minigame Marathon:** back-to-back team minigames. 1st place scores 10 points, 2nd 6 and 3rd 4. The final game is worth double.
+  - 💀 **Last Team Standing:** each team has 1–5 lives. Come last in a minigame and you lose one. Knocked-out teams keep playing for the player awards.
+  - 👹 **Boss Battle:** the whole class teams up against the Grinch King. Every pupil who plays well knocks off some of his health. Beat him before the games run out. Teams are ranked by the damage they did.
+  - In the three minigame modes you choose 5–20 games. An "Up next" screen spins between games, and you can **🎮 Pick the next game** yourself or **⏭ Start next game now**.
+- **🎮 Minigames in the mix:** untick any of the 24 minigames you don't want. This applies to every mode.
 - **Game length**
 
   | Length | Rounds | Time |
@@ -56,8 +61,12 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   - **🎲 Lock one pupil to a random name:** if someone slips something past the filter, press 🎲 on their chip (lobby or 👥 Teams). Only they get a random name (the button turns to 🔒), everyone else keeps typing, and rejoining with the same name gets a random one again.
   - **😇 Cheeky name:** for pupils trying to be funny. Pick a playful suggestion ("Sir Behaves-a-Lot", "Reformed Grinch", "Lump of Coal"…), shuffle for more, or type your own. It's locked (no rerolls) and follows them if they rejoin.
 - **Big-screen graphics**
-  - ✨ **3D board** (the default) shows a snowy 3D island with spinning dice, hopping team pawns, falling snow and a camera that follows each team's move.
-  - Local landmarks surround the board: the school with its clock tower, Enniskillen Castle's Watergate, the Devenish round tower on Lough Erne, Cole's Monument and the rugby posts.
+  - ✨ **3D map** (the default): a Mario Party-style world. The path winds through four areas, each board has its own path shape and colours, and the camera follows each team's move.
+    - 🏫 **ERGS Village:** the school beside START, snowy houses, lamp posts, a Christmas market, a turning Ferris wheel and a rugby pitch.
+    - ⛸️ **Lough Erne Ice:** wooden boardwalks over the frozen lough with skating penguins, Enniskillen Castle's Watergate on the shore, and Devenish round tower and sailing boats out on the water.
+    - 🏔️ **Cuilcagh Peak:** the path climbs stone terraces up the mountain, past a log cabin and Cole's Monument.
+    - 🎅 **Santa's Workshop** with a toy train circling its track, candy canes and giant presents. This area is 🚂 North Pole Station on the North Pole Express board and 😈 Grinch's Cave on Grinch's Lair.
+    - A giant twinkling tree stands on the hill in the middle. Pawns hop between spaces, climb and descend the mountain, and celebrate stars and duels.
   - On a slow PC the 3D lowers its own detail: fewer shadows, simpler lighting and a lower resolution. It starts lower straight away on basic school graphics chips. If 3D isn't supported it switches to the 2D board automatically. Choose 🖥️ **2D board** for older classroom PCs.
   - Pupils' phones always use the lighter 2D screens, with 3D-style dice.
 - **School colours and crest**
@@ -86,7 +95,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
    - 🎉 Party: a random bonus.
    - 🦹 Star Thief: pay a little over half a star's price to steal a ⭐ from the team with the most stars.
    - ⚔️ Land on another team and a **Snowball Duel** starts. Both teams mash THROW for 6 seconds, and the best average wins.
-3. **Team game.** A roulette picks one of the 14 minigames.
+3. **Team game.** A roulette picks one of the 24 minigames.
 
 ### Round cards
 
@@ -122,7 +131,7 @@ Each character has a small perk, so pupils play differently every time:
 | 🐿️ Nutmeg the Squirrel | More jackpots |
 | 🤖 Bolt the Toy Robot | No coal, fewer Grinches |
 
-## The 14 team games
+## The 24 team minigames
 
 | Game | How it works |
 |---|---|
@@ -140,6 +149,16 @@ Each character has a small perk, so pupils play differently every time:
 | 🧠 Brain Blitz | Rapid-fire puzzles |
 | 🦌 Reindeer Reflex | Fastest reactions over five rounds |
 | 🤝 Great Minds | Pick what your teammates will pick |
+| 🎯 Snowball Toss | Throw when the target slides under the crosshair; bullseyes score triple |
+| 🌈 Colour Clash | Tap the colour of the ink, not the word |
+| 🧦 Sock Pairs | Memory pairs; a fresh board each time you clear one |
+| 🐧 Icicle Dodge | Steer the penguin: dodge icicles, catch fish |
+| 🍪 Cookie Stack | Drop each cookie squarely on the stack |
+| 🔤 Word Scramble | Tap the letters of a Christmas word in order |
+| 🔍 Spot the Odd One | Find the one different picture as the grids grow |
+| ⬆️ Higher or Lower | Guess the next card; streaks score more |
+| 🔢 Number Hunt | Tap 1 to 16 in order, fast |
+| 🎹 Carol Keys | Play Jingle Bells on four keys as the bells reach the line |
 
 Everyone in a game plays the same sequence, so it's fair, and teams win on their average score. You can launch any game, or a 🌨️ Blizzard, from **🎮 Launch a team game**.
 
@@ -179,8 +198,9 @@ The setup screen shows which connection type is in use.
 
 ## Testing
 
-- The game logic was checked in 80 complete simulated games (both modes, every board, item, space, perk and minigame), with about 7 million automated checks.
+- The game logic was checked in more than 120 complete simulated games (all five modes, every board, item, space, perk, round card and minigame), with about 8.8 million automated checks.
 - In a browser, full games were played with up to 10 simulated pupils on phones and PCs, with no console errors. This covered every minigame, characters, reactions, drag-and-drop, removing pupils, locking, late joining, pause, and refresh-and-resume for both pupils and teacher.
+- All five modes were played start to finish in a browser with six pupils on phone and PC screens, including picking the next game, knock-outs, the boss fight and Play again. Each of the 24 minigames was checked on a phone-sized screen.
 - The board twists (Cheer & Jinx, duels, every round card and the Star Thief) were played through in a browser on both the 3D and 2D boards, with phone-sized pupil screens.
 - The 3D board was rendered on all four boards in a software-graphics browser (about 25 frames a second even without a graphics card), through earning, dice rolls, moves and landings, with the 2D fallback checked too.
 - The PeerJS and Firebase connection code was tested against stand-in versions of those services, including dropped connections.

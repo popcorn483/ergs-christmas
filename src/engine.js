@@ -46,9 +46,19 @@
     blitz: { name: 'Brain Blitz!', emoji: '🧠', blurb: 'Answer as many quick-fire puzzles as you can!', live: 25000, scored: 40 },
     reflex: { name: 'Reindeer Reflex!', emoji: '🦌', blurb: 'Tap the instant the reindeer appears. Five rounds!', live: 22000, scored: 500 },
     minds: { name: 'Great Minds!', emoji: '🤝', blurb: 'Pick the answer you think your TEAMMATES will pick. Match each other to win!', live: 25500, scored: 3 },
+    toss: { name: 'Snowball Toss!', emoji: '🎯', blurb: 'Throw when the target slides under the crosshair. Bullseyes score triple!', live: 20000, scored: 60 },
+    stroop: { name: 'Colour Clash!', emoji: '🌈', blurb: 'Tap the colour of the INK, not the word. Harder than it sounds!', live: 20000, scored: 40 },
+    pairs: { name: 'Sock Pairs!', emoji: '🧦', blurb: 'Flip the cards and find the matching pairs!', live: 30000, scored: 40 },
+    dodge: { name: 'Icicle Dodge!', emoji: '🐧', blurb: 'Steer the penguin: dodge the icicles, catch the fish!', live: 22000, scored: 60 },
+    stack: { name: 'Cookie Stack!', emoji: '🍪', blurb: 'Drop each cookie right on top of the stack. Perfect drops score double!', live: 20000, scored: 40 },
+    scramble: { name: 'Word Scramble!', emoji: '🔤', blurb: 'Unscramble the Christmas words by tapping the letters in order!', live: 25000, scored: 30 },
+    odd: { name: 'Spot the Odd One!', emoji: '🔍', blurb: 'One picture is different. Find it fast — the grids keep growing!', live: 20000, scored: 40 },
+    hilo: { name: 'Higher or Lower!', emoji: '⬆️', blurb: 'Will the next card be higher or lower? Streaks score more!', live: 20000, scored: 40 },
+    hunt: { name: 'Number Hunt!', emoji: '🔢', blurb: 'Tap the numbers 1 to 16 in order as fast as you can!', live: 25000, scored: 60 },
+    keys: { name: 'Carol Keys!', emoji: '🎹', blurb: 'Play Jingle Bells! Tap each key as its bell reaches the line.', live: 22000, scored: 80 },
     blizzard: { name: 'Blizzard Bonus!', emoji: '🌨️', blurb: 'All presents are worth DOUBLE for 40 seconds!', live: 0 },
   };
-  const TEAM_GAMES = ['snowball', 'build', 'freeze', 'bauble', 'drop', 'grinch', 'rhythm', 'whack', 'catch', 'santa', 'lights', 'blitz', 'reflex', 'minds'];
+  const TEAM_GAMES = ['snowball', 'build', 'freeze', 'bauble', 'drop', 'grinch', 'rhythm', 'whack', 'catch', 'santa', 'lights', 'blitz', 'reflex', 'minds', 'toss', 'stroop', 'pairs', 'dodge', 'stack', 'scramble', 'odd', 'hilo', 'hunt', 'keys'];
   const MINDS_Q = 3;
   const ITEMS = {
     double: { emoji: '🎲', name: 'Double Dice', desc: 'Roll two dice' },
@@ -57,6 +67,17 @@
   };
   const TAP_GAMES = { snowball: 1, grinch: 1, build: 1, freeze: 1, bauble: 1 };
   const INTRO_MS = 4000, RESULT_MS = 6000, BLIZZARD_MS = 40000, COUNTDOWN_MS = 4000, GOLDEN_MS = 60000;
+  // Series modes: back-to-back team minigames with a short "up next" gap between them
+  const MODES = {
+    party: { emoji: '🎲', name: 'Party Board' },
+    race: { emoji: '🛷', name: 'Sleigh Race' },
+    marathon: { emoji: '🏆', name: 'Minigame Marathon', series: true, desc: 'Back-to-back team minigames. 1st place scores 10 points, 2nd 6, 3rd 4. The final game is worth double!' },
+    survival: { emoji: '💀', name: 'Last Team Standing', series: true, desc: 'Every team has lives. Finish last in a minigame and you lose one. The last team standing wins!' },
+    boss: { emoji: '👹', name: 'Boss Battle', series: true, desc: 'The whole school teams up to defeat the Grinch King! Every minigame you play well knocks off some of his health.' },
+  };
+  const SERIES_PTS = [10, 6, 4, 3, 2, 1];
+  const GAP_MS = 7000, FIRST_GAP_MS = 5000;
+  const COOP_GAMES = { grinch: 1 };
   const ROLL_MS = 10000, STEP_MS = 380, LAND_MS = 3600, HYPE_MS = 3500, DUEL_READY_MS = 2500, DUEL_MS = 6000, DUEL_RES_MS = 4200;
   // Round cards: one twist per round (from round 2) to keep every board round different
   const CARDS = {
@@ -139,7 +160,103 @@
       return Object.assign({}, t, n ? { name: n } : {});
     });
   };
-  P.isParty = function () { return this.settings.mode !== 'race'; };
+  P.isSeries = function () { return !!(MODES[this.settings.mode] && MODES[this.settings.mode].series); };
+  P.isParty = function () { return this.settings.mode !== 'race' && !this.isSeries(); };
+  // which minigames are in rotation (teacher can untick some)
+  P.gamePool = function (excludeCoop) {
+    const list = Array.isArray(this.settings.gameList) && this.settings.gameList.length ? this.settings.gameList.filter(function (g) { return TEAM_GAMES.indexOf(g) !== -1; }) : TEAM_GAMES.slice();
+    const pool = list.length ? list : TEAM_GAMES.slice();
+    const out = excludeCoop ? pool.filter(function (g) { return !COOP_GAMES[g]; }) : pool;
+    return out.length ? out : ['snowball', 'toss', 'hunt'];
+  };
+  P.initSeries = function () {
+    const self = this, m = this.settings.mode;
+    const lives = Math.max(1, Math.min(9, this.settings.lives | 0 || 3));
+    const teams = this.teamsWithPlayers(false);
+    const maxHp = Math.max(100, this.settings.rounds * 45);
+    this.series = { kind: m, game: 0, pts: {}, lives: {}, out: {}, outOrder: [], dmg: {}, hp: maxHp, maxHp: maxHp, last: null, next: null, bag: [], won: null };
+    this.teams.forEach(function (t) { self.series.pts[t.id] = 0; self.series.lives[t.id] = lives; self.series.dmg[t.id] = 0; });
+    void teams;
+  };
+  P.aliveTeams = function () { const self = this; return this.teamsWithPlayers(false).filter(function (t) { return !self.series || !self.series.out[t]; }); };
+  P.pickNextGame = function () {
+    const sr = this.series, excl = sr.kind !== 'boss';
+    if (!sr.bag.length) sr.bag = Content.shuffle(this.rng, this.gamePool(excl));
+    if (this.teamsWithPlayers(true).length < 2 && sr.kind !== 'boss') sr.bag = sr.bag.filter(function (g) { return g !== 'bauble'; });
+    let g = sr.bag.shift() || 'snowball';
+    if (g === sr.lastType && sr.bag.length) { sr.bag.push(g); g = sr.bag.shift(); }
+    return g;
+  };
+  P.startGap = function (first) {
+    const sr = this.series;
+    this.stage = 'gap';
+    sr.next = this.pickNextGame();
+    this.stageEnds = this.now() + (first ? FIRST_GAP_MS : GAP_MS);
+    this.touchAll();
+  };
+  P.startSeriesGame = function (type) {
+    const sr = this.series;
+    if (!this.startEvent(type, true)) return false;
+    sr.game++; sr.lastType = type; this.stage = 'game';
+    if (this.isFinalSeriesGame()) this.addFeed(sr.kind === 'marathon' ? '⭐ FINAL GAME — double points!' : '⭐ FINAL GAME!', null, 'event');
+    return true;
+  };
+  P.isFinalSeriesGame = function () { return this.series && this.series.game >= this.settings.rounds; };
+  // per-pupil performance 0..1 for the minigame just played (boss damage + fairness)
+  P.perfOf = function (e, p) {
+    const sec = Math.max(1, (e.liveDur || 10000) / 1000), info = EVENT_INFO[e.type];
+    if (e.type === 'snowball' || e.type === 'build' || e.type === 'grinch') return Math.min(1, p.taps / (sec * 5.5));
+    if (e.type === 'freeze') return Math.min(1, Math.max(0, p.taps - 3 * p.redTaps) / (sec * 3));
+    if (e.type === 'bauble') return Math.min(1, p.taps / 35);
+    if (e.type === 'drop') return p.grabMs ? Math.max(0, Math.min(1, 1 - (p.grabMs - 200) / 900)) : 0;
+    if (e.type === 'minds') { const r = this.mindsTeam(p.team); return r ? r.score / MINDS_Q : 0; }
+    if (info.scored) return Math.min(1, (p.gscore || 0) / (info.scored * 0.4));
+    return 0;
+  };
+  P.applySeries = function (e, result) {
+    const sr = this.series, self = this;
+    if (!sr) return;
+    const groups = result.groups || [];
+    const live = function (tid) { return self.teamMembers(tid).length > 0; };
+    const lines = [];
+    sr.last = { type: e.type, groups: groups };
+    if (sr.kind === 'marathon' || sr.kind === 'survival') {
+      const mult = sr.kind === 'marathon' && this.isFinalSeriesGame() ? 2 : 1;
+      const award = [];
+      groups.forEach(function (g, i) { g.filter(live).forEach(function (tid) { if (sr.kind === 'survival' && sr.out[tid]) return; const pts = (SERIES_PTS[i] || 1) * mult; sr.pts[tid] += pts; award.push(self.teams[tid].emblem + ' +' + pts); }); });
+      if (sr.kind === 'marathon' && award.length) lines.push({ text: '🏅 Points: ' + award.join(' · ') + (mult > 1 ? ' (double!)' : '') });
+      if (sr.kind === 'survival') {
+        const alive = this.aliveTeams();
+        const ranks = groups.map(function (g) { return g.filter(function (t) { return alive.indexOf(t) !== -1; }); }).filter(function (g) { return g.length; });
+        if (ranks.length > 1) {
+          const losers = ranks[ranks.length - 1];
+          losers.forEach(function (tid) {
+            sr.lives[tid] = Math.max(0, sr.lives[tid] - 1);
+            self.teamMembers(tid).forEach(function (p) { self.toast(p, sr.lives[tid] ? '💔 Your team lost a life! ' + sr.lives[tid] + ' left' : '💀 Your team is OUT — keep playing for pride!', 'bad'); });
+            if (!sr.lives[tid]) { sr.out[tid] = sr.game; sr.outOrder.push(tid); self.addFeed('💀 Team ' + self.teams[tid].name + ' is OUT!', tid, 'bad'); lines.push({ team: tid, text: '💀 Team ' + self.teams[tid].name + ' is OUT!' }); }
+            else lines.push({ team: tid, text: '💔 Team ' + self.teams[tid].name + ' lost a life (' + sr.lives[tid] + ' left)' });
+          });
+        } else if (ranks.length === 1 && alive.length > 1) lines.push({ text: '😅 A tie — nobody loses a life!' });
+      }
+    } else if (sr.kind === 'boss') {
+      const act = this.activeList().filter(function (p) { return p.online || p.perf; });
+      const avg = act.length ? act.reduce(function (sum, p) { return sum + (p.perf || 0); }, 0) / act.length : 0;
+      const dmg = Math.round(avg * 100 * (this.isFinalSeriesGame() ? 1.5 : 1));
+      this.teams.forEach(function (t) { const m = self.teamMembers(t.id); if (m.length) sr.dmg[t.id] += Math.round(m.reduce(function (sum, p) { return sum + (p.perf || 0); }, 0) / m.length * 100); });
+      sr.hp = Math.max(0, sr.hp - dmg);
+      result.bossHit = dmg;
+      lines.push({ text: '💥 The school hit the Grinch King for ' + dmg + '! (' + sr.hp + ' / ' + sr.maxHp + ' HP left)' });
+      this.addFeed('💥 ' + dmg + ' damage to the Grinch King!', null, 'event');
+      if (!sr.hp) { sr.won = true; this.addFeed('🎉 THE GRINCH KING IS DEFEATED!', null, 'jackpot'); }
+    }
+    lines.forEach(function (l) { result.lines.push(l); });
+  };
+  P.seriesOver = function () {
+    const sr = this.series;
+    if (sr.kind === 'boss') return sr.hp <= 0 || sr.game >= this.settings.rounds;
+    if (sr.kind === 'survival') return this.aliveTeams().length <= 1 || sr.game >= this.settings.rounds;
+    return sr.game >= this.settings.rounds;
+  };
   P.resetParty = function () {
     this.stage = null; this.stageEnds = 0; this.round = 0; this.board = null; this.turn = null; this.turnOrder = []; this.turnIdx = 0;
     this.teamStats = {}; this.gameBag = []; this.blizzardNext = false; this.card = null; this.cardBag = [];
@@ -160,20 +277,31 @@
   P.standings = function () {
     const self = this, party = this.isParty();
     const arr = this.teams.map(function (t) {
-      return { id: t.id, name: t.name, emblem: t.emblem, color: t.color, score: self.teamScore(t.id), members: self.teamMembers(t.id).length, stars: self.stats(t.id).stars, pos: self.board ? self.board.pos[t.id] : 0 };
+      const o = { id: t.id, name: t.name, emblem: t.emblem, color: t.color, score: self.teamScore(t.id), members: self.teamMembers(t.id).length, stars: self.stats(t.id).stars, pos: self.board ? self.board.pos[t.id] : 0 };
+      return o;
     });
-    const sorted = arr.slice().sort(function (a, b) { return (party ? b.stars - a.stars : 0) || b.score - a.score || a.id - b.id; });
+    const sr = this.isSeries() ? this.series : null;
+    if (sr) arr.forEach(function (o) { o.pts = sr.pts[o.id] || 0; o.lives = sr.lives[o.id]; o.out = !!sr.out[o.id]; o.dmg = sr.dmg[o.id] || 0; o.outAt = sr.outOrder.indexOf(o.id); });
+    const key = function (a, b) {
+      if (sr && sr.kind === 'survival') return (a.out ? 1 : 0) - (b.out ? 1 : 0) || (a.out && b.out ? b.outAt - a.outAt : 0) || b.lives - a.lives || b.pts - a.pts;
+      if (sr && sr.kind === 'marathon') return b.pts - a.pts;
+      if (sr && sr.kind === 'boss') return b.dmg - a.dmg;
+      return party ? b.stars - a.stars : 0;
+    };
+    const sorted = arr.slice().sort(function (a, b) { return (b.members ? 1 : 0) - (a.members ? 1 : 0) || key(a, b) || b.score - a.score || a.id - b.id; });
     sorted.forEach(function (t, i) { t.rank = i + 1; });
     return arr.map(function (t) { return sorted.find(function (s) { return s.id === t.id; }); });
   };
   P.clock = function () { return this.paused ? this.pausedAt : this.now(); };
   P.remaining = function () {
     if (this.phase !== 'play') return 0;
+    if (this.isSeries()) return this.stage === 'gap' && !this.event ? Math.max(0, this.stageEnds - this.clock()) : 0;
     if (this.isParty()) return this.stage === 'earn' && !this.event ? Math.max(0, this.stageEnds - this.clock()) : 0;
     return Math.max(0, this.endsAt - this.clock());
   };
   P.isGolden = function () {
     if (this.phase !== 'play') return false;
+    if (this.isSeries()) return false;
     if (this.isParty()) return this.round >= this.settings.rounds && this.round > 0;
     return this.remaining() <= GOLDEN_MS;
   };
@@ -348,6 +476,7 @@
   P.canEarn = function () {
     if (this.phase !== 'play' || this.paused) return false;
     if (this.event && EVENT_INFO[this.event.type].live) return false;
+    if (this.isSeries()) return false;
     if (this.isParty() && this.stage !== 'earn') return false;
     return true;
   };
@@ -485,6 +614,11 @@
     if (this.phase !== 'play' || this.paused) return false;
     if (!EVENT_INFO[type]) return false;
     if (this.isParty() && !internal && this.stage !== 'earn') return false;
+    if (this.isSeries() && !internal) {
+      // teacher picks the next game during the gap
+      if (this.stage !== 'gap' || type === 'blizzard' || this.event) return false;
+      return this.startSeriesGame(type);
+    }
     if (type === 'blizzard') {
       this.blizzardUntil = this.now() + BLIZZARD_MS;
       this.addFeed('🌨️ BLIZZARD BONUS! Double presents for 40 seconds!', null, 'event');
@@ -624,6 +758,7 @@
       result.lines.push({ team: t.id, text: self.teams[t.id].emblem + ' ' + self.teams[t.id].name + ' — ' + t.text + ' (+' + amt + ' each)' });
     });
     if (ranked.length) { result.winners.push(ranked[0].id); result.winTeam = ranked[0].id; }
+    result.groups = ranked.map(function (t) { return [t.id]; });
   };
   function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 
@@ -666,6 +801,7 @@
       if (safe.length) result.lines.push({ text: 'Everyone else gets +' + safeAmt + ' each · ' + e.passes + ' throws' });
       result.loser = holder;
       result.winners = safe;
+      result.groups = safe.length ? [safe, [holder]] : [[holder]];
       this.addFeed('💥 The Hot Bauble popped on Team ' + loserName + '!', holder, 'bad');
     } else if (e.type === 'grinch') {
       const ok = e.progress >= e.target;
@@ -708,11 +844,15 @@
       });
       if (grabbers[0]) { result.winTeam = grabbers[0].team; this.addFeed('🎁 ' + grabbers[0].name + ' grabbed the first present in ' + grabbers[0].grabMs + 'ms!', grabbers[0].team, 'event'); }
       if (!grabbers.length) result.lines.push({ text: 'Nobody grabbed a present!' });
+      const bestT = {}; grabbers.forEach(function (p) { if (bestT[p.team] === undefined) bestT[p.team] = p.grabMs; });
+      result.groups = this.teamsWithPlayers(false).slice().sort(function (a, b) { const x = bestT[a] === undefined ? 1e9 : bestT[a], y = bestT[b] === undefined ? 1e9 : bestT[b]; return x - y; }).map(function (t) { return [t]; });
     }
     if (result.winTeam !== null && result.winTeam !== undefined) {
       this.stats(result.winTeam).games++;
       if (e.type !== 'drop') this.addFeed('🏆 Team ' + this.teams[result.winTeam].name + ' won ' + EVENT_INFO[e.type].name.replace('!', ''), result.winTeam, 'event');
     }
+    act.forEach(function (p) { p.perf = self.perfOf(e, p); });
+    if (this.isSeries()) this.applySeries(e, result);
     e.result = result;
     e.phase = 'result';
     e.phaseEnds = this.now() + RESULT_MS;
@@ -1023,7 +1163,7 @@
   P.startMinigame = function () {
     this.stage = 'minigame'; this.turn = null;
     if (!this.gameBag.length) {
-      this.gameBag = Content.shuffle(this.rng, TEAM_GAMES.slice());
+      this.gameBag = Content.shuffle(this.rng, this.gamePool(false));
       if (this.teamsWithPlayers(true).length < 2) this.gameBag = this.gameBag.filter(function (g) { return g === 'grinch' || g === 'drop'; });
     }
     const type = this.gameBag.shift() || 'grinch';
@@ -1060,12 +1200,14 @@
   };
   P.addTime = function (ms) {
     if (this.phase !== 'play') return;
-    if (this.isParty()) { if (this.stage === 'earn') this.stageEnds += ms; }
+    if (this.isSeries()) { if (this.stage === 'gap') this.stageEnds += Math.min(ms, 30000); }
+    else if (this.isParty()) { if (this.stage === 'earn') this.stageEnds += ms; }
     else this.endsAt += ms;
     this.touchAll();
   };
   P.skipStage = function () { // party: move on from the earn stage now
     if (this.phase === 'play' && this.isParty() && this.stage === 'earn' && !this.event && !this.paused) { this.stageEnds = this.now(); }
+    if (this.phase === 'play' && this.isSeries() && this.stage === 'gap' && !this.event && !this.paused) { this.stageEnds = this.now(); }
   };
   P.end = function () {
     if (this.phase === 'ended') return;
@@ -1163,7 +1305,12 @@
     if (this.phase === 'countdown' && now >= this.countdownEnds) {
       this.phase = 'play';
       this.startedAt = now;
-      if (this.isParty()) {
+      if (this.isSeries()) {
+        this.resetParty(); this.initSeries();
+        const M = MODES[this.settings.mode];
+        this.addFeed(M.emoji + ' ' + M.name + ' — ' + this.settings.rounds + ' minigames. Good luck!', null, 'event');
+        this.startGap(true);
+      } else if (this.isParty()) {
         this.resetParty(); this.initBoard(); this.round = 1;
         this.addFeed('🎲 Welcome to the ERGS Christmas Party Board!', null, 'event');
         this.startEarn();
@@ -1176,9 +1323,9 @@
       return;
     }
     if (this.phase !== 'play' || this.paused) return;
-    const party = this.isParty();
-    if (!party && now >= this.endsAt) { this.end(); return; }
-    if (!party && !this.goldenAnnounced && this.isGolden()) {
+    const party = this.isParty(), series = this.isSeries();
+    if (!party && !series && now >= this.endsAt) { this.end(); return; }
+    if (!party && !series && !this.goldenAnnounced && this.isGolden()) {
       this.goldenAnnounced = true;
       this.addFeed('⭐ GOLDEN MINUTE! Double presents and bigger raids!', null, 'event');
       this.touchAll();
@@ -1200,7 +1347,8 @@
         this.endEventLive();
       } else if (e.phase === 'result' && now >= e.phaseEnds) {
         this.event = null;
-        if (party) {
+        if (series) { if (this.seriesOver()) { this.end(); return; } this.startGap(false); }
+        else if (party) {
           if (this.stage === 'minigame') this.nextRound();
           else if (this.stage === 'earn') { this.stageEnds += now - e.startedAt; }
         } else this.scheduleNextEvent(this.eventGap());
@@ -1211,7 +1359,9 @@
       }
       return;
     }
-    if (party) {
+    if (series) {
+      if (this.stage === 'gap' && now >= this.stageEnds) { if (!this.startSeriesGame(this.series.next)) { this.series.next = this.pickNextGame(); this.stageEnds = now + 1000; } }
+    } else if (party) {
       if (this.stage === 'earn' && now >= this.stageEnds) this.startBoard();
       else if (this.stage === 'board') this.boardTick(now);
     } else if (this.settings.events && this.nextEventAt && now >= this.nextEventAt && this.remaining() > 45000) {
@@ -1266,7 +1416,12 @@
       if (w) awards.push({ key: d[0], emoji: d[1], title: d[2], desc: d[3], pid: w.pid, name: w.name, char: w.char, team: w.team, value: d[4](w) });
     });
     const ranking = act.slice().sort(function (a, b) { return b.stash - a.stash; }).map(function (p, i) { return { pid: p.pid, name: p.name, char: p.char, team: p.team, stash: p.stash, rank: i + 1 }; });
-    return { teams: teamsSorted, awards: awards, ranking: ranking, bonus: bonus, party: this.isParty(), teamDefs: self.teams };
+    const out = { teams: teamsSorted, awards: awards, ranking: ranking, bonus: bonus, party: this.isParty(), teamDefs: self.teams };
+    if (this.isSeries() && this.series) {
+      const sr = this.series, M = MODES[sr.kind];
+      out.series = { kind: sr.kind, name: M.name, emoji: M.emoji, games: sr.game, won: sr.kind === 'boss' ? sr.hp <= 0 : null, hp: sr.hp, maxHp: sr.maxHp };
+    }
+    return out;
   };
 
   // ---------- views ----------
@@ -1283,7 +1438,7 @@
   P.common = function () {
     const now = this.now();
     const c = {
-      phase: this.phase, code: this.code, paused: this.paused, mode: this.isParty() ? 'party' : 'race',
+      phase: this.phase, code: this.code, paused: this.paused, mode: this.isParty() ? 'party' : this.isSeries() ? 'series' : 'race',
       remaining: this.remaining(),
       countdown: this.phase === 'countdown' ? Math.max(0, this.countdownEnds - now) : 0,
       blizzard: this.isBlizzard() ? Math.max(0, this.blizzardUntil - now) : 0,
@@ -1293,6 +1448,7 @@
       theme: this.settings.colors || null,
       settings: { difficulty: this.settings.difficulty, types: this.settings.types, cats: this.settings.cats, custom: this.settings.custom, teamChoice: this.settings.teamChoice, raids: this.settings.raids },
     };
+    if (this.isSeries() && this.phase === 'play' && this.series) c.series = this.seriesView();
     if (this.isParty() && this.phase === 'play') {
       c.stage = this.stage; c.round = this.round; c.rounds = this.settings.rounds;
       c.turn = this.turnView();
@@ -1304,6 +1460,11 @@
     return c;
   };
 
+  P.seriesView = function () {
+    const sr = this.series, M = MODES[sr.kind], nx = sr.next && EVENT_INFO[sr.next];
+    return { kind: sr.kind, name: M.name, emoji: M.emoji, desc: M.desc, game: sr.game, games: this.settings.rounds, stage: this.stage, gapLeft: this.stage === 'gap' ? Math.max(0, this.stageEnds - this.clock()) : 0,
+      next: this.stage === 'gap' && nx ? { type: sr.next, name: nx.name, emoji: nx.emoji, blurb: nx.blurb } : null, hp: sr.hp, maxHp: sr.maxHp, won: sr.won, final: this.stage === 'gap' && sr.game + 1 >= this.settings.rounds };
+  };
   P.eventView = function (forPid) {
     const e = this.event; if (!e) return null;
     const now = this.clock();
@@ -1349,7 +1510,7 @@
     if (p.pending && p.pending.kind === 'raid') v.targets = this.raidTargets(p);
     if (this.phase === 'lobby' || this.phase === 'countdown') v.teammates = this.teamMembers(p.team).map(function (m) { return { name: m.name, char: m.char }; });
     if (this.phase === 'ended' && this.results) {
-      v.results = { teams: this.results.teams, party: this.results.party, bonus: this.results.bonus, awards: this.results.awards.map(function (a) { return { emoji: a.emoji, title: a.title, name: a.name, char: a.char, team: a.team, value: a.value, mine: a.pid === pid }; }),
+      v.results = { teams: this.results.teams, party: this.results.party, series: this.results.series || null, bonus: this.results.bonus, awards: this.results.awards.map(function (a) { return { emoji: a.emoji, title: a.title, name: a.name, char: a.char, team: a.team, value: a.value, mine: a.pid === pid }; }),
         myRank: (this.results.ranking.find(function (r) { return r.pid === pid; }) || {}).rank, players: this.results.ranking.length };
     }
     return v;
@@ -1377,7 +1538,7 @@
   };
 
   const SAVE_KEYS = ['phase', 'players', 'order', 'teams', 'feed', 'feedId', 'toastId', 'paused', 'pausedAt', 'startedAt', 'endsAt', 'countdownEnds', 'nextEventAt', 'eventCount', 'blizzardUntil', 'results', 'goldenAnnounced', 'banned', 'reactions', 'reactId', 'lockedTyped',
-    'stage', 'stageEnds', 'round', 'board', 'turn', 'turnOrder', 'turnIdx', 'teamStats', 'gameBag', 'blizzardNext', 'card', 'cardBag'];
+    'stage', 'stageEnds', 'round', 'board', 'turn', 'turnOrder', 'turnIdx', 'teamStats', 'gameBag', 'blizzardNext', 'card', 'cardBag', 'series'];
   P.serialize = function () {
     const d = { v: 2, code: this.code, settings: this.settings, savedAt: this.now() };
     const self = this;
@@ -1398,6 +1559,6 @@
     return g;
   };
 
-  const Engine = { CARDS: CARDS, BOARDS: BOARDS, ITEMS: ITEMS, MINDS_Q: MINDS_Q, HostGame: HostGame, TEAM_DEFS: TEAM_DEFS, OUTCOMES: OUTCOMES, EVENT_INFO: EVENT_INFO, TEAM_GAMES: TEAM_GAMES, BOARD: BOARD, SPACE_INFO: SPACE_INFO, GOLDEN_MS: GOLDEN_MS, freezeGreen: freezeGreen, STEP_MS: STEP_MS };
+  const Engine = { MODES: MODES, COOP_GAMES: COOP_GAMES, CARDS: CARDS, BOARDS: BOARDS, ITEMS: ITEMS, MINDS_Q: MINDS_Q, HostGame: HostGame, TEAM_DEFS: TEAM_DEFS, OUTCOMES: OUTCOMES, EVENT_INFO: EVENT_INFO, TEAM_GAMES: TEAM_GAMES, BOARD: BOARD, SPACE_INFO: SPACE_INFO, GOLDEN_MS: GOLDEN_MS, freezeGreen: freezeGreen, STEP_MS: STEP_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Engine; else root.Engine = Engine;
 })(typeof window !== 'undefined' ? window : this);

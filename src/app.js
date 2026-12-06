@@ -398,6 +398,7 @@
     if (v.phase === 'ended') return 'results';
     if (v.paused) return 'paused';
     if (v.event && v.event.info && v.event.info.live) return 'event:' + v.event.type + ':' + v.event.phase + ':' + v.event.startedAt + (v.event.type === 'bauble' && v.event.phase === 'live' ? ':' + v.event.holder : '');
+    if (v.mode === 'series') return 'series:' + (v.series ? v.series.game + ':' + v.series.stage : '');
     if (v.mode === 'party' && v.stage === 'board' && v.turn && v.turn.sub === 'roll' && v.turn.captain === PL.pid) return 'roll:' + v.round + ':' + v.turn.idx;
     if (v.mode === 'party' && v.stage === 'board' && v.turn && v.turn.hs && (v.turn.sub === 'roll' || v.turn.sub === 'hype')) return 'hype:' + v.round + ':' + v.turn.idx;
     if (v.mode === 'party' && v.stage === 'board' && v.turn && v.turn.sub === 'duel' && v.turn.duel && (v.turn.duel.a === v.me.team || v.turn.duel.b === v.me.team)) return 'duel:' + v.round + ':' + v.turn.idx;
@@ -419,7 +420,7 @@
     PL.mode = mode;
     const base = mode.split(':')[0];
     const main = $('#pmain'); if (!main) return;
-    const R = { roll: rRoll, hype: rHype, duel: rDuel, board: rBoardWatch, connecting: rConnecting, kicked: rKicked, rejected: rRejected, lobby: rLobby, countdown: rCountdown, results: rResults, paused: rPaused, event: rEvent, reveal: rReveal, present: rPresent, raid: rRaid, waiting: rWaiting, challenge: rChallenge };
+    const R = { series: rSeries, roll: rRoll, hype: rHype, duel: rDuel, board: rBoardWatch, connecting: rConnecting, kicked: rKicked, rejected: rRejected, lobby: rLobby, countdown: rCountdown, results: rResults, paused: rPaused, event: rEvent, reveal: rReveal, present: rPresent, raid: rRaid, waiting: rWaiting, challenge: rChallenge };
     main.innerHTML = '';
     R[base](main);
     if (prevBase !== base || base === 'challenge') { const f = main.querySelector('[data-autofocus]') || main; try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
@@ -456,7 +457,8 @@
     const v = PL.view, t = nowMs();
     const tm = $('#h-timer');
     if (tm && v.phase === 'play') {
-      if (v.mode === 'party' && (v.stage !== 'earn' || v.event)) tm.textContent = '🎲 ' + v.round + '/' + v.rounds;
+      if (v.mode === 'series' && v.series) tm.textContent = (v.series.emoji || '🏆') + ' ' + Math.min(v.series.games, v.series.game + (v.series.stage === 'gap' ? 1 : 0)) + '/' + v.series.games;
+      else if (v.mode === 'party' && (v.stage !== 'earn' || v.event)) tm.textContent = '🎲 ' + v.round + '/' + v.rounds;
       else tm.textContent = (v.mode === 'party' ? 'R' + v.round + ' ⏱ ' : '⏱ ') + fmtTime(v.paused ? v.remaining : PL.endsLocal - t);
     }
     updateLive();
@@ -503,6 +505,7 @@
     }
     if (v.turn && v.turn.hs) { const tg = $('#p-tug'); if (tg) tg.innerHTML = hypeTugHtml(v.turn.hs, false); }
     if (v.turn && v.turn.duel) { const db = $('#p-duel'); if (db) db.innerHTML = duelBarsHtml(v.turn.duel, false); const dl = $('#duel-ready'); if (dl) { const s2 = Math.ceil((PL.duelLiveLocal - t) / 1000); const go = s2 <= 0; dl.textContent = go ? 'THROW!' : 'Get ready… ' + s2; const b = $('#duelbtn'); if (b && go && b.disabled) { b.disabled = false; Sfx.play('go'); announce('Throw now!', true); } } }
+    if (v.series) { const sl = $('#pss-left'); if (sl) sl.textContent = Math.max(0, Math.ceil((v.series.gapLeft - (t - PL.recvAt)) / 1000)); }
     const hl = $('#hype-left'); if (hl && v.turn) hl.textContent = Math.max(0, Math.ceil((v.turn.left - (t - PL.recvAt)) / 1000));
     if (PL.mode.indexOf('lobby') === 0) {
       const tm = $('#teammates'); if (tm && v.teammates) { const html = v.teammates.map(function (n) { return '<span class="badge">' + charOf(n.char).emoji + ' ' + esc(n.name) + '</span>'; }).join(' '); if (tm.innerHTML !== html) tm.innerHTML = html; }
@@ -638,7 +641,9 @@
     const mine = r.awards.filter(function (a) { return a.mine; });
     m.innerHTML = '<div class="waiting" role="status">' +
       '<div style="font-size:80px" aria-hidden="true">' + (mineT && mineT.rank === 1 ? '🏆' : '🎄') + '</div>' +
+      seriesBanner(r, false) +
       '<h2 style="font-size:2em;color:' + t.color + '">Team ' + esc(t.name) + ' came ' + ordinal(mineT ? mineT.rank : 0) + '!</h2>' +
+      (r.series && mineT ? '<div class="display" style="font-size:1.6em">' + teamStat(mineT, r.series.kind) + '</div>' : '') +
       (r.party && mineT ? '<div class="display" style="font-size:1.6em">⭐ ' + mineT.stars + ' star' + (mineT.stars === 1 ? '' : 's') + '</div>' : '') +
       (r.party && r.bonus && r.bonus.length ? '<div class="card" style="width:100%;text-align:left"><h3 style="margin-bottom:8px">Bonus stars</h3><div class="awards">' + r.bonus.map(function (b) { const bt = teamDef(b.team); return '<div class="award' + (b.team === v.me.team ? ' mine' : '') + '"><span class="e" aria-hidden="true">' + b.emoji + '</span><div><b>' + esc(b.title) + ' ⭐</b><div><span class="tpill" style="background:' + bt.color + '">' + bt.emblem + ' Team ' + esc(bt.name) + '</span></div><div class="muted">' + esc(b.value) + '</div></div></div>'; }).join('') + '</div></div>' : '') +
       '<div class="card" style="width:100%"><div class="display" style="font-size:1.6em">❄️ ' + fmtNum(v.me.stash) + '</div><div class="muted">You finished ' + ordinal(r.myRank || 0) + ' of ' + r.players + ' players · ' + v.me.correct + ' challenges solved</div></div>' +
@@ -646,6 +651,14 @@
       '<div class="card" style="width:100%;text-align:left"><h3 style="margin-bottom:8px">Awards</h3><div class="awards">' + r.awards.map(awardHtml).join('') + '</div></div>' +
       '<p class="muted">Happy Christmas from ' + esc(SCHOOL) + '! 🎄 Stay on this page if your teacher is starting another round.</p>' + reactBar() + '</div>';
     bindReact(m);
+  }
+  function seriesBanner(r, big) {
+    const sr = r.series; if (!sr) return '';
+    let txt;
+    if (sr.kind === 'boss') txt = sr.won ? '🎉 The school DEFEATED the Grinch King in ' + sr.games + ' games!' : '😈 The Grinch King survived with ' + sr.hp + ' HP… rematch?';
+    else if (sr.kind === 'survival') txt = '💀 Last team standing after ' + sr.games + ' games!';
+    else txt = '🏆 Minigame Marathon — ' + sr.games + ' games played';
+    return '<div class="series-banner' + (big ? ' big' : '') + (sr.kind === 'boss' && !sr.won ? ' lost' : '') + '">' + txt + '</div>';
   }
   function awardHtml(a) { const t = teamDef(a.team); return '<div class="award' + (a.mine ? ' mine' : '') + '"><span class="e" aria-hidden="true">' + a.emoji + '</span><div><b>' + esc(a.title) + '</b><div>' + esc(a.name) + ' <span class="tpill" style="background:' + t.color + '">' + t.emblem + ' ' + esc(t.name) + '</span></div><div class="muted">' + esc(a.value) + '</div></div></div>'; }
 
@@ -927,6 +940,19 @@
     d.addEventListener('click', function () { d.remove(); });
     setTimeout(function () { d.classList.add('out'); setTimeout(function () { d.remove(); }, 400); }, 3200);
   }
+  function rSeries(m) {
+    const v = PL.view, sv = v.series; if (!sv) { m.innerHTML = '<div class="waiting"><h2>Get ready…</h2></div>'; return; }
+    const me = (v.teams || []).find(function (x) { return x.id === v.me.team; }) || {}, td = teamDef(v.me.team);
+    const gameNo = Math.min(sv.games, sv.game + (sv.stage === 'gap' ? 1 : 0));
+    let status = '';
+    if (sv.kind === 'marathon') status = '<div class="display" style="font-size:1.6em">🏅 ' + (me.pts || 0) + ' points</div><div class="muted">Team ' + esc(td.name) + ' is ' + ordinal(me.rank || 1) + '</div>';
+    else if (sv.kind === 'survival') status = me.out ? '<div class="display" style="font-size:1.4em">💀 Your team is out</div><div class="muted">Keep playing — you can still win the player awards!</div>' : '<div class="hearts big">' + '❤️'.repeat(me.lives || 0) + '</div><div class="muted">Don\'t come last or you lose a life!</div>';
+    else if (sv.kind === 'boss') { const pct = Math.round(sv.hp / sv.maxHp * 100); status = '<div style="font-size:64px" aria-hidden="true">👹</div><div class="hpbar"><div class="hpfill" style="width:' + pct + '%"></div><span>Grinch King: ' + sv.hp + ' HP</span></div><div class="muted">Your team has done 💥 ' + (me.dmg || 0) + ' damage</div>'; }
+    m.innerHTML = '<div class="ev" role="status"><div class="badge">' + sv.emoji + ' ' + esc(sv.name) + ' · Game ' + gameNo + ' of ' + sv.games + '</div>' +
+      (sv.next ? '<div class="muted" style="font-weight:800;letter-spacing:.1em;margin-top:6px">UP NEXT</div><h2 style="font-size:2em;margin:0">' + sv.next.emoji + ' ' + esc(sv.next.name) + '</h2><p style="margin:0">' + esc(sv.next.blurb) + '</p>' + (sv.final ? '<div class="badge gold-b">⭐ FINAL GAME</div>' : '') + '<div class="muted">Starting in <b id="pss-left"></b>s</div>' : '<h2>Get ready…</h2>') +
+      '<div class="card" style="width:100%">' + status + '</div>' + reactBar() + '</div>';
+    bindReact(m); updateLive();
+  }
   function rHype(m) {
     const v = PL.view, t = v.turn, mine = v.me.team === t.team, td = teamDef(t.team);
     if (PL.hypeKey !== v.round + ':' + t.idx) { PL.hypeKey = v.round + ':' + t.idx; PL.hypeTaps = 0; PL.hypeSent = 0; }
@@ -1148,6 +1174,189 @@
       function pick(q, i) { if (!alive() || q !== qi()) return; gs.picks[q] = i; gs.dirty = true; $all('#mq .ans', m).forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.i === i)); b.classList.toggle('dim', +b.dataset.i !== i); }); Sfx.play('tick'); }
       onKeys(function (k) { const n = '1234'.indexOf(k); if (n !== -1) { pick(qi(), n); return true; } });
       (function loop() { if (!alive()) return; tick(); const q = qi(); if (q !== shown) { shown = q; render(q); } requestAnimationFrame(loop); })();
+    } else if (e.type === 'toss') {
+      // 🎯 Snowball Toss: throw when the sliding target is under the crosshair
+      const segs = []; for (let i = 0; i < 12; i++) segs.push(0.0016 + rng() * 0.0026);
+      function tx(now) { const seg = Math.min(segs.length - 1, Math.floor(now / 2500)); let ph = 0; for (let i = 0; i < seg; i++) ph += segs[i] * 2500; ph += segs[seg] * (now - seg * 2500); return 50 + 44 * Math.sin(ph); }
+      m.innerHTML = head + '<p class="muted" style="margin:0">Throw when the 🎯 is inside the gold zone. Bullseye = +3!</p><div class="tlane" id="tlane"><div class="tzone"></div><div class="tzone in"></div><span class="ttarget" id="ttarget">🎯</span></div><button type="button" class="tapbtn gt" id="tossbtn" data-autofocus style="width:min(56vw,220px)">❄️ THROW!</button></div>';
+      const tg = $('#ttarget', m), btn = $('#tossbtn', m); let cool = 0;
+      function toss() {
+        if (!alive() || nowMs() < cool) return; cool = nowMs() + 380;
+        const d = Math.abs(tx(T()) - 50);
+        if (d < 5) { add(3); pop('BULLSEYE! +3', true); Sfx.play('correct'); } else if (d < 12) { add(1); pop('Hit! +1', true); Sfx.play('splat'); } else { pop('Miss!', false); Sfx.play('tick'); }
+        if (!reducedMotion()) { tg.classList.remove('hit'); void tg.offsetWidth; tg.classList.add('hit'); }
+      }
+      tapBind(btn, toss); onKeys(function (k) { if (k === ' ' || k === 'enter') { toss(); return true; } });
+      (function loop() { if (!alive()) return; tick(); tg.style.left = tx(T()) + '%'; requestAnimationFrame(loop); })();
+    } else if (e.type === 'stroop') {
+      // 🌈 Colour Clash: tap the INK colour, not the word
+      const CC = [['RED', '#ff4d5e'], ['GREEN', '#2fbf71'], ['BLUE', '#4c8ff0'], ['YELLOW', '#f5c542']];
+      let k = 0, lock = 0, cur = null;
+      function next() { const w = Math.floor(rng() * 4); let ink = Math.floor(rng() * 4); if (ink === w && rng() < 0.75) ink = (ink + 1 + Math.floor(rng() * 3)) % 4; cur = { w: w, ink: ink }; k++; const el = $('#sword', m); el.textContent = CC[w][0]; el.style.color = CC[ink][1]; }
+      m.innerHTML = head + '<p class="muted" style="margin:0">Tap the <b>colour of the ink</b> — not what the word says!</p><div class="sword" id="sword" aria-live="assertive"></div><div class="answers">' + CC.map(function (c, i) { return '<button type="button" class="ans gt cbtn" data-i="' + i + '" style="background:' + c[1] + ';color:#0b1838">' + (i + 1) + ' · ' + c[0] + '</button>'; }).join('') + '</div></div>';
+      function pick(i) { if (!alive() || nowMs() < lock) return; if (i === cur.ink) { add(1); pop('✓ +1', true); Sfx.play('correct'); } else { add(-1); lock = nowMs() + 600; pop('✗ The ink was ' + CC[cur.ink][0].toLowerCase(), false); Sfx.play('wrong'); } next(); }
+      $all('.cbtn', m).forEach(function (b) { tapBind(b, function () { pick(+b.dataset.i); }); });
+      onKeys(function (key) { const n = '1234'.indexOf(key); if (n !== -1) { pick(n); return true; } });
+      next(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
+    } else if (e.type === 'pairs') {
+      // 🧦 Sock Pairs: memory pairs, a fresh board each time you clear one
+      const POOL = ['🧦', '🎄', '⛄', '🎁', '🔔', '🦌', '🍪', '⭐', '🎅', '🍬', '🧤', '🕯️'];
+      let cards = [], open = [], busy = false, cleared = 0;
+      function deal() { const pick = C.shuffle(rng, POOL.slice()).slice(0, 6); cards = C.shuffle(rng, pick.concat(pick)).map(function (f) { return { f: f, up: false, done: false }; }); open = []; draw(); }
+      function draw() { const g2 = $('#pgrid', m); if (!g2) return; g2.innerHTML = cards.map(function (c, i) { return '<button type="button" class="pcard gt' + (c.up || c.done ? ' up' : '') + (c.done ? ' done' : '') + '" data-i="' + i + '" aria-label="' + (c.up || c.done ? c.f : 'Card ' + (i + 1)) + '">' + (c.up || c.done ? c.f : '❄️') + '</button>'; }).join(''); $all('.pcard', g2).forEach(function (b) { tapBind(b, function () { flip(+b.dataset.i); }); }); }
+      function flip(i) {
+        if (!alive() || busy) return; const c = cards[i]; if (!c || c.up || c.done) return;
+        c.up = true; open.push(i); Sfx.play('tick'); draw();
+        if (open.length === 2) {
+          const a = cards[open[0]], b = cards[open[1]];
+          if (a.f === b.f) { a.done = b.done = true; add(2); pop('Pair! +2', true); Sfx.play('correct'); open = []; draw(); if (cards.every(function (x) { return x.done; })) { cleared++; add(3); pop('Board cleared! +3', true); setTimeout(function () { if (alive()) deal(); }, 500); } }
+          else { busy = true; setTimeout(function () { a.up = b.up = false; open = []; busy = false; if (alive()) draw(); }, 650); }
+        }
+      }
+      m.innerHTML = head + '<p class="muted" style="margin:0">Find the matching pairs!</p><div class="pgrid" id="pgrid"></div></div>';
+      deal(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
+    } else if (e.type === 'dodge') {
+      // 🐧 Icicle Dodge: three lanes — dodge icicles, catch fish
+      const drops = []; let tt = 900;
+      while (tt < live - 1400) { drops.push({ t: tt, lane: Math.floor(rng() * 3), fish: rng() < 0.28, fall: 1700 + Math.floor(rng() * 500), done: false, el: null }); tt += 430 + Math.floor(rng() * 380); }
+      let lane = 1, hurtUntil = 0;
+      m.innerHTML = head + '<div class="darea" id="darea"><span class="peng" id="peng">🐧</span></div><div class="row" style="justify-content:center;gap:16px;width:100%"><button type="button" class="btn big gt" id="dl" aria-label="Move left">⬅️</button><button type="button" class="btn big gt" id="dr" aria-label="Move right">➡️</button></div><p class="help">Dodge 🧊 icicles, catch 🐟 fish · Keys: ← →</p></div>';
+      const area = $('#darea', m), peng = $('#peng', m);
+      function place() { peng.style.left = (lane * 33.33 + 16.66) + '%'; }
+      function mv(d) { if (!alive()) return; lane = Math.max(0, Math.min(2, lane + d)); place(); }
+      tapBind($('#dl', m), function () { mv(-1); }); tapBind($('#dr', m), function () { mv(1); });
+      onKeys(function (k) { if (k === 'arrowleft' || k === 'a') { mv(-1); return true; } if (k === 'arrowright' || k === 'd') { mv(1); return true; } });
+      place();
+      (function loop() {
+        if (!alive()) return; const now = T(); tick();
+        peng.classList.toggle('hurt', now < hurtUntil);
+        drops.forEach(function (d) {
+          const y = (now - d.t) / d.fall;
+          if (y < 0 || d.done) { if (d.done && d.el) { d.el.remove(); d.el = null; } return; }
+          if (y >= 0.86) {
+            d.done = true; if (d.el) { d.el.remove(); d.el = null; }
+            if (d.lane === lane) { if (d.fish) { add(2); pop('🐟 Yum! +2', true); Sfx.play('present'); } else { add(-3); hurtUntil = now + 500; pop('Ouch! −3', false); Sfx.play('wrong'); } }
+            else if (!d.fish) add(1);
+            return;
+          }
+          if (!d.el) { d.el = document.createElement('span'); d.el.className = 'drop'; d.el.textContent = d.fish ? '🐟' : '🧊'; d.el.style.left = (d.lane * 33.33 + 16.66) + '%'; area.appendChild(d.el); }
+          d.el.style.top = (y * 100) + '%';
+        });
+        requestAnimationFrame(loop);
+      })();
+    } else if (e.type === 'stack') {
+      // 🍪 Cookie Stack: stop the sliding cookie on top of the tower
+      let width = 60, left = 20, height = 0, dir = 1, pos = 0, speed = 0.05 + rng() * 0.02, lastT = 0;
+      m.innerHTML = head + '<p class="muted" style="margin:0">Tap to drop the cookie onto the stack. Line it up perfectly for +2!</p><div class="sarea" id="sarea"><div class="sbase"></div><div class="smov" id="smov">🍪</div></div><button type="button" class="tapbtn gt" id="dropbtn" data-autofocus style="width:min(56vw,220px)">DROP!</button></div>';
+      const area = $('#sarea', m), mov = $('#smov', m);
+      function layer(l, w, h) { const d = document.createElement('div'); d.className = 'slayer'; d.style.left = l + '%'; d.style.width = w + '%'; d.style.bottom = (12 + (h % 9) * 9) + '%'; area.appendChild(d); }
+      layer(left, width, -1);
+      function drop() {
+        if (!alive()) return;
+        const a = Math.max(pos, left), b = Math.min(pos + width, left + width), ov = b - a;
+        if (ov <= 2) { pop('Missed! New stack', false); Sfx.play('wrong'); $all('.slayer', area).forEach(function (x) { x.remove(); }); width = 60; left = 20; height = 0; layer(left, width, -1); speed = 0.05 + rng() * 0.02; return; }
+        const perfect = Math.abs(pos - left) < 2.5;
+        if (perfect) { add(2); pop('PERFECT! +2', true); Sfx.play('correct'); } else { add(1); pop('+1', true); Sfx.play('tap'); width = ov; left = a; }
+        height++; if (height % 9 === 0) $all('.slayer', area).forEach(function (x) { x.remove(); });
+        layer(left, width, height); speed = Math.min(0.13, speed + 0.004);
+      }
+      tapBind($('#dropbtn', m), drop); onKeys(function (k) { if (k === ' ' || k === 'enter') { drop(); return true; } });
+      (function loop() {
+        if (!alive()) return; const now = T(); tick(); const dt = Math.min(50, now - (lastT || now)); lastT = now;
+        pos += dir * speed * dt; if (pos + width > 100) { pos = 100 - width; dir = -1; } if (pos < 0) { pos = 0; dir = 1; }
+        mov.style.left = pos + '%'; mov.style.width = width + '%'; mov.style.bottom = (12 + ((height + 1) % 9) * 9) + '%';
+        requestAnimationFrame(loop);
+      })();
+    } else if (e.type === 'scramble') {
+      // 🔤 Word Scramble: tap the letters in the right order
+      const easy = (v.settings && v.settings.difficulty) === 'junior';
+      const bank = C.shuffle(rng, (easy ? C.WORDS[1] : C.WORDS[1].concat(C.WORDS[2])).filter(function (w) { return w.length <= 9; }));
+      let wi = 0, word = '', got = 0, tiles = [];
+      function next() {
+        word = bank[wi++ % bank.length]; got = 0;
+        let order = C.shuffle(rng, word.split('').map(function (c, i) { return { c: c, i: i }; }));
+        if (order.every(function (o, i) { return o.i === i; })) order = order.reverse();
+        tiles = order; draw();
+      }
+      function draw() {
+        $('#swd', m).innerHTML = word.split('').map(function (c, i) { return '<span class="slot' + (i < got ? ' got' : '') + '">' + (i < got ? c : '') + '</span>'; }).join('');
+        $('#stiles', m).innerHTML = tiles.map(function (t, k) { return '<button type="button" class="ltile gt" data-k="' + k + '"' + (t.used ? ' disabled' : '') + '>' + t.c + '</button>'; }).join('');
+        $all('.ltile', m).forEach(function (b) { tapBind(b, function () { press(+b.dataset.k); }); });
+      }
+      function press(k) {
+        if (!alive()) return; const t = tiles[k]; if (!t || t.used) return;
+        if (t.c === word[got]) { t.used = true; got++; Sfx.play('tick'); if (got === word.length) { const pts = Math.max(2, Math.ceil(word.length / 2)); add(pts); pop(word + '! +' + pts, true); Sfx.play('correct'); next(); return; } draw(); }
+        else { pop('Not that one!', false); Sfx.play('wrong'); const b = $('.ltile[data-k="' + k + '"]', m); if (b && !reducedMotion()) { b.classList.add('nope'); setTimeout(function () { b.classList.remove('nope'); }, 300); } }
+      }
+      m.innerHTML = head + '<p class="muted" style="margin:0">Unscramble the Christmas word — tap the letters in order</p><div class="swd" id="swd"></div><div class="stiles" id="stiles"></div><button type="button" class="btn small gt" id="skipw">Skip word</button></div>';
+      tapBind($('#skipw', m), function () { if (alive()) { pop('Skipped: ' + word, false); next(); } });
+      onKeys(function (key) { if (key.length === 1 && /[a-z]/.test(key)) { const k = tiles.findIndex(function (t) { return !t.used && t.c === key.toUpperCase() && key.toUpperCase() === word[got]; }); const k2 = k !== -1 ? k : tiles.findIndex(function (t) { return !t.used && t.c === key.toUpperCase(); }); if (k2 !== -1) press(k2); return true; } });
+      next(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
+    } else if (e.type === 'odd') {
+      // 🔍 Spot the Odd One: one emoji is different — grids get bigger
+      const PAIRS = [['🎄', '🌲'], ['⛄', '☃️'], ['🎅', '🤶'], ['⭐', '🌟'], ['🧦', '🧤'], ['🔔', '🔕'], ['🍪', '🥠'], ['🦌', '🐐'], ['🎁', '🎀'], ['🕯️', '🔦'], ['🍬', '🍭'], ['❄️', '💧']];
+      let level = 0, odd = -1, lock = 0;
+      function next() {
+        const n = Math.min(6, 3 + Math.floor(level / 2)), pr = PAIRS[Math.floor(rng() * PAIRS.length)], flip = rng() < 0.5;
+        const a = flip ? pr[1] : pr[0], b = flip ? pr[0] : pr[1];
+        odd = Math.floor(rng() * n * n);
+        const g2 = $('#ogrid', m); g2.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+        g2.innerHTML = Array.from({ length: n * n }, function (_, i) { return '<button type="button" class="ocell gt" data-i="' + i + '" aria-label="Cell ' + (i + 1) + '">' + (i === odd ? b : a) + '</button>'; }).join('');
+        $all('.ocell', g2).forEach(function (c) { tapBind(c, function () { pick(+c.dataset.i); }); });
+      }
+      function pick(i) { if (!alive() || nowMs() < lock) return; if (i === odd) { add(1); level++; pop('Spotted! +1', true); Sfx.play('correct'); next(); } else { add(-1); lock = nowMs() + 500; pop('Not that one −1', false); Sfx.play('wrong'); } }
+      m.innerHTML = head + '<p class="muted" style="margin:0">One of these is different. Tap it!</p><div class="ogrid" id="ogrid"></div></div>';
+      next(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
+    } else if (e.type === 'hilo') {
+      // ⬆️ Higher or Lower: guess the next card; streaks score more
+      const NAMES = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+      let cur = 1 + Math.floor(rng() * 13), streak = 0, lock = 0;
+      function show(extra) { $('#hcard', m).innerHTML = '<span>' + NAMES[cur] + '</span><small>' + ['🎄', '⛄', '🎁', '⭐'][cur % 4] + '</small>'; $('#hstreak', m).textContent = streak ? '🔥 Streak ' + streak : ''; if (extra) { const c = $('#hcard', m); c.classList.remove('flipin'); void c.offsetWidth; c.classList.add('flipin'); } }
+      function guess(up) {
+        if (!alive() || nowMs() < lock) return; lock = nowMs() + 350;
+        const nx = 1 + Math.floor(rng() * 13), right = nx === cur || (up ? nx > cur : nx < cur);
+        if (right) { streak++; const pts = Math.min(3, streak); add(pts); pop((up ? '⬆️' : '⬇️') + ' Yes! +' + pts, true); Sfx.play('correct'); } else { streak = 0; pop('It was ' + NAMES[nx] + '!', false); Sfx.play('wrong'); }
+        cur = nx; show(true);
+      }
+      m.innerHTML = head + '<div class="hcard" id="hcard"></div><div id="hstreak" class="badge" style="min-height:1.6em"></div><div class="row" style="justify-content:center;gap:16px;width:100%"><button type="button" class="btn big gt" id="hhi">⬆️ Higher</button><button type="button" class="btn big gt" id="hlo">⬇️ Lower</button></div><p class="help">Keys: ↑ ↓ · A is low, K is high</p></div>';
+      tapBind($('#hhi', m), function () { guess(true); }); tapBind($('#hlo', m), function () { guess(false); });
+      onKeys(function (k) { if (k === 'arrowup' || k === 'w') { guess(true); return true; } if (k === 'arrowdown' || k === 's') { guess(false); return true; } });
+      show(false); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
+    } else if (e.type === 'hunt') {
+      // 🔢 Number Hunt: tap 1 → 16 in order as fast as you can
+      let nextN = 1, nums = [];
+      function deal() { nums = C.shuffle(rng, Array.from({ length: 16 }, function (_, i) { return i + 1; })); nextN = 1; draw(); }
+      function draw() { const g2 = $('#ngrid', m); g2.innerHTML = nums.map(function (n) { return '<button type="button" class="ncell gt' + (n < nextN ? ' done' : '') + '" data-n="' + n + '">' + n + '</button>'; }).join(''); $all('.ncell', g2).forEach(function (c) { tapBind(c, function () { press(+c.dataset.n); }); }); $('#nnext', m).textContent = 'Find ' + nextN; }
+      function press(n) { if (!alive()) return; if (n === nextN) { nextN++; add(1); Sfx.play('tick'); if (nextN > 16) { add(4); pop('Grid done! +4', true); Sfx.play('correct'); deal(); } else draw(); } else if (n > nextN) { pop('Find ' + nextN + '!', false); Sfx.play('wrong'); } }
+      m.innerHTML = head + '<div class="badge" id="nnext"></div><div class="ngrid" id="ngrid"></div></div>';
+      deal(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
+    } else if (e.type === 'keys') {
+      // 🎹 Carol Keys: four lanes — tap as each note reaches the line (it's Jingle Bells!)
+      const TUNE = [2, 2, 2, 2, 2, 2, 2, 3, 0, 1, 2, 4, 4, 4, 4, 4, 2, 2, 2, 2, 1, 1, 2, 1, 3, 2, 2, 2, 2, 2, 2, 2, 3, 0, 1, 2];
+      const FREQ = [523, 587, 659, 784, 698];
+      const notes = []; let tt = 1500, i = 0;
+      while (tt < live - 1300) { const n = TUNE[i % TUNE.length]; notes.push({ t: tt, lane: Math.min(3, n === 4 ? 3 : n), f: FREQ[n], hit: false, el: null }); tt += 380 + (i % 4 === 3 ? 260 : 0) + Math.floor(rng() * 120); i++; }
+      m.innerHTML = head + '<div class="karea" id="karea"><div class="kline"></div></div><div class="krow">' + [0, 1, 2, 3].map(function (l) { return '<button type="button" class="kkey gt" data-l="' + l + '" aria-label="Key ' + (l + 1) + '">' + (l + 1) + '</button>'; }).join('') + '</div></div>';
+      const area = $('#karea', m), FALL = 1500;
+      function press(l) {
+        if (!alive()) return; const now = T(); let best = null, bd = 1e9;
+        notes.forEach(function (n) { if (!n.hit && n.lane === l) { const d = Math.abs(n.t - now); if (d < bd) { bd = d; best = n; } } });
+        const key = $('.kkey[data-l="' + l + '"]', m); if (key) { key.classList.add('hit'); clearTimeout(key._t); key._t = setTimeout(function () { key.classList.remove('hit'); }, 140); }
+        if (best && bd < 160) { best.hit = true; if (best.el) best.el.classList.add('ok'); if (Sfx.on) Sfx.bell(best.f, 0, 0.07); if (bd < 70) { add(2); pop('PERFECT +2', true); } else { add(1); pop('Good +1', true); } }
+        else { add(-1); pop('Miss −1', false); Sfx.play('tick'); }
+      }
+      $all('.kkey', m).forEach(function (b) { tapBind(b, function () { press(+b.dataset.l); }); });
+      onKeys(function (k) { const n = '1234'.indexOf(k); const n2 = n !== -1 ? n : 'dfjk'.indexOf(k); if (n2 !== -1) { press(n2); return true; } });
+      (function loop() {
+        if (!alive()) return; const now = T(); tick();
+        notes.forEach(function (n) {
+          const y = 1 - (n.t - now) / FALL;
+          if (y < -0.05 || y > 1.15 || (n.hit && now - n.t > 200)) { if (n.el) { n.el.remove(); n.el = null; } return; }
+          if (!n.el) { n.el = document.createElement('span'); n.el.className = 'knote'; n.el.textContent = '🔔'; n.el.style.left = (n.lane * 25 + 12.5) + '%'; area.appendChild(n.el); }
+          n.el.style.top = (y * 86) + '%';
+        });
+        requestAnimationFrame(loop);
+      })();
     }
   }
 
@@ -1235,13 +1444,17 @@
       '<div class="row">' + CREST + '<div class="grow"><h1 style="font-size:2em">Snowball Showdown — teacher set-up</h1><div class="muted">' + esc(SCHOOL) + '</div></div><button class="btn small" id="backHome" type="button">← Pupil screen</button></div>' +
       (msg ? '<div class="toast bad" role="alert">' + esc(msg) + '</div>' : '') + resumeHtml +
       '<div class="setup-grid"><section class="card"><h2 style="margin-bottom:14px">The game</h2>' +
-      '<div class="field"><span>Game mode</span>' + seg('s-mode', [['party', '🎲 Party Board — rounds, dice, stars & team games'], ['race', '🛷 Sleigh Race — timed race with surprise team games']], s.mode) + '</div>' +
+      '<div class="field"><span>Game mode</span>' + seg('s-mode', [['party', '🎲 Party Board — rounds, dice, stars & team games'], ['race', '🛷 Sleigh Race — timed race with surprise team games'], ['marathon', '🏆 Minigame Marathon — back-to-back minigames for points'], ['survival', '💀 Last Team Standing — lose a life if you come last'], ['boss', '👹 Boss Battle — everyone vs the Grinch King']], s.mode) + '<div class="help" id="modeDesc"></div></div>' +
+      '<div id="series-opts"><div class="field"><span>Number of minigames</span>' + seg('s-games', [[5, '5 (~10 min)'], [8, '8 (~15 min)'], [10, '10'], [12, '12 (~25 min)'], [16, '16'], [20, '20']], s.games || 8) + '</div>' +
+      '<div class="field" id="lives-opt"><span>Lives per team</span>' + seg('s-lives', [[1, '1 ❤️'], [2, '2 ❤️'], [3, '3 ❤️'], [4, '4 ❤️'], [5, '5 ❤️']], s.lives || 3) + '</div></div>' +
       '<div id="party-opts"><div class="field"><span>Game length</span>' + seg('s-len', [['quick', '⚡ Quick · 4 rounds (~10 min)'], ['standard', '🎄 Standard · 8 rounds (~20 min)'], ['epic', '🌟 Epic · 12 rounds (~30 min)'], ['marathon', '🏆 Marathon · 16 rounds (~45 min)'], ['custom', '⚙️ Custom']], s.length || 'standard') + '</div>' +
       '<div id="custom-len"><div class="field"><span>Rounds</span>' + seg('s-rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8'], [10, '10'], [12, '12'], [16, '16'], [20, '20']], s.rounds) + '</div>' +
       '<div class="field"><span>Earning time each round</span>' + seg('s-earn', [[20, '20 s'], [30, '30 s'], [40, '40 s'], [60, '60 s'], [90, '90 s']], s.earnSec) + '</div></div>' +
       '<div class="field"><span>Board</span>' + seg('s-board', [['random', '🎰 Surprise me']].concat(Object.keys(E.BOARDS).map(function (k) { return [k, E.BOARDS[k].emoji + ' ' + E.BOARDS[k].name]; })), s.board || 'random') + '<div class="help" id="boardDesc"></div></div></div>' +
       '<div id="race-opts"><div class="field"><span>Game length</span>' + seg('s-dur', [[5, '5 min'], [8, '8 min'], [10, '10 min'], [12, '12 min'], [15, '15 min'], [20, '20 min'], [30, '30 min']], s.durationMin) + '</div>' +
       '<div class="field"><span>Team games</span>' + seg('s-freq', [['lots', 'Lots (about every minute)'], ['some', 'Some (every 2 min)'], ['off', 'Off']], s.events ? s.eventFreq : 'off') + '</div></div>' +
+      '<details class="field" id="gamepick"><summary style="font-weight:800;cursor:pointer;min-height:36px">🎮 Minigames in the mix (<span id="gpCount"></span> of ' + E.TEAM_GAMES.length + ')</summary><div class="row" style="gap:8px;margin:8px 0"><button class="btn small" type="button" id="gpAll">Tick all</button><button class="btn small" type="button" id="gpNone">Untick all</button></div><div class="gpgrid">' +
+        E.TEAM_GAMES.map(function (k) { const i = E.EVENT_INFO[k], on = !s.gameList || !s.gameList.length || s.gameList.indexOf(k) !== -1; return '<label class="gpitem" title="' + esc(i.blurb) + '"><input type="checkbox" class="gp" value="' + k + '"' + (on ? ' checked' : '') + '> ' + i.emoji + ' ' + esc(i.name.replace('!', '')) + (E.COOP_GAMES[k] ? ' <small class="muted">(whole-class)</small>' : '') + '</label>'; }).join('') + '</div><div class="help">Untick any you don\'t want. Used by every mode.</div></details>' +
       '<div class="field"><span>Number of teams</span>' + seg('s-teams', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], s.teams) + '</div>' +
       '<div class="field"><span>Year groups</span>' + seg('s-diff', [['junior', 'Years 8–10'], ['mixed', 'Mixed / all years'], ['senior', 'Years 11–14']], s.difficulty) + '</div>' +
       '<div class="field"><span>Play style</span>' + seg('s-raids', [['true', '⚔️ Battle mode (raids & Grinch)'], ['false', '🤝 Kind mode (no stealing)']], s.raids) + '</div>' +
@@ -1276,12 +1489,18 @@
     $('#gear').onclick = openPrefs;
     $('#backHome').onclick = function () { history.replaceState(null, '', location.pathname + (NET_Q ? '?' + NET_Q.slice(1) : '')); renderHome(); };
     function showMode() {
-      const party = segVal('s-mode') !== 'race'; $('#party-opts').classList.toggle('hide', !party); $('#race-opts').classList.toggle('hide', party);
+      const md = segVal('s-mode') || 'party', MD = E.MODES[md] || {}, series = !!MD.series, party = md === 'party';
+      $('#party-opts').classList.toggle('hide', !party); $('#race-opts').classList.toggle('hide', md !== 'race'); $('#series-opts').classList.toggle('hide', !series); $('#lives-opt').classList.toggle('hide', md !== 'survival');
+      $('#modeDesc').textContent = MD.desc || (party ? 'Mario Party-style: earn snowflakes, roll the dice, buy stars, then a team minigame every round.' : 'A timed race: earn snowflakes and team minigames pop up along the way.');
+      $('#gpCount').textContent = $all('.gp:checked').length;
       $('#custom-len').classList.toggle('hide', segVal('s-len') !== 'custom');
       const b = E.BOARDS[segVal('s-board')]; $('#boardDesc').textContent = b ? b.desc : 'A different board is picked each game.';
       const nm = segVal('s-names'); const ex = { typed: 'Pupils type their own first name or nickname (rude words are filtered and you can rename anyone).', festive: 'e.g. "Jolly Penguin", "Frosty Yeti". Hover a name in the lobby to see who it is.', film: 'e.g. "Buzz Lightyear #42", "Kevin the Minion #106". Hover a name in the lobby to see who it is.', funny: 'e.g. "Minion #106", "Captain Wobblebottom". Hover a name in the lobby to see who it is.' };
       $('#namesDesc').textContent = ex[nm] || '';
     }
+    $all('.gp').forEach(function (c) { c.onchange = showMode; });
+    $('#gpAll').onclick = function () { $all('.gp').forEach(function (c) { c.checked = true; }); showMode(); };
+    $('#gpNone').onclick = function () { $all('.gp').forEach(function (c) { c.checked = false; }); showMode(); };
     $all('.seg').forEach(function (g) { $all('button', g).forEach(function (b) { b.onclick = function () { $all('button', g).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); showMode(); }; }); });
     showMode();
     applyTheme(s.colors);
@@ -1306,7 +1525,7 @@
     const hof = load('ergsxmas-hof', []);
     if (!hof.length) return '';
     return '<details class="card"><summary style="font-weight:800;cursor:pointer;min-height:36px">🏆 Hall of Fame — ' + hof.length + ' game' + (hof.length === 1 ? '' : 's') + ' played on this computer</summary><div class="hof" style="margin-top:10px">' +
-      hof.slice(0, 12).map(function (h) { const d = new Date(h.at); return '<div class="row"><b>' + esc(h.emblem || '🏆') + ' ' + esc(h.winner) + '</b><span class="muted">' + (h.mode === 'party' ? '⭐ ' + h.stars + ' · ' + esc(h.board || '') : '🛷 ' + fmtNum(h.score)) + '</span><span class="grow"></span><span class="muted">' + h.players + ' players' + (h.mvp ? ' · 👑 ' + esc(h.mvp) : '') + ' · ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '</span></div>'; }).join('') +
+      hof.slice(0, 12).map(function (h) { const d = new Date(h.at); return '<div class="row"><b>' + esc(h.emblem || '🏆') + ' ' + esc(h.winner) + '</b><span class="muted">' + (h.mode === 'party' ? '⭐ ' + h.stars + ' · ' + esc(h.board || '') : h.mode === 'race' || !h.mode ? '🛷 ' + fmtNum(h.score) : esc((h.modeEmoji || '🏆') + ' ' + ((E.MODES[h.mode] || {}).name || ''))) + '</span><span class="grow"></span><span class="muted">' + h.players + ' players' + (h.mvp ? ' · 👑 ' + esc(h.mvp) : '') + ' · ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '</span></div>'; }).join('') +
       '</div><button class="btn small" type="button" id="hofClear" style="margin-top:10px">Clear Hall of Fame</button></details>';
   }
   function connectionNote() {
@@ -1322,17 +1541,22 @@
     const cats = ['xmas', 'general', 'ergs'].filter(function (c) { return $('#c-' + c).checked; });
     const len = segVal('s-len') || 'standard';
     const preset = LENGTHS[len];
+    const mode = segVal('s-mode') || 'party', isSeries = !!(E.MODES[mode] && E.MODES[mode].series);
+    const picked = $all('.gp:checked').map(function (c) { return c.value; });
+    if (!picked.length) { alertBox('Please tick at least one minigame.'); $('#gamepick').open = true; return null; }
+    const games = +segVal('s-games') || 8;
     return {
       length: len, colors: { accent: $('#s-accent').value, base: $('#s-base').value }, graphics: segVal('s-gfx') || '3d', board: segVal('s-board') || 'random', reactions: $('#s-react').checked, hype: $('#s-hype').checked, duels: $('#s-duels').checked, cards: $('#s-cards').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
-      mode: segVal('s-mode') || 'party', rounds: preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
+      mode: mode, games: games, lives: +segVal('s-lives') || 3, gameList: picked.length === E.TEAM_GAMES.length ? [] : picked,
+      rounds: isSeries ? games : preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
       events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
     };
   }
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function engineSettings(st) {
     const custom = C.parseCustom(st.customText || '').questions;
-    return { colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, hype: st.hype, duels: st.duels, cards: st.cards, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
+    return { colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, hype: st.hype, duels: st.duels, cards: st.cards, games: st.games, lives: st.lives, gameList: st.gameList, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
   }
 
   function teardownHost() {
@@ -1399,6 +1623,7 @@
     if (g.phase === 'play') {
       k += (g.paused ? ':paused' : '') + (g.event ? ':ev:' + g.event.type + ':' + g.event.phase + ':' + g.event.startedAt + (g.event.type === 'bauble' && g.event.phase === 'live' ? ':' + g.event.holder : '') : '') + ':' + H.panel;
       if (g.isParty()) k += ':st:' + g.stage + ':' + g.round + ':' + (g.turn ? g.turn.team + g.turn.sub + g.turnIdx : '');
+      if (g.isSeries() && g.series) k += ':ss:' + g.stage + ':' + g.series.game;
     }
     return k;
   }
@@ -1420,7 +1645,8 @@
     // per-frame updates
     const tm = $('#htimer');
     if (tm) {
-      if (g.isParty()) { tm.textContent = g.stage === 'earn' && !g.event ? fmtTime(g.remaining()) : 'Round ' + g.round + '/' + g.settings.rounds; tm.classList.toggle('low', g.stage === 'earn' && !g.event && g.remaining() <= 10000); }
+      if (g.isSeries() && g.series) { tm.textContent = 'Game ' + Math.min(g.settings.rounds, g.series.game + (g.stage === 'gap' ? 1 : 0)) + '/' + g.settings.rounds; tm.classList.remove('low'); }
+      else if (g.isParty()) { tm.textContent = g.stage === 'earn' && !g.event ? fmtTime(g.remaining()) : 'Round ' + g.round + '/' + g.settings.rounds; tm.classList.toggle('low', g.stage === 'earn' && !g.event && g.remaining() <= 10000); }
       else { const rem = g.remaining(); tm.textContent = fmtTime(rem); tm.classList.toggle('low', g.phase === 'play' && rem <= E.GOLDEN_MS); }
     }
     const bt = $('#bc-timer'); if (bt) bt.textContent = fmtTime(g.remaining());
@@ -1443,6 +1669,15 @@
     if (H.b3d) H.b3d.setActive(!!$('#board3d') && !g.paused && !g.event && !document.hidden);
     Snow.setSuspended(!!(H.b3d && $('#board3d') && !g.event));
     spawnReactions();
+    if (g.isSeries() && g.stage === 'gap' && g.series) {
+      const sl = $('#ss-left'); if (sl) { const v2 = String(Math.max(0, Math.ceil(g.remaining() / 1000))); if (sl.textContent !== v2) { sl.textContent = v2; if (+v2 <= 3 && +v2 > 0) Sfx.play('tick'); } }
+      const ro = $('#ssRoul');
+      if (ro && !ro.classList.contains('landed')) {
+        const since = t - (H.ssAt || t);
+        if (since < 1600) { if (!ro._last || t - ro._last > 90) { ro._last = t; const pool = E.TEAM_GAMES; const k2 = pool[Math.floor(Math.random() * pool.length)]; ro.textContent = E.EVENT_INFO[k2].emoji + ' ' + E.EVENT_INFO[k2].name; } }
+        else { ro.classList.add('landed'); const nx = E.EVENT_INFO[g.series.next]; if (nx) ro.textContent = nx.emoji + ' ' + nx.name; $all('.ss-after').forEach(function (x) { x.classList.remove('hide'); }); Sfx.play('event'); }
+      }
+    }
     const rl = $('#roulette');
     if (rl && g.event) { const since = t - g.event.startedAt; if (since < 1700) { if (!rl._last || t - rl._last > 90) { rl._last = t; const pool = E.TEAM_GAMES; const k = pool[Math.floor(Math.random() * pool.length)]; rl.textContent = E.EVENT_INFO[k].emoji + ' ' + E.EVENT_INFO[k].name; Sfx.play('tick'); } } else if (!rl.classList.contains('landed')) { rl.classList.add('landed'); rl.textContent = E.EVENT_INFO[g.event.type].emoji + ' ' + E.EVENT_INFO[g.event.type].name; Sfx.play('event'); $all('.after-roulette').forEach(function (x) { x.classList.remove('hide'); }); } }
     if (g.event && g.event.type === 'minds' && g.event.phase === 'live') { const q = Math.min(E.MINDS_Q - 1, Math.max(0, Math.floor((g.clock() - g.event.liveAt - 500) / ((E.EVENT_INFO.minds.live - 1000) / E.MINDS_Q)))); const mq = $('#ev-mq'); if (mq && mq.dataset.q !== String(q)) { mq.dataset.q = String(q); const o = C.OPINIONS[g.event.qs[q]]; mq.innerHTML = '<div class="badge">Question ' + (q + 1) + ' of ' + E.MINDS_Q + '</div><div class="mindsq">' + esc(o[0]) + '</div><div class="mindopts">' + o[1].map(function (a, i) { return '<div style="background:' + ['#d7263d', '#2463c9', '#c48a00', '#168447'][i] + '">' + SHAPES[i] + ' ' + esc(a) + '</div>'; }).join('') + '</div>'; } }
@@ -1552,29 +1787,30 @@
 
   // ----- play screen -----
   function hPlay() {
-    const g = H.game, party = g.isParty();
+    const g = H.game, party = g.isParty(), series = g.isSeries();
     let main;
     if (H.panel === 'teams') main = '<section class="card" style="display:grid;gap:12px;align-content:start;overflow:auto"><div class="row"><h2 class="grow">👥 Teams</h2><button class="btn small" id="balance2" type="button">⚖️ Balance teams</button></div><p class="help" style="margin:0">Drag pupils between teams (or click a name to move them on). Their snowflakes move with them.</p><div class="teams-grid" id="teamMgr"></div></section>';
+    else if (series) main = '<section class="card series-stage" id="seriesStage" aria-label="' + esc(E.MODES[g.settings.mode].name) + '"></section>';
     else if (party && ensure3D()) main = '<section class="board3d" id="board3d" aria-label="3D party board"><div class="b3d-hud" id="bcenter"></div></section>';
     else if (party) main = '<section class="board" id="board" aria-label="Party board">' + boardSpacesHtml() + '<div class="bcenter" id="bcenter"></div></section>';
     else main = '<section class="track" id="track" aria-label="Team race"></section>';
     app.innerHTML = '<div class="host">' + hTop('<div class="htimer timer" id="htimer" role="timer" aria-label="Time left">0:00</div>') +
       '<div id="hbanner"></div>' +
       '<div class="hmain">' + main + '<aside class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0">' +
-      (party ? '<div id="standings" class="standings" aria-label="Team standings"></div>' : '') +
+      (party || series ? '<div id="standings" class="standings" aria-label="Team standings"></div>' : '') +
       '<div class="feed" id="feed" aria-live="off"></div></aside></div>' +
       '<footer class="hbar"><button class="btn" id="pauseBtn" type="button">' + (g.paused ? '▶ Resume' : '⏸ Pause') + '</button>' +
-      (party ? '<button class="btn" id="plusBtn" type="button">+30 s</button><button class="btn" id="skipBtn" type="button">⏭ Roll dice now</button>' : '<button class="btn" id="plusBtn" type="button">+1 min</button>') +
+      (series ? '<button class="btn" id="skipBtn" type="button">⏭ Start next game now</button>' : party ? '<button class="btn" id="plusBtn" type="button">+30 s</button><button class="btn" id="skipBtn" type="button">⏭ Roll dice now</button>' : '<button class="btn" id="plusBtn" type="button">+1 min</button>') +
       '<button class="btn" id="joinBtn" type="button">📱 Join</button><button class="btn" id="lockBtn2" type="button" aria-pressed="' + !!g.settings.locked + '" title="Stop or allow new pupils joining" aria-label="' + (g.settings.locked ? 'Joining locked' : 'Joining open') + '">' + (g.settings.locked ? '🔒' : '🔓') + '</button>' +
-      '<button class="btn" id="teamsBtn" type="button" aria-pressed="' + (H.panel === 'teams') + '">' + (H.panel === 'teams' ? (party ? '🎲 Show board' : '🛷 Show race') : '👥 Teams') + '</button>' +
-      '<div class="evmenu-wrap"><button class="btn" id="evMenuBtn" type="button" aria-expanded="false" aria-controls="evMenu">🎮 Launch a team game ▾</button><div class="evmenu hide" id="evMenu" role="menu">' + E.TEAM_GAMES.concat(['blizzard']).map(function (k) { const i = E.EVENT_INFO[k]; return '<button class="btn small" role="menuitem" data-ev="' + k + '" type="button" title="' + esc(i.blurb) + '"><span>' + i.emoji + ' <b>' + esc(i.name.replace('!', '')) + '</b></span></button>'; }).join('') + '</div></div>' +
+      '<button class="btn" id="teamsBtn" type="button" aria-pressed="' + (H.panel === 'teams') + '">' + (H.panel === 'teams' ? (series ? '🏆 Show scores' : party ? '🎲 Show board' : '🛷 Show race') : '👥 Teams') + '</button>' +
+      '<div class="evmenu-wrap"><button class="btn" id="evMenuBtn" type="button" aria-expanded="false" aria-controls="evMenu">🎮 ' + (series ? 'Pick the next game' : 'Launch a team game') + ' ▾</button><div class="evmenu hide" id="evMenu" role="menu">' + (series ? E.TEAM_GAMES.filter(function (k) { return g.settings.mode === 'boss' || !E.COOP_GAMES[k]; }) : E.TEAM_GAMES.concat(['blizzard'])).map(function (k) { const i = E.EVENT_INFO[k]; return '<button class="btn small" role="menuitem" data-ev="' + k + '" type="button" title="' + esc(i.blurb) + '"><span>' + i.emoji + ' <b>' + esc(i.name.replace('!', '')) + '</b></span></button>'; }).join('') + '</div></div>' +
       '<div class="grow"></div><button class="btn red" id="endBtn" type="button">🏁 End game</button></footer></div>';
     if (g.paused) app.insertAdjacentHTML('beforeend', '<div class="paused-banner" role="status"><div class="center" style="display:grid;gap:18px;justify-items:center"><div style="font-size:110px">⏸️</div><h2 class="title-big">Paused</h2><button class="btn gold big" id="resume2" type="button">▶ Resume</button></div></div>');
     if (g.event && !g.paused) app.insertAdjacentHTML('beforeend', hEventOverlay());
     bindTop();
     $('#pauseBtn').onclick = function () { g.pause(!g.paused); };
     const r2 = $('#resume2'); if (r2) { r2.onclick = function () { g.pause(false); }; r2.focus(); }
-    $('#plusBtn').onclick = function () { g.addTime(party ? 30000 : 60000); alertBox(party ? (g.stage === 'earn' ? 'Added 30 seconds' : 'Extra time only works while pupils are earning') : 'Added 1 minute'); };
+    if ($('#plusBtn')) $('#plusBtn').onclick = function () { g.addTime(party ? 30000 : 60000); alertBox(party ? (g.stage === 'earn' ? 'Added 30 seconds' : 'Extra time only works while pupils are earning') : 'Added 1 minute'); };
     const sk = $('#skipBtn'); if (sk) sk.onclick = function () { g.skipStage(); };
     $('#teamsBtn').onclick = function () { H.panel = H.panel === 'teams' ? 'feed' : 'teams'; };
     $('#lockBtn2').onclick = function () { g.setLock(!g.settings.locked); H.key = ''; alertBox(g.settings.locked ? '🔒 New pupils can\'t join now' : '🔓 Late joiners welcome'); };
@@ -1584,11 +1820,12 @@
     function setMenu(open) { menu.classList.toggle('hide', !open); mb.setAttribute('aria-expanded', String(open)); if (open) { const f = menu.querySelector('button'); if (f) f.focus(); } }
     mb.onclick = function () { setMenu(menu.classList.contains('hide')); };
     menu.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMenu(false); mb.focus(); } });
-    $all('[data-ev]').forEach(function (b) { b.onclick = function () { setMenu(false); if (!g.startEvent(b.dataset.ev)) alertBox(party && g.stage !== 'earn' ? 'Team games can be launched while pupils are earning.' : 'Wait for the current team game to finish.'); }; });
+    $all('[data-ev]').forEach(function (b) { b.onclick = function () { setMenu(false); if (!g.startEvent(b.dataset.ev)) alertBox(series ? 'You can pick the next game while the "Up next" screen is showing.' : party && g.stage !== 'earn' ? 'Team games can be launched while pupils are earning.' : 'Wait for the current team game to finish.'); }; });
     const tm = $('#teamMgr'); if (tm) { bindTeamBoard(tm); const b2 = $('#balance2'); if (b2) b2.onclick = function () { g.balanceTeams(); }; }
     H.feedInit = false; H.tokSig = '';
     if (party && $('#board3d') && H.b3d) H.b3d.attach($('#board3d'));
     if (party && ($('#board') || $('#board3d'))) hBoardCenter();
+    if (series && $('#seriesStage')) hSeriesStage();
     hPlayUpdate();
   }
 
@@ -1735,8 +1972,49 @@
     html += '<p class="bc-sub muted">⭐ A star costs ' + fmtNum(g.starEach()) + ' snowflakes per team member' + (g.card === 'sale' ? ' (half price!)' : '') + '</p>';
     c.innerHTML = html;
   }
+  function hSeriesStage() {
+    const g = H.game, box = $('#seriesStage'); if (!box || !g.series) return;
+    const sv = g.seriesView(), kind = sv.kind;
+    const st = g.standings().filter(function (t) { return t.members; }).sort(function (a, b) { return a.rank - b.rank; });
+    const gameNo = Math.min(sv.games, sv.game + (sv.stage === 'gap' ? 1 : 0));
+    let html = '<div class="ss-head"><h2 class="display">' + sv.emoji + ' ' + esc(sv.name) + '</h2><span class="badge" style="font-size:1.1em">Game ' + gameNo + ' of ' + sv.games + '</span></div>';
+    if (kind === 'boss') {
+      const pct = Math.round(sv.hp / sv.maxHp * 100);
+      html += '<div class="boss"><div class="boss-face' + (pct < 35 ? ' hurt' : '') + '" aria-hidden="true">👹</div><div class="grow"><div class="boss-name">THE GRINCH KING</div><div class="hpbar"><div class="hpfill" style="width:' + pct + '%"></div><span>' + sv.hp + ' / ' + sv.maxHp + ' HP</span></div>' +
+        '<div class="muted">Every pupil who plays well hurts him. Beat him in ' + (sv.games - sv.game) + ' more game' + (sv.games - sv.game === 1 ? '' : 's') + '!</div></div></div>';
+    }
+    if (sv.stage === 'gap' && sv.next) {
+      H.ssAt = Date.now();
+      html += '<div class="ss-next"><div class="muted" style="font-weight:800;letter-spacing:.1em">UP NEXT</div><div class="ss-roul" id="ssRoul">🎰</div>' +
+        '<p class="ss-after hide" style="font-size:1.2em;margin:0">' + esc(sv.next.blurb) + '</p>' +
+        (sv.final ? '<div class="badge gold-b ss-after hide">⭐ FINAL GAME' + (kind === 'marathon' ? ' — double points!' : kind === 'boss' ? ' — damage ×1.5!' : '!') + '</div>' : '') +
+        '<div class="ss-count">Starting in <b id="ss-left">' + Math.ceil(sv.gapLeft / 1000) + '</b>s · get your devices ready!</div></div>';
+    }
+    if (kind === 'marathon') {
+      const mx = Math.max(10, Math.max.apply(null, st.map(function (t) { return t.pts; })));
+      html += '<div class="ss-teams">' + st.map(function (t) { return '<div class="ss-row"><span class="nm">' + t.emblem + ' ' + esc(t.name) + '</span><div class="dtrack"><div class="dfill" style="width:' + (t.pts / mx * 100) + '%;background:' + t.color + '"></div></div><b>🏅 ' + t.pts + '</b></div>'; }).join('') + '</div>';
+    } else if (kind === 'survival') {
+      html += '<div class="ss-lives">' + st.map(function (t) { return '<div class="ss-life' + (t.out ? ' out' : '') + '" style="border-color:' + t.color + '"><div class="nm">' + t.emblem + ' ' + esc(t.name) + '</div><div class="hearts">' + (t.out ? '💀 OUT' : '❤️'.repeat(t.lives) + '<span class="lost">' + '🖤'.repeat(Math.max(0, (g.settings.lives || 3) - t.lives)) + '</span>') + '</div></div>'; }).join('') + '</div>';
+    } else if (kind === 'boss') {
+      const mx = Math.max(50, Math.max.apply(null, st.map(function (t) { return t.dmg; })));
+      html += '<div class="ss-teams"><div class="muted" style="font-weight:800">Damage by team</div>' + st.map(function (t) { return '<div class="ss-row"><span class="nm">' + t.emblem + ' ' + esc(t.name) + '</span><div class="dtrack"><div class="dfill" style="width:' + (t.dmg / mx * 100) + '%;background:' + t.color + '"></div></div><b>💥 ' + t.dmg + '</b></div>'; }).join('') + '</div>';
+    }
+    box.innerHTML = html;
+  }
+  function teamStat(t, kind) {
+    if (kind === 'marathon') return '🏅 ' + (t.pts || 0);
+    if (kind === 'survival') return t.out ? '💀 OUT' : '❤️'.repeat(Math.max(0, t.lives || 0));
+    if (kind === 'boss') return '💥 ' + (t.dmg || 0);
+    if (kind === 'party') return '⭐ ' + t.stars;
+    return '❄️ ' + fmtNum(t.score);
+  }
   function standingsHtml() {
     const g = H.game;
+    if (g.isSeries()) {
+      return g.standings().filter(function (t) { return t.members; }).sort(function (a, b) { return a.rank - b.rank; }).map(function (t) {
+        return '<div class="stand-row' + (t.out ? ' out' : '') + '" style="border-left-color:' + t.color + '"><span class="rank">' + t.rank + '</span><span class="nm">' + t.emblem + ' ' + esc(t.name) + '</span><span class="stars">' + teamStat(t, g.settings.mode) + '</span><span class="flakes">❄️ ' + fmtNum(t.score) + '</span></div>';
+      }).join('');
+    }
     return g.standings().slice().sort(function (a, b) { return a.rank - b.rank; }).map(function (t) {
       return '<div class="stand-row' + (g.turn && g.turn.team === t.id ? ' active' : '') + '" style="border-left-color:' + t.color + '"><span class="rank">' + t.rank + '</span><span class="nm">' + t.emblem + ' ' + esc(t.name) + '</span><span class="stars">' + (g.stats(t.id).items || []).map(function (it) { return '<span title="' + esc(E.ITEMS[it].name) + '" style="font-size:.8em">' + E.ITEMS[it].emoji + '</span>'; }).join('') + ' ⭐ ' + t.stars + '</span><span class="flakes">❄️ ' + fmtNum(t.score) + '</span></div>';
     }).join('');
@@ -1840,11 +2118,11 @@
   }
 
   function hEnded(fresh) {
-    const g = H.game, r = g.results, party = r.party;
+    const g = H.game, r = g.results, party = r.party, kind = r.series ? r.series.kind : party ? 'party' : 'race';
     if (fresh) {
       Sfx.play('win'); confetti();
       const hof = load('ergsxmas-hof', []);
-      hof.unshift({ at: Date.now(), mode: party ? 'party' : 'race', board: g.board ? g.board.name : null, winner: r.teams[0].name, emblem: r.teams[0].emblem, stars: r.teams[0].stars, score: r.teams[0].score, players: r.ranking.length, mvp: r.awards[0] ? r.awards[0].name : null });
+      hof.unshift({ at: Date.now(), mode: kind, modeEmoji: (E.MODES[kind] || {}).emoji, pts: r.teams[0].pts, board: g.board ? g.board.name : null, winner: r.teams[0].name, emblem: r.teams[0].emblem, stars: r.teams[0].stars, score: r.teams[0].score, players: r.ranking.length, mvp: r.awards[0] ? r.awards[0].name : null });
       save('ergsxmas-hof', hof.slice(0, 50));
     }
     const top3 = r.teams.slice(0, 3);
@@ -1852,9 +2130,10 @@
     const heights = { 1: 220, 2: 160, 3: 120 };
     app.innerHTML = '<div class="host results">' + hTop() +
       (party && r.bonus.length ? '<section class="card"><h2 style="margin-bottom:10px">⭐ Bonus stars!</h2><div class="awards">' + r.bonus.map(function (b, i) { const t = teamDef(b.team); return '<div class="award reveal-pop" style="animation-delay:' + (i * 0.8) + 's;border:2px solid ' + t.color + '"><span class="e" aria-hidden="true">' + b.emoji + '</span><div><b>' + esc(b.title) + '</b><div class="muted">' + esc(b.desc) + '</div><div style="font-weight:800;margin-top:4px"><span class="tpill" style="background:' + t.color + '">' + t.emblem + ' Team ' + esc(t.name) + '</span> +1 ⭐ <span class="muted">(' + esc(b.value) + ')</span></div></div></div>'; }).join('') + '</div></section>' : '') +
-      '<h2 class="title-big center">🏆 Team <span style="color:' + r.teams[0].color + '">' + esc(r.teams[0].name) + '</span> wins!</h2>' +
-      '<div class="podium">' + order.map(function (t) { return '<div class="pod"><div class="tn">' + t.emblem + ' ' + esc(t.name) + '</div><div class="display">' + (party ? '⭐ ' + t.stars + ' · ' : '') + '❄️ ' + fmtNum(t.score) + '</div><div class="block" style="height:' + heights[t.rank] + 'px;background:' + t.color + '">' + ordinal(t.rank) + '</div></div>'; }).join('') + '</div>' +
-      (r.teams.length > 3 ? '<div class="row" style="justify-content:center">' + r.teams.slice(3).map(function (t) { return '<span class="badge">' + ordinal(t.rank) + ' ' + t.emblem + ' ' + esc(t.name) + ' — ' + (party ? '⭐ ' + t.stars + ' · ' : '') + fmtNum(t.score) + '</span>'; }).join('') + '</div>' : '') +
+      seriesBanner(r, true) +
+      '<h2 class="title-big center">' + (kind === 'boss' ? '💥 Top damage: Team ' : '🏆 Team ') + '<span style="color:' + r.teams[0].color + '">' + esc(r.teams[0].name) + '</span>' + (kind === 'boss' ? '' : ' wins!') + '</h2>' +
+      '<div class="podium">' + order.map(function (t) { return '<div class="pod"><div class="tn">' + t.emblem + ' ' + esc(t.name) + '</div><div class="display">' + (kind !== 'race' ? teamStat(t, kind) + ' · ' : '') + '❄️ ' + fmtNum(t.score) + '</div><div class="block" style="height:' + heights[t.rank] + 'px;background:' + t.color + '">' + ordinal(t.rank) + '</div></div>'; }).join('') + '</div>' +
+      (r.teams.length > 3 ? '<div class="row" style="justify-content:center">' + r.teams.slice(3).map(function (t) { return '<span class="badge">' + ordinal(t.rank) + ' ' + t.emblem + ' ' + esc(t.name) + ' — ' + (kind !== 'race' ? teamStat(t, kind) + ' · ' : '') + fmtNum(t.score) + '</span>'; }).join('') + '</div>' : '') +
       '<div class="awards">' + r.awards.map(function (a) { return awardHtml(a); }).join('') + '</div>' +
       '<details class="card"><summary style="font-weight:800;cursor:pointer">Full player rankings</summary><ol style="columns:3 220px">' + r.ranking.map(function (p) { return '<li>' + esc(p.name) + ' ' + teamDef(p.team).emblem + ' — ' + fmtNum(p.stash) + '</li>'; }).join('') + '</ol></details>' +
       '<div class="hbar" style="justify-content:center"><button class="btn gold big" id="againBtn" type="button">🔁 Play again (same players)</button><button class="btn" id="newBtn" type="button">New game / change settings</button></div></div>';

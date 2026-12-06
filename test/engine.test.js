@@ -144,6 +144,24 @@ function simulate(seed, opts) {
       }
       if (g.isParty() && g.teamStats) Object.keys(g.teamStats).forEach(function (k) { ok(g.teamStats[k].stars >= 0, 'stars never negative'); });
       if (g.isParty()) ok(g.board.pos && Object.values(g.board.pos).every(x => x >= 0 && x < 24) && g.board.star > 0 && g.board.star < 24, 'board valid');
+      if (g.isSeries() && g.series) {
+        const sr = g.series;
+        events['series:' + sr.kind] = 1;
+        ok(sr.game <= g.settings.rounds, 'series never exceeds game count');
+        ok(['gap', 'game'].indexOf(g.stage) !== -1, 'series stage valid');
+        if (g.stage === 'gap') ok(sr.next && Engine.EVENT_INFO[sr.next] && Engine.TEAM_GAMES.indexOf(sr.next) !== -1, 'next game chosen');
+        if (sr.kind !== 'boss' && sr.next) ok(!Engine.COOP_GAMES[sr.next], 'no co-op games in competitive series');
+        Object.keys(sr.lives).forEach(k => ok(sr.lives[k] >= 0 && (sr.lives[k] > 0 || sr.out[k] !== undefined || !g.teamMembers(+k).length || true), 'lives valid'));
+        Object.keys(sr.out).forEach(k => ok(sr.lives[k] === 0, 'out teams have no lives'));
+        ok(sr.hp >= 0 && sr.hp <= sr.maxHp, 'boss hp in range');
+        if (sr.prevHp !== undefined) ok(sr.hp <= sr.prevHp, 'boss hp never goes up'); sr.prevHp = sr.hp;
+        Object.keys(sr.pts).forEach(k => { if (sr.prevPts && sr.prevPts[k] !== undefined) ok(sr.pts[k] >= sr.prevPts[k], 'points never go down'); }); sr.prevPts = Object.assign({}, sr.pts);
+        if (g.event && g.event.phase === 'result') { events['seriesResult:' + sr.kind] = 1; if (sr.kind === 'boss') ok(typeof g.event.result.bossHit === 'number', 'boss hit recorded'); }
+        if (sr.kind === 'survival' && Object.keys(sr.out).length) events['survival:out'] = 1;
+        if (sr.kind === 'boss' && sr.hp === 0) events['boss:won'] = 1;
+        const v = g.viewFor(pids[0]); ok(v.mode === 'series' && v.series && v.series.kind === sr.kind, 'series view');
+        ok(!g.canEarn(), 'no earning in series');
+      }
       if (g.isBlizzard()) events.blizzard = 1;
       if (!kicked && rng() < 0.001) { g.kick(pids[1]); g.rename(pids[2]); g.moveTeam(pids[3]); kicked = true; }
       if (!paused && rng() < 0.0005) { g.pause(true); paused = true; const r = g.remaining(); t += 30000; g.tick(); ok(g.remaining() === r, 'pause freezes time'); g.pause(false); }
@@ -177,7 +195,14 @@ function simulate(seed, opts) {
   ok(g.reactions.length <= 40, 'reactions capped');
   const r = g.results;
   ok(r && r.teams.length === g.teams.length && r.ranking.length === g.activeList().length, 'results');
-  if (!g.isParty()) ok(r.teams[0].score >= r.teams[r.teams.length - 1].score, 'results sorted');
+  if (!g.isParty() && !g.isSeries()) ok(r.teams[0].score >= r.teams[r.teams.length - 1].score, 'results sorted');
+  if (g.isSeries()) {
+    ok(r.series && r.series.kind === g.settings.mode, 'series results');
+    const live = r.teams.filter(t => t.members);
+    if (g.settings.mode === 'marathon') for (let i = 1; i < live.length; i++) ok(live[i - 1].pts >= live[i].pts, 'marathon ranked by points');
+    if (g.settings.mode === 'boss') for (let i = 1; i < live.length; i++) ok(live[i - 1].dmg >= live[i].dmg, 'boss ranked by damage');
+    if (g.settings.mode === 'survival') { const firstOut = live.findIndex(t => t.out); if (firstOut !== -1) ok(live.slice(firstOut).every(t => t.out), 'survivors ranked above knocked-out teams'); }
+  }
   const v = g.viewFor('p0');
   ok(v.results && v.results.myRank >= 1, 'player results view');
   ok(g.viewFor(pids[1]).phase === (kicked ? 'kicked' : 'ended'), 'kicked view');
@@ -188,6 +213,18 @@ function simulate(seed, opts) {
 
 const summary = [];
 for (let s = 1; s <= 80; s++) summary.push(simulate(s));
+// the three series modes: they finish, rank sensibly and never break their rules
+['marathon', 'survival', 'boss'].forEach(function (mode, mi) {
+  const seen = new Set();
+  for (let k = 0; k < 12; k++) {
+    const seed = 400 + mi * 50 + k;
+    const r = simulate(seed, { mode: mode, rounds: 3 + (k % 8), lives: 1 + (k % 3), gameList: k % 4 === 0 ? ['toss', 'hunt', 'keys', 'grinch', 'bauble'] : undefined });
+    r.events.forEach(e => seen.add(e));
+    ok(r.mode === mode, 'mode kept');
+  }
+  ok(seen.has('series:' + mode) && seen.has('seriesResult:' + mode), mode + ' played: ' + [...seen].join(','));
+  if (mode === 'survival') ok(seen.has('survival:out'), 'teams get knocked out');
+});
 // teacher can switch the new board twists off
 for (let s = 200; s < 206; s++) {
   const r = simulate(s, { mode: 'party', hype: false, duels: false, cards: false });

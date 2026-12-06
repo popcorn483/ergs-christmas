@@ -32,7 +32,8 @@ def act(p, label):
     seen_modes.add(base if base != 'event' else ':'.join(m.split(':')[:3]))
     try:
         if base == 'challenge' and m.endswith(':q'):
-            c = p.evaluate('(() => { const c = window.__ERGS.PL.challenge; return {kind: c.kind, answer: c.answer, zs: c.zoneStart, ze: c.zoneEnd}; })()')
+            c = p.evaluate('(() => { const c = window.__ERGS.PL.challenge; return c ? {kind: c.kind, answer: c.answer, zs: c.zoneStart, ze: c.zoneEnd} : null; })()')
+            if not c: return
             seen_modes.add('kind:' + c['kind'])
             if c['kind'] == 'reflex':
                 p.click('#stopbtn', timeout=2000)

@@ -56,17 +56,17 @@
 
     const scene = new T.Scene();
     scene.background = new T.Color(theme.sky);
-    scene.fog = new T.Fog(theme.fog, 45, 120);
+    scene.fog = new T.Fog(theme.fog, 70, 175);
     const camera = new T.PerspectiveCamera(42, 16 / 9, 0.5, 400);
     camera.position.set(0, 30, 34);
 
     // ---------- lights ----------
     scene.add(new T.HemisphereLight(0xdfe9ff, 0x2a3350, 1.15));
     const moon = new T.DirectionalLight(0xfff3dd, 2.1);
-    moon.position.set(-18, 34, 16);
+    moon.position.set(-26, 50, 24);
     moon.castShadow = true;
-    moon.shadow.mapSize.set(1024, 1024);
-    const sc = moon.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 24; sc.bottom = -24; sc.near = 1; sc.far = 90;
+    moon.shadow.mapSize.set(2048, 2048);
+    const sc = moon.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 36; sc.bottom = -36; sc.near = 1; sc.far = 140;
     moon.shadow.bias = -0.0008;
     scene.add(moon);
     const fill = new T.DirectionalLight(theme.accent, 0.5); fill.position.set(20, 10, -20); scene.add(fill);
@@ -102,78 +102,80 @@
     }
     function std(color, extra) { if (cheap) { const o = { color: color }; if (extra) ['emissive', 'emissiveIntensity', 'map'].forEach(function (k) { if (extra[k] !== undefined) o[k] = extra[k]; }); return new T.MeshLambertMaterial(o); } return new T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.55, metalness: 0.05 }, extra || {})); }
 
-    // ---------- world ----------
+    // ---------- world: a Mario Party-style map with four themed areas ----------
     const world = new T.Group(); scene.add(world);
-    const water = new T.Mesh(new T.CircleGeometry(220, 64), std(theme.water, { roughness: 0.25, metalness: 0.3 }));
-    water.rotation.x = -Math.PI / 2; water.position.y = -1.6; world.add(water);
-    const island = new T.Mesh(new T.CylinderGeometry(30, 33, 1.6, 72, 1), [std(theme.edge, { roughness: 1 }), std(theme.ground, { roughness: 0.95 }), std(theme.edge)]);
-    island.position.y = -0.8; island.receiveShadow = true; world.add(island);
-    // gentle snow drifts
     const rnd = seeded(opts.seed || 7);
-    for (let i = 0; i < 26; i++) {
-      const a = rnd() * Math.PI * 2, r = 22 + rnd() * 7;
-      const d = new T.Mesh(new T.SphereGeometry(1.5 + rnd() * 2.2, 10, 6), std(0xffffff, { roughness: 1 }));
-      d.scale.y = 0.35; d.position.set(Math.cos(a) * r, -0.1, Math.sin(a) * r * 0.8); d.receiveShadow = true; world.add(d);
+    const spaces = opts.spaces.slice();
+    const N = spaces.length;
+    const anims = [];
+    const occupied = []; // [x, z, r] — big props, so decor doesn't land on them
+    const ZONES = {
+      island: ['village', 'lake', 'peak', 'workshop'],
+      pole: ['village', 'lake', 'peak', 'station'],
+      lough: ['village', 'lake', 'peak', 'workshop'],
+      lair: ['village', 'lake', 'peak', 'cave'],
+    }[opts.boardId] || ['village', 'lake', 'peak', 'workshop'];
+    const ZONE_SIGN = { village: ['🏫 ERGS Village', '#0e1f4d', '#f5c542'], lake: ['⛸️ Lough Erne Ice', '#1d5a8a', '#fff'], peak: ['🏔️ Cuilcagh Peak', '#4a5068', '#fff'], workshop: ['🎅 Santa\'s Workshop', '#b3122a', '#fff'], station: ['🚂 North Pole Station', '#5a2a8a', '#fff'], cave: ['😈 Grinch\'s Cave', '#2d5a12', '#c8ff9a'] };
+    function zoneIdx(i) { return Math.min(3, Math.floor(i / (N / 4))); }
+
+    // the winding path: a closed curve, resampled so spaces are evenly spread
+    const PATH = (function () {
+      const P = { island: [0.16, 0.9, 0.09, 2.1], pole: [0.2, 0.2, 0.11, 1.3], lough: [0.12, 2.3, 0.15, 0.5], lair: [0.21, 1.5, 0.12, 2.9] }[opts.boardId] || [0.16, 0.9, 0.09, 2.1];
+      const M = 720, d = [];
+      for (let k = 0; k < M; k++) { const th = Math.PI * 1.25 - k / M * Math.PI * 2; const r = 18.5 * (1 + P[0] * Math.sin(2 * th + P[1]) + P[2] * Math.sin(3 * th + P[3])); d.push({ x: Math.cos(th) * r * 1.32, z: Math.sin(th) * r * 0.95 }); }
+      const cum = [0]; for (let k = 1; k < M; k++) cum.push(cum[k - 1] + Math.hypot(d[k].x - d[k - 1].x, d[k].z - d[k - 1].z));
+      const total = cum[M - 1] + Math.hypot(d[0].x - d[M - 1].x, d[0].z - d[M - 1].z);
+      function at(s) {
+        s = ((s % total) + total) % total;
+        let lo = 0, hi = M - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (cum[mid] <= s) lo = mid; else hi = mid - 1; }
+        const a = d[lo], b = d[(lo + 1) % M], seg = (lo + 1 < M ? cum[lo + 1] : total) - cum[lo], f = seg ? (s - cum[lo]) / seg : 0;
+        return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f };
+      }
+      return { at: at, total: total, dense: d };
+    })();
+    function hill(u) { const a = N * 11 / 24, b = N * 18 / 24; return u > a && u < b ? 3.8 * Math.pow(Math.sin(Math.PI * (u - a) / (b - a)), 1.1) : 0; }
+    function onLake(u) { const z = zoneIdx(Math.floor(((u % N) + N) % N)); return ZONES[z] === 'lake'; }
+    function pathAt(u) { const p = PATH.at(u / N * PATH.total); return { x: p.x, y: hill(u) + (onLake(u) ? 0.22 : 0), z: p.z }; }
+    function nearPath(x, z, r) { const d = PATH.dense; for (let k = 0; k < d.length; k += 4) if ((d[k].x - x) * (d[k].x - x) + (d[k].z - z) * (d[k].z - z) < r * r) return true; return false; }
+    function free(x, z, r) { if (nearPath(x, z, r + 2.4)) return false; for (let k = 0; k < occupied.length; k++) { const o = occupied[k]; if (Math.hypot(o[0] - x, o[1] - z) < o[2] + r) return false; } return (x * x) / (40 * 40) + (z * z) / (30 * 30) < 1; }
+    function claim(x, z, r) { occupied.push([x, z, r]); }
+    function centroid(zi) { let x = 0, z = 0; const a = zi * N / 4, n = N / 4; for (let i = 0; i < n; i++) { const p = pathAt(a + i); x += p.x; z += p.z; } return { x: x / n, z: z / n }; }
+    const C = [0, 1, 2, 3].map(centroid);
+    function outward(c, k) { return { x: c.x * k, z: c.z * k }; }
+
+    // sea, land, sky
+    const water = new T.Mesh(new T.CircleGeometry(260, 64), std(theme.water, { roughness: 0.25, metalness: 0.3 }));
+    water.rotation.x = -Math.PI / 2; water.position.y = -1.6; world.add(water);
+    const land = new T.Mesh(new T.CylinderGeometry(1, 1.07, 1.6, 96, 1), [std(theme.edge, { roughness: 1 }), std(theme.ground, { roughness: 0.95 }), std(theme.edge)]);
+    land.scale.set(41, 1, 31); land.position.y = -0.8; land.receiveShadow = true; world.add(land);
+    for (let i = 0; i < 34; i++) {
+      const a = rnd() * Math.PI * 2, d2 = new T.Mesh(new T.SphereGeometry(1.5 + rnd() * 2.4, 10, 6), std(0xffffff, { roughness: 1 }));
+      d2.scale.y = 0.35; d2.position.set(Math.cos(a) * (38 + rnd() * 2), -0.1, Math.sin(a) * (28 + rnd() * 2)); d2.receiveShadow = true; world.add(d2);
     }
-    // night sky stars
     {
       const n = 600, pos = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { const th = rnd() * Math.PI * 2, ph = rnd() * 0.45 * Math.PI; const R = 180; pos[i * 3] = Math.cos(th) * Math.sin(ph) * R; pos[i * 3 + 1] = Math.cos(ph) * R * 0.6 + 20; pos[i * 3 + 2] = Math.sin(th) * Math.sin(ph) * R; }
+      for (let i = 0; i < n; i++) { const th = rnd() * Math.PI * 2, ph = rnd() * 0.45 * Math.PI; const R = 200; pos[i * 3] = Math.cos(th) * Math.sin(ph) * R; pos[i * 3 + 1] = Math.cos(ph) * R * 0.6 + 20; pos[i * 3 + 2] = Math.sin(th) * Math.sin(ph) * R; }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
       world.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: 0.8, fog: false })));
     }
 
-    // ---------- tiles ----------
-    const spaces = opts.spaces.slice();
-    const tiles = [];
-    const tileGeo = new T.CylinderGeometry(1.75, 1.9, 0.55, 28);
-    const rimGeo = new T.TorusGeometry(1.75, 0.09, 4, 28);
-    spaces.forEach(function (type, i) {
-      const p = tileXZ(i), g = new T.Group();
-      const col = SPACE_COL[type] || 0x888888;
-      // base + rim are static (merged later); only the icon hops when a pawn lands
-      const base = new T.Mesh(tileGeo, std(col, { roughness: 0.35, metalness: 0.15, emissive: col, emissiveIntensity: 0.12 }));
-      base.receiveShadow = true; base.position.set(p.x, 0, p.z); world.add(base);
-      const rim = new T.Mesh(rimGeo, std(0xffffff, { roughness: 0.3, metalness: 0.4 })); rim.rotation.x = Math.PI / 2; rim.position.set(p.x, 0.28, p.z); world.add(rim);
-      const icon = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: emojiTex(SPACE_EMOJI[type] || '❄️', 128), transparent: true, depthWrite: false }));
-      icon.rotation.x = -Math.PI / 2; icon.position.y = 0.3; g.add(icon);
-      g.position.set(p.x, 0, p.z); g.userData.keep = true;
-      world.add(g);
-      tiles.push({ group: g, type: type, x: p.x, z: p.z, bump: 0 });
-    });
-    // path stepping-stones between tiles
-    for (let i = 0; i < spaces.length; i++) {
-      const a = tileXZ(i), b = tileXZ((i + 1) % spaces.length);
-      for (let k = 1; k <= 2; k++) {
-        const t = k / 3, st = new T.Mesh(new T.CylinderGeometry(0.28, 0.32, 0.12, 12), std(0xffffff, { roughness: 0.6 }));
-        st.position.set(a.x + (b.x - a.x) * t, 0.04, a.z + (b.z - a.z) * t); st.receiveShadow = true; world.add(st);
-      }
-    }
-    // start banner
-    {
-      const s0 = tileXZ(0), lt = labelTex('🏫 ERGS — START', '#c99a12', '#2a1c00');
-      const sp = sprite(lt.tex, 1); sp.scale.set(lt.aspect * 0.9, 0.9, 1); sp.position.set(s0.x, 3.3, s0.z - 1.2); world.add(sp);
-    }
-
-    // ---------- centrepiece: giant Christmas tree with twinkling lights + presents ----------
+    // ---------- shared props ----------
     const twinkles = [];
-    function makeTree(scale, lights) {
+    function makeTree(scale, lights, col) {
       const g = new T.Group();
-      const trunk = new T.Mesh(new T.CylinderGeometry(0.35 * scale, 0.45 * scale, 1.2 * scale, 10), std(0x6b3e1f, { roughness: 0.9 }));
+      const trunk = new T.Mesh(new T.CylinderGeometry(0.35 * scale, 0.45 * scale, 1.2 * scale, 8), std(0x6b3e1f, { roughness: 0.9 }));
       trunk.position.y = 0.6 * scale; trunk.castShadow = true; g.add(trunk);
-      const green = std(0x1d7a3e, { roughness: 0.8 });
+      const green = std(col || 0x1d7a3e, { roughness: 0.8 });
       [[2.6, 2.6, 1.6], [2.1, 2.2, 3.0], [1.5, 1.9, 4.2], [0.9, 1.5, 5.2]].forEach(function (l) {
-        const c = new T.Mesh(new T.ConeGeometry(l[0] * scale, l[1] * scale, 14), green); c.position.y = l[2] * scale * 0.85; c.castShadow = true; g.add(c);
-        const snowcap = new T.Mesh(new T.ConeGeometry(l[0] * scale * 0.55, l[1] * scale * 0.35, 14), std(0xffffff, { roughness: 1 }));
+        const c = new T.Mesh(new T.ConeGeometry(l[0] * scale, l[1] * scale, 12), green); c.position.y = l[2] * scale * 0.85; c.castShadow = true; g.add(c);
+        const snowcap = new T.Mesh(new T.ConeGeometry(l[0] * scale * 0.55, l[1] * scale * 0.35, 12), std(0xffffff, { roughness: 1 }));
         snowcap.position.y = l[2] * scale * 0.85 + l[1] * scale * 0.33; g.add(snowcap);
       });
       if (lights) {
         const cols = [0xff4d5e, 0xf5c542, 0x4c8ff0, 0x2fbf71, 0xffffff];
         for (let i = 0; i < lights; i++) {
           const h = rnd(), y = (0.9 + h * 3.6) * scale, rad = (2.4 - h * 1.9) * scale * 0.92, a = rnd() * Math.PI * 2;
-          const col = cols[i % cols.length];
-          const b = new T.Object3D(); b.userData.bulb = { col: col, size: 0.75 * scale + 0.25 };
-          b.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); g.add(b);
+          const b = new T.Object3D(); b.userData.bulb = { col: cols[i % cols.length] }; b.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); g.add(b);
         }
         const topStar = new T.Mesh(starGeo(0.55 * scale, 0.24 * scale, 0.18 * scale), new T.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb800, emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.3 }));
         topStar.position.y = 5.75 * scale; g.add(topStar);
@@ -188,108 +190,368 @@
       const g = new T.ExtrudeGeometry(sh, { depth: depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.4, bevelSegments: 2 });
       g.center(); return g;
     }
-    const bigTree = makeTree(1.25, 46); world.add(bigTree);
-    const giftCols = [0xd7263d, 0x2463c9, 0x1f9d55, 0x9b51e0, 0xf2862e];
-    for (let i = 0; i < 9; i++) {
-      const a = i / 9 * Math.PI * 2 + 0.3, r = 3.4 + rnd() * 0.8, s = 0.7 + rnd() * 0.6;
-      const box = new T.Mesh(new T.BoxGeometry(s, s * 0.8, s), std(giftCols[i % 5], { roughness: 0.4 })); box.position.set(Math.cos(a) * r, s * 0.4, Math.sin(a) * r); box.rotation.y = rnd() * 3; box.castShadow = true; world.add(box);
-      const rib = new T.Mesh(new T.BoxGeometry(s * 1.02, s * 0.82, s * 0.18), std(0xf5c542, { metalness: 0.5, roughness: 0.3 })); rib.position.copy(box.position); rib.rotation.y = box.rotation.y; world.add(rib);
+    function signSprite(text, bg, fg, h, x, y, z) { const lt = labelTex(text, bg, fg); const sp = sprite(lt.tex, 1); sp.scale.set(lt.aspect * h, h, 1); sp.position.set(x, y, z); world.add(sp); return sp; }
+    function windowsTex(cols, rows, wall) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = wall || '#c9b79a'; x.fillRect(0, 0, 256, 128);
+      x.strokeStyle = 'rgba(80,60,40,.2)'; for (let yy = 0; yy < 128; yy += 8) { x.beginPath(); x.moveTo(0, yy); x.lineTo(256, yy); x.stroke(); }
+      for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const lit = rnd() < 0.7; x.fillStyle = lit ? '#ffd877' : '#2b3550'; x.fillRect(10 + k * (236 / cols), 14 + r * (110 / rows), 236 / cols - 14, 110 / rows - 18); }
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
     }
-    // decor around the island (theme-flavoured)
+    function stripeTex(a, b) {
+      const key = 's' + a + b; if (texCache[key]) return texCache[key];
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+      x.fillStyle = a; x.fillRect(0, 0, 64, 64); x.fillStyle = b; for (let k = -64; k < 64; k += 16) { x.beginPath(); x.moveTo(k, 64); x.lineTo(k + 8, 64); x.lineTo(k + 72, 0); x.lineTo(k + 64, 0); x.fill(); }
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; texCache[key] = t; return t;
+    }
+    function face(g, x, z, tx, tz) { g.position.set(x, 0, z); g.rotation.y = Math.atan2(tx - x, tz - z); }
+    // merge a moving prop's parts so it costs one draw call per material
+    function bakeLocal(g) { g.updateMatrixWorld(true); const list = []; g.traverse(function (o) { if (o !== g && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.userData.keep) list.push(o); }); bakeMeshes(list).forEach(function (m) { g.add(m); }); list.forEach(function (o) { if (o.parent) o.parent.remove(o); }); g.userData.keep = true; return g; }
     function snowman(x, z, s) {
       const g = new T.Group(), white = std(0xffffff, { roughness: 0.9 });
       [[0.9, 0.9], [0.65, 2.15], [0.45, 3.05]].forEach(function (b) { const m = new T.Mesh(new T.SphereGeometry(b[0] * s, 12, 8), white); m.position.y = b[1] * s; m.castShadow = true; g.add(m); });
       const nose = new T.Mesh(new T.ConeGeometry(0.09 * s, 0.45 * s, 8), std(0xff7a1a)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 3.05 * s, 0.5 * s); g.add(nose);
-      const hat = new T.Mesh(new T.CylinderGeometry(0.32 * s, 0.32 * s, 0.45 * s, 14), std(0x1b2340)); hat.position.y = 3.55 * s; g.add(hat);
+      const hat = new T.Mesh(new T.CylinderGeometry(0.32 * s, 0.32 * s, 0.45 * s, 12), std(0x1b2340)); hat.position.y = 3.55 * s; g.add(hat);
       const scarf = new T.Mesh(new T.TorusGeometry(0.5 * s, 0.12 * s, 6, 14), std(0xd7263d)); scarf.rotation.x = Math.PI / 2; scarf.position.y = 2.65 * s; g.add(scarf);
-      g.position.set(x, 0, z); g.lookAt(0, 0, 0); world.add(g); return g;
+      face(g, x, z, 0, 0); world.add(g); return g;
     }
-    for (let i = 0; i < 14; i++) {
-      const a = i / 14 * Math.PI * 2 + rnd() * 0.2, r = 23 + rnd() * 4;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.82;
-      if ([[-17, -17], [21.5, -15], [22.5, 13.5], [-23, 11]].some(function (L) { return Math.hypot(L[0] - x, L[1] - z) < 6; })) continue;
-      if (theme.decor === 'grinch' && i % 3 === 0) { const t = makeTree(0.55, 0); t.traverse(function (o) { if (o.material && o.material.color && o.material.color.getHex() === 0x1d7a3e) o.material = std(0x3a5a1a, { roughness: 0.9 }); }); t.position.set(x, 0, z); world.add(t); }
-      else if (i % 4 === 1) snowman(x, z, 0.7);
-      else { const t = makeTree(0.45 + rnd() * 0.25, 6); t.position.set(x, 0, z); world.add(t); }
-    }
-    if (theme.decor === 'rail') {
-      const railMat = std(0x8a8fa8, { metalness: 0.7, roughness: 0.3 });
-      for (let side = -1; side <= 1; side += 2) { const r = new T.Mesh(new T.TorusGeometry(26 + side * 0.6, 0.12, 6, 90), railMat); r.rotation.x = Math.PI / 2; r.scale.y = 0.82; r.position.y = 0.05; world.add(r); }
-    }
-    if (theme.decor === 'boats') {
-      for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4, r = 40 + i * 4; const b = new T.Mesh(new T.CapsuleGeometry(0.8, 3, 4, 10), std(0x8b5a2b)); b.rotation.z = Math.PI / 2; b.scale.set(1, 1, 0.6); b.position.set(Math.cos(a) * r, -1.2, Math.sin(a) * r); world.add(b); }
+    function house(x, z, w, col) {
+      const g = new T.Group(), wall = new T.MeshStandardMaterial({ map: windowsTex(3, 2, col), roughness: 0.85, emissive: 0x3a2a10, emissiveIntensity: 0.2 });
+      const roofM = std([0x7a2f2a, 0x2f4a7a, 0x3b4252, 0x2d5a3a][Math.floor(rnd() * 4)], { roughness: 0.7 });
+      const body = new T.Mesh(new T.BoxGeometry(w, 2.6, 2.6), wall); body.position.y = 1.3; body.castShadow = true; body.receiveShadow = true; g.add(body);
+      const roof = new T.Mesh(new T.CylinderGeometry(0.01, 1.9, w + 0.4, 3, 1), roofM); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 6; roof.scale.set(1, 1, 0.9); roof.position.y = 3.1; g.add(roof);
+      const snowR = new T.Mesh(new T.BoxGeometry(w + 0.5, 0.18, 2.9), std(0xffffff, { roughness: 1 })); snowR.position.y = 2.7; g.add(snowR);
+      const chim = new T.Mesh(new T.BoxGeometry(0.5, 1.1, 0.5), std(0x8a4a3a)); chim.position.set(w * 0.25, 3.7, -0.4); g.add(chim);
+      const door = new T.Mesh(new T.BoxGeometry(0.7, 1.3, 0.08), std(0x5a2e12)); door.position.set(0, 0.65, 1.32); g.add(door);
+      const wreath = new T.Mesh(new T.TorusGeometry(0.2, 0.07, 6, 12), std(0x1f7a3a)); wreath.position.set(0, 1.0, 1.38); g.add(wreath);
+      face(g, x, z, 0, 0); world.add(g); claim(x, z, w * 0.75); return g;
     }
 
-    // ---------- ERGS & Enniskillen landmarks ----------
-    function signSprite(text, bg, fg, h, x, y, z) { const lt = labelTex(text, bg, fg); const sp = sprite(lt.tex, 1); sp.scale.set(lt.aspect * h, h, 1); sp.position.set(x, y, z); world.add(sp); return sp; }
-    function windowsTex(cols, rows) {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
-      x.fillStyle = '#c9b79a'; x.fillRect(0, 0, 256, 128);
-      x.strokeStyle = 'rgba(120,90,60,.25)'; for (let yy = 0; yy < 128; yy += 8) { x.beginPath(); x.moveTo(0, yy); x.lineTo(256, yy); x.stroke(); }
-      for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const lit = Math.random() < 0.6; x.fillStyle = lit ? '#ffd877' : '#2b3550'; x.fillRect(10 + k * (236 / cols), 14 + r * (110 / rows), 236 / cols - 14, 110 / rows - 18); }
-      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+    // ---------- the spaces ----------
+    const tiles = [];
+    const tileGeo = new T.CylinderGeometry(1.75, 1.9, 0.55, 28);
+    const rimGeo = new T.TorusGeometry(1.75, 0.09, 4, 28);
+    const rockM = std(0x8a90a3, { roughness: 1 }), woodM = std(0x8b5a2b, { roughness: 0.9 }), cobbleM = std(0xb7bccb, { roughness: 1 });
+    spaces.forEach(function (type, i) {
+      const p = pathAt(i), g = new T.Group(), zone = ZONES[zoneIdx(i)];
+      const col = SPACE_COL[type] || 0x888888;
+      const base = new T.Mesh(tileGeo, std(col, { roughness: 0.35, metalness: 0.15, emissive: col, emissiveIntensity: 0.12 }));
+      base.receiveShadow = true; base.position.set(p.x, p.y, p.z); world.add(base);
+      const rim = new T.Mesh(rimGeo, std(0xffffff, { roughness: 0.3, metalness: 0.4 })); rim.rotation.x = Math.PI / 2; rim.position.set(p.x, p.y + 0.28, p.z); world.add(rim);
+      // what the space stands on depends on the area
+      if (p.y > 0.6) { const h = p.y; const pil = new T.Mesh(new T.CylinderGeometry(2.05, 2.6, h, 9), rockM); pil.position.set(p.x, h / 2 - 0.3, p.z); pil.castShadow = true; pil.receiveShadow = true; world.add(pil); const cap = new T.Mesh(new T.CylinderGeometry(2.15, 2.15, 0.22, 18), std(0xffffff, { roughness: 1 })); cap.position.set(p.x, h - 0.32, p.z); world.add(cap); }
+      else if (zone === 'lake') { const pl = new T.Mesh(new T.CylinderGeometry(2.1, 2.1, 0.35, 12), woodM); pl.position.set(p.x, 0.05, p.z); world.add(pl); [0, 1, 2, 3].forEach(function (k) { const a = k * Math.PI / 2 + 0.4; const post = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.9, 6), woodM); post.position.set(p.x + Math.cos(a) * 1.9, -0.2, p.z + Math.sin(a) * 1.9); world.add(post); }); }
+      else if (zone === 'village') { const cb = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 0.06, 20), cobbleM); cb.position.set(p.x, 0.02, p.z); cb.receiveShadow = true; world.add(cb); }
+      const icon = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: emojiTex(SPACE_EMOJI[type] || '❄️', 128), transparent: true, depthWrite: false }));
+      icon.rotation.x = -Math.PI / 2; icon.position.y = 0.3; g.add(icon);
+      g.position.set(p.x, p.y, p.z); g.userData.keep = true; world.add(g);
+      tiles.push({ group: g, type: type, x: p.x, y: p.y, z: p.z, bump: 0 });
+    });
+    // connections: stepping stones, boardwalks over the ice, and stone steps up the mountain
+    for (let i = 0; i < N; i++) {
+      const lake = onLake(i) && onLake(i + 1), A = pathAt(i), B = pathAt(i + 1);
+      if (lake) {
+        const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, len = Math.hypot(B.x - A.x, B.z - A.z) - 3.4, ang = Math.atan2(B.x - A.x, B.z - A.z);
+        if (len > 0.2) {
+          const deck = new T.Mesh(new T.BoxGeometry(1.5, 0.16, len + 0.6), woodM); deck.position.set(mx, 0.2, mz); deck.rotation.y = ang; deck.receiveShadow = true; world.add(deck);
+          [-0.8, 0.8].forEach(function (s) { const rail = new T.Mesh(new T.BoxGeometry(0.1, 0.1, len + 0.6), woodM); rail.position.set(mx + Math.cos(ang) * s, 0.75, mz - Math.sin(ang) * s); rail.rotation.y = ang; world.add(rail);
+            [-0.5, 0, 0.5].forEach(function (f) { const post = new T.Mesh(new T.BoxGeometry(0.12, 0.6, 0.12), woodM); post.position.set(mx + Math.cos(ang) * s + Math.sin(ang) * f * len, 0.45, mz - Math.sin(ang) * s + Math.cos(ang) * f * len); world.add(post); }); });
+        }
+      } else {
+        for (let k = 1; k <= 2; k++) {
+          const q = pathAt(i + k / 3), up = q.y > 0.3;
+          const st = new T.Mesh(new T.CylinderGeometry(up ? 0.6 : 0.3, up ? 0.7 : 0.34, up ? q.y + 0.12 : 0.12, up ? 8 : 12), up ? rockM : std(0xffffff, { roughness: 0.6 }));
+          st.position.set(q.x, up ? q.y / 2 - 0.05 : 0.04, q.z); st.receiveShadow = true; world.add(st);
+        }
+      }
     }
-    // the school, beside START
-    (function school() {
-      const g = new T.Group(), wallM = new T.MeshStandardMaterial({ map: windowsTex(6, 2), roughness: 0.85, emissive: 0x3a2a10, emissiveIntensity: 0.25 });
-      const roofM = std(0x3b4252, { roughness: 0.7 });
-      const main = new T.Mesh(new T.BoxGeometry(9, 4, 3.4), [wallM, wallM, roofM, roofM, wallM, wallM]); main.position.y = 2; main.castShadow = true; main.receiveShadow = true; g.add(main);
-      const roof = new T.Mesh(new T.CylinderGeometry(0.01, 2.4, 9.2, 4, 1), roofM); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 4; roof.scale.set(1, 1, 0.75); roof.position.y = 4.9; g.add(roof);
-      const snowRoof = new T.Mesh(new T.BoxGeometry(9.3, 0.25, 3.7), std(0xffffff, { roughness: 1 })); snowRoof.position.y = 4.1; g.add(snowRoof);
-      const tower = new T.Mesh(new T.BoxGeometry(2, 7.5, 2), [wallM, wallM, roofM, roofM, wallM, wallM]); tower.position.set(0, 3.75, 0.6); tower.castShadow = true; g.add(tower);
-      const spire = new T.Mesh(new T.ConeGeometry(1.55, 2.6, 4), roofM); spire.position.set(0, 8.8, 0.6); spire.rotation.y = Math.PI / 4; g.add(spire);
-      const clock = new T.Mesh(new T.CircleGeometry(0.62, 28), new T.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xffe8a0, emissiveIntensity: 0.6 })); clock.position.set(0, 6.3, 1.62); g.add(clock);
-      const hand = new T.Mesh(new T.BoxGeometry(0.06, 0.45, 0.02), std(0x142046)); hand.position.set(0, 6.45, 1.64); g.add(hand);
-      const door = new T.Mesh(new T.BoxGeometry(1.1, 1.8, 0.1), std(0x4a2a12)); door.position.set(0, 0.9, 1.75); g.add(door);
-      const s0 = tileXZ(0); g.position.set(s0.x - 6.5, 0, s0.z - 7.5); g.rotation.y = 0.35; world.add(g);
-      signSprite('🏫 ENNISKILLEN ROYAL GRAMMAR SCHOOL', '#0e1f4d', '#f5c542', 0.75, g.position.x, 11.2, g.position.z);
-    })();
-    // Enniskillen Castle — the Watergate's twin turrets
-    (function watergate() {
-      const g = new T.Group(), stone = std(0xd8d2c4, { roughness: 0.95 }), roofM = std(0x47506a, { roughness: 0.7 });
-      [-1.6, 1.6].forEach(function (dx) {
-        const t = new T.Mesh(new T.CylinderGeometry(1.05, 1.15, 6, 18), stone); t.position.set(dx, 3, 0); t.castShadow = true; g.add(t);
-        const cone = new T.Mesh(new T.ConeGeometry(1.25, 2.2, 18), roofM); cone.position.set(dx, 7.1, 0); g.add(cone);
-        const cap = new T.Mesh(new T.ConeGeometry(0.75, 0.7, 18), std(0xffffff, { roughness: 1 })); cap.position.set(dx, 7.6, 0); g.add(cap);
-        for (let w = 0; w < 2; w++) { const win = new T.Mesh(new T.BoxGeometry(0.28, 0.55, 0.1), new T.MeshStandardMaterial({ color: 0xffd877, emissive: 0xffb84a, emissiveIntensity: 0.9 })); win.position.set(dx, 2.6 + w * 1.8, 1.08); g.add(win); }
+    // START banner over space 1
+    { const s0 = pathAt(0), lt = labelTex('🏫 ERGS — START', '#c99a12', '#2a1c00'); const sp = sprite(lt.tex, 1); sp.scale.set(lt.aspect * 0.9, 0.9, 1); sp.position.set(s0.x, 3.3, s0.z); world.add(sp); }
+    // area signposts
+    ZONES.forEach(function (z, zi) {
+      const p = pathAt(zi * N / 4 + 0.5), o = outward({ x: p.x, z: p.z }, 1.12), info = ZONE_SIGN[z];
+      const post = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 3, 6), woodM); post.position.set(o.x, p.y + 1.5, o.z); world.add(post);
+      signSprite(info[0], info[1], info[2], 0.8, o.x, p.y + 3.4, o.z);
+    });
+
+    // ---------- centre: hill with the giant tree ----------
+    const mound = new T.Mesh(new T.CylinderGeometry(4.5, 8, 1.4, 32), std(0xf4f8ff, { roughness: 1 })); mound.position.y = 0.5; mound.receiveShadow = true; world.add(mound); claim(0, 0, 8.5);
+    const bigTree = makeTree(1.25, 46); bigTree.position.y = 1.2; world.add(bigTree);
+    const giftCols = [0xd7263d, 0x2463c9, 0x1f9d55, 0x9b51e0, 0xf2862e];
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2 + 0.3, r = 3.4 + rnd() * 0.8, s = 0.7 + rnd() * 0.6;
+      const box = new T.Mesh(new T.BoxGeometry(s, s * 0.8, s), std(giftCols[i % 5], { roughness: 0.4 })); box.position.set(Math.cos(a) * r, 1.2 + s * 0.4, Math.sin(a) * r); box.rotation.y = rnd() * 3; box.castShadow = true; world.add(box);
+      const rib = new T.Mesh(new T.BoxGeometry(s * 1.02, s * 0.82, s * 0.18), std(0xf5c542, { metalness: 0.5, roughness: 0.3 })); rib.position.copy(box.position); rib.rotation.y = box.rotation.y; world.add(rib);
+    }
+
+    // ---------- area builders ----------
+    function buildVillage(c) {
+      // the school, right beside START
+      const s1 = pathAt(1.5), sp = outward({ x: s1.x, z: s1.z }, 1.42), s0 = pathAt(1);
+      (function school() {
+        const g = new T.Group(), wallM = new T.MeshStandardMaterial({ map: windowsTex(6, 2), roughness: 0.85, emissive: 0x3a2a10, emissiveIntensity: 0.25 });
+        const roofM = std(0x3b4252, { roughness: 0.7 });
+        const main = new T.Mesh(new T.BoxGeometry(9, 4, 3.4), [wallM, wallM, roofM, roofM, wallM, wallM]); main.position.y = 2; main.castShadow = true; main.receiveShadow = true; g.add(main);
+        const roof = new T.Mesh(new T.CylinderGeometry(0.01, 2.4, 9.2, 4, 1), roofM); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 4; roof.scale.set(1, 1, 0.75); roof.position.y = 4.9; g.add(roof);
+        const snowRoof = new T.Mesh(new T.BoxGeometry(9.3, 0.25, 3.7), std(0xffffff, { roughness: 1 })); snowRoof.position.y = 4.1; g.add(snowRoof);
+        const tower = new T.Mesh(new T.BoxGeometry(2, 7.5, 2), [wallM, wallM, roofM, roofM, wallM, wallM]); tower.position.set(0, 3.75, 0.6); tower.castShadow = true; g.add(tower);
+        const spire = new T.Mesh(new T.ConeGeometry(1.55, 2.6, 4), roofM); spire.position.set(0, 8.8, 0.6); spire.rotation.y = Math.PI / 4; g.add(spire);
+        const clock = new T.Mesh(new T.CircleGeometry(0.62, 28), new T.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xffe8a0, emissiveIntensity: 0.6 })); clock.position.set(0, 6.3, 1.62); g.add(clock);
+        const hand = new T.Mesh(new T.BoxGeometry(0.06, 0.45, 0.02), std(0x142046)); hand.position.set(0, 6.45, 1.64); g.add(hand);
+        const door = new T.Mesh(new T.BoxGeometry(1.1, 1.8, 0.1), std(0x4a2a12)); door.position.set(0, 0.9, 1.75); g.add(door);
+        face(g, sp.x, sp.z, s0.x, s0.z); world.add(g); claim(sp.x, sp.z, 6);
+        signSprite('🏫 ENNISKILLEN ROYAL GRAMMAR SCHOOL', '#0e1f4d', '#f5c542', 0.75, sp.x, 11.2, sp.z);
+      })();
+      // houses along the outside of the village path
+      for (let i = 1; i < N / 4; i++) {
+        const p = pathAt(i + 0.5), o = outward(p, 1.3 + rnd() * 0.08);
+        if (free(o.x, o.z, 2)) house(o.x, o.z, 2.6 + rnd() * 1.2, ['#e8d9c0', '#d9c7e8', '#c7dde8', '#e8c7c7', '#d4e8c7'][i % 5]);
+      }
+      // lamp posts on the inside of the path
+      for (let i = 0; i < N / 4; i++) {
+        const p = pathAt(i + 0.5), o = outward(p, 0.86);
+        if (!free(o.x, o.z, 0.2) && nearPath(o.x, o.z, 1.2)) continue;
+        const post = new T.Mesh(new T.CylinderGeometry(0.08, 0.1, 2.6, 6), std(0x1b2340)); post.position.set(o.x, 1.3, o.z); world.add(post);
+        const lamp = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), new T.MeshStandardMaterial({ color: 0xfff2c4, emissive: 0xffd36b, emissiveIntensity: 1.4 })); lamp.position.set(o.x, 2.7, o.z); world.add(lamp);
+      }
+      // Christmas market stalls
+      const mk = outward(c, 0.58);
+      for (let k = 0; k < 3; k++) {
+        const a = k * 0.9 - 0.9, x = mk.x + Math.cos(a) * 3.2, z = mk.z + Math.sin(a) * 3.2;
+        if (!free(x, z, 1.4)) continue;
+        const g = new T.Group();
+        const counter = new T.Mesh(new T.BoxGeometry(2.2, 1, 1.2), woodM); counter.position.y = 0.5; g.add(counter);
+        [-1, 1].forEach(function (sx) { const pole = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 2.2, 6), woodM); pole.position.set(sx * 1.0, 1.1, 0.5); g.add(pole); });
+        const awning = new T.Mesh(new T.BoxGeometry(2.6, 0.12, 1.7), new T.MeshStandardMaterial({ map: stripeTex(['#d7263d', '#1f9d55', '#2463c9'][k], '#ffffff'), roughness: 0.7 })); awning.position.set(0, 2.25, 0.2); awning.rotation.x = 0.2; g.add(awning);
+        const goods = new T.Mesh(new T.BoxGeometry(1.8, 0.3, 0.8), std(giftCols[k + 1])); goods.position.y = 1.15; g.add(goods);
+        face(g, x, z, c.x, c.z); world.add(g); claim(x, z, 1.5);
+      }
+      // a turning Ferris wheel
+      let fw = null;
+      [0.42, 0.5, 0.35, 0.6].some(function (k) { return [0, 0.35, -0.35, 0.7, -0.7].some(function (da) { const a = Math.atan2(c.z, c.x) + da, r = Math.hypot(c.x, c.z) * k, x = Math.cos(a) * r, z = Math.sin(a) * r; if (free(x, z, 3)) { fw = { x: x, z: z }; return true; } return false; }); });
+      if (fw) {
+        claim(fw.x, fw.z, 3.5);
+        const stand = new T.Group();
+        [-0.9, 0.9].forEach(function (sz) { [-1, 1].forEach(function (sx) { const leg = new T.Mesh(new T.CylinderGeometry(0.1, 0.12, 6.4, 6), std(0xdfe6f5, { metalness: 0.5 })); leg.position.set(sx * 1.4, 3.0, sz); leg.rotation.z = -sx * 0.22; stand.add(leg); }); });
+        face(stand, fw.x, fw.z, 0, 0); world.add(stand);
+        const wheel = new T.Group(), rimM = std(0xf5c542, { metalness: 0.5, roughness: 0.3 });
+        [-0.6, 0.6].forEach(function (sz) { const r2 = new T.Mesh(new T.TorusGeometry(3.4, 0.1, 6, 40), rimM); r2.position.z = sz; wheel.add(r2); });
+        for (let k = 0; k < 8; k++) { const sp2 = new T.Mesh(new T.BoxGeometry(0.08, 6.8, 0.08), rimM); sp2.rotation.z = k * Math.PI / 8; wheel.add(sp2); }
+        bakeLocal(wheel);
+        const hub = new T.Group(); hub.add(wheel); face(hub, fw.x, fw.z, 0, 0); hub.position.y = 6.2; world.add(hub); hub.userData.keep = true;
+        const cab = new T.InstancedMesh(new T.BoxGeometry(0.8, 0.7, 0.9), std(0xffffff, { roughness: 0.5 }), 8);
+        cab.userData.keep = true; hub.add(cab);
+        const cc = new T.Color(); for (let k = 0; k < 8; k++) { cc.setHex(giftCols[k % 5]); cab.setColorAt(k, cc); }
+        const mtx = new T.Matrix4();
+        anims.push(function (dt, t) {
+          wheel.rotation.z = t * 0.25;
+          for (let k = 0; k < 8; k++) { const a = t * 0.25 + k * Math.PI / 4; mtx.makeTranslation(Math.cos(a) * 3.4, Math.sin(a) * 3.4 - 0.5, 0); cab.setMatrixAt(k, mtx); }
+          cab.instanceMatrix.needsUpdate = true;
+        });
+      }
+      // rugby pitch
+      const rp = { x: (C[0].x + C[1].x) * 0.32, z: (C[0].z + C[1].z) * 0.32 };
+      if (free(rp.x, rp.z, 3)) {
+        claim(rp.x, rp.z, 3.2);
+        const pitch = new T.Mesh(new T.PlaneGeometry(5, 3.6), std(0xe6f0e6, { roughness: 1 })); pitch.rotation.x = -Math.PI / 2; pitch.position.set(rp.x, 0.03, rp.z); world.add(pitch);
+        const g = new T.Group(), white = std(0xffffff, { roughness: 0.5 }), pad = std(0xd7263d);
+        [-0.9, 0.9].forEach(function (dx) { const p2 = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 4.4, 8), white); p2.position.set(dx, 2.2, 0); p2.castShadow = true; g.add(p2); const pd = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.9, 10), pad); pd.position.set(dx, 0.45, 0); g.add(pd); });
+        const bar = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 1.8, 8), white); bar.rotation.z = Math.PI / 2; bar.position.y = 1.7; g.add(bar);
+        g.position.set(rp.x + 2.3, 0, rp.z); g.rotation.y = Math.PI / 2; world.add(g);
+      }
+    }
+    function buildLake(c) {
+      // frozen lough under the boardwalk
+      let rad = 0; for (let i = N / 4; i < N / 2; i++) { const p = pathAt(i); rad = Math.max(rad, Math.hypot(p.x - c.x, p.z - c.z)); }
+      rad += 3.2;
+      const ice = new T.Mesh(new T.CircleGeometry(1, 56), new T.MeshStandardMaterial({ color: 0xbfe3ff, roughness: 0.12, metalness: 0.25, emissive: 0x0a2a4a, emissiveIntensity: 0.25 }));
+      ice.rotation.x = -Math.PI / 2; ice.scale.set(rad, rad * 0.8, 1); ice.position.set(c.x, 0.035, c.z); ice.receiveShadow = true; world.add(ice);
+      const bank = new T.Mesh(new T.TorusGeometry(1, 0.06, 6, 56), std(0xffffff, { roughness: 1 })); bank.rotation.x = Math.PI / 2; bank.scale.set(rad, rad * 0.8, 3); bank.position.set(c.x, 0.05, c.z); world.add(bank);
+      claim(c.x, c.z, rad * 0.85);
+      // skating penguins
+      for (let k = 0; k < 3; k++) {
+        const g = new T.Group();
+        const body = new T.Mesh(new T.SphereGeometry(0.45, 12, 8), std(0x1b2340)); body.scale.y = 1.35; body.position.y = 0.6; g.add(body);
+        const belly = new T.Mesh(new T.SphereGeometry(0.36, 12, 8), std(0xffffff)); belly.scale.y = 1.3; belly.position.set(0, 0.55, 0.15); g.add(belly);
+        const beak = new T.Mesh(new T.ConeGeometry(0.08, 0.25, 6), std(0xff9a1a)); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.95, 0.45); g.add(beak);
+        const sc = new T.Mesh(new T.TorusGeometry(0.33, 0.07, 6, 12), std(giftCols[k])); sc.rotation.x = Math.PI / 2; sc.position.y = 0.95; g.add(sc);
+        bakeLocal(g); world.add(g);
+        const r0 = rad * (0.35 + k * 0.18), sp = (k % 2 ? -1 : 1) * (0.35 + k * 0.12), ph = k * 2.1;
+        anims.push(function (dt, t) { const a = t * sp + ph; g.position.set(c.x + Math.cos(a) * r0, 0.05 + Math.abs(Math.sin(t * 6 + k)) * 0.08, c.z + Math.sin(a) * r0 * 0.75); g.rotation.y = -a + (sp > 0 ? 0 : Math.PI); g.rotation.z = Math.sin(t * 3 + k) * 0.15; });
+      }
+      // Enniskillen Castle's Watergate on the shore
+      const wga = Math.atan2(c.z, c.x) - 0.75, wgr = Math.hypot(c.x, c.z) * 0.6, wg = { x: Math.cos(wga) * wgr, z: Math.sin(wga) * wgr };
+      (function watergate() {
+        const g = new T.Group(), stone = std(0xd8d2c4, { roughness: 0.95 }), roofM = std(0x47506a, { roughness: 0.7 });
+        [-1.6, 1.6].forEach(function (dx) {
+          const t = new T.Mesh(new T.CylinderGeometry(1.05, 1.15, 6, 16), stone); t.position.set(dx, 3, 0); t.castShadow = true; g.add(t);
+          const cone = new T.Mesh(new T.ConeGeometry(1.25, 2.2, 16), roofM); cone.position.set(dx, 7.1, 0); g.add(cone);
+          const cap = new T.Mesh(new T.ConeGeometry(0.75, 0.7, 16), std(0xffffff, { roughness: 1 })); cap.position.set(dx, 7.6, 0); g.add(cap);
+          for (let w = 0; w < 2; w++) { const win = new T.Mesh(new T.BoxGeometry(0.28, 0.55, 0.1), new T.MeshStandardMaterial({ color: 0xffd877, emissive: 0xffb84a, emissiveIntensity: 0.9 })); win.position.set(dx, 2.6 + w * 1.8, 1.08); g.add(win); }
+        });
+        const wall = new T.Mesh(new T.BoxGeometry(3.2, 4.2, 1.6), stone); wall.position.y = 2.1; wall.castShadow = true; g.add(wall);
+        const arch = new T.Mesh(new T.BoxGeometry(1.1, 1.6, 0.2), std(0x2b2b33)); arch.position.set(0, 0.8, 0.82); g.add(arch);
+        if (free(wg.x, wg.z, 2.5) || true) { face(g, wg.x, wg.z, c.x, c.z); world.add(g); claim(wg.x, wg.z, 3); signSprite('🏰 Enniskillen Castle', '#47506a', '#fff', 0.6, wg.x, 9.6, wg.z); }
+      })();
+      // Devenish round tower on its island out in the lough
+      const dv = { x: c.x / Math.hypot(c.x, c.z) * 47, z: c.z / Math.hypot(c.x, c.z) * 37 };
+      (function devenish() {
+        const g = new T.Group();
+        const isl = new T.Mesh(new T.CylinderGeometry(5, 6, 1.4, 24), [std(0xc9d6ee), std(0xf2f6ff, { roughness: 1 }), std(0xc9d6ee)]); isl.position.y = -1.2; g.add(isl);
+        const tw = new T.Mesh(new T.CylinderGeometry(0.75, 0.95, 9, 14), std(0xbdb6a6, { roughness: 0.95 })); tw.position.y = 4; tw.castShadow = true; g.add(tw);
+        const cone = new T.Mesh(new T.ConeGeometry(0.95, 1.8, 14), std(0x8f897c)); cone.position.y = 9.4; g.add(cone);
+        g.position.set(dv.x, 0, dv.z); world.add(g);
+        signSprite('Devenish Round Tower', '#2d4a6b', '#fff', 0.7, dv.x, 12, dv.z);
+      })();
+      // boats bobbing on the open water
+      const nb = opts.boardId === 'lough' ? 6 : 3;
+      for (let k = 0; k < nb; k++) {
+        const g = new T.Group(); const hull = new T.Mesh(new T.CapsuleGeometry(0.7, 2.6, 4, 8), std([0x8b5a2b, 0xd7263d, 0x2463c9][k % 3])); hull.rotation.z = Math.PI / 2; hull.scale.set(1, 1, 0.6); g.add(hull);
+        const mast = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 2.6, 6), woodM); mast.position.y = 1.3; g.add(mast);
+        const sail = new T.Mesh(new T.PlaneGeometry(1.4, 1.8), std(0xffffff, { roughness: 0.8, side: T.DoubleSide })); sail.position.set(0.5, 1.6, 0); sail.rotation.y = Math.PI / 2; g.add(sail);
+        bakeLocal(g); world.add(g);
+        const a0 = Math.atan2(c.z, c.x) + (k - nb / 2) * 0.35, R0 = 50 + k * 3;
+        anims.push(function (dt, t) { const a = a0 + Math.sin(t * 0.05 + k) * 0.15; g.position.set(Math.cos(a) * R0, -1.3 + Math.sin(t * 1.4 + k) * 0.15, Math.sin(a) * R0 * 0.78); g.rotation.z = Math.sin(t * 1.1 + k) * 0.08; g.rotation.y = a; });
+      }
+    }
+    function buildPeak(c) {
+      // snowy mountains behind the climb
+      const base = outward(c, 1.3);
+      [[0, 0, 12, 5], [-5, 1.5, 9, 4], [5, 1.5, 10, 4.2], [-1.5, 4.5, 7.5, 3.6]].forEach(function (m) {
+        const dir = Math.atan2(c.z, c.x), x = base.x + Math.cos(dir + Math.PI / 2) * m[0] + Math.cos(dir) * m[1], z = base.z + Math.sin(dir + Math.PI / 2) * m[0] + Math.sin(dir) * m[1];
+        const rock = new T.Mesh(new T.ConeGeometry(m[3], m[2], 7), std(0x7d8496, { roughness: 1 })); rock.position.set(x, m[2] / 2 - 0.3, z); rock.rotation.y = rnd() * 3; rock.castShadow = true; world.add(rock);
+        const cap = new T.Mesh(new T.ConeGeometry(m[3] * 0.48, m[2] * 0.42, 7), std(0xffffff, { roughness: 1 })); cap.position.set(x, m[2] - m[2] * 0.21 - 0.3 + 0.05, z); cap.rotation.y = rock.rotation.y; world.add(cap);
+        claim(x, z, m[3]);
       });
-      const wall = new T.Mesh(new T.BoxGeometry(3.2, 4.2, 1.6), stone); wall.position.y = 2.1; wall.castShadow = true; g.add(wall);
-      const arch = new T.Mesh(new T.BoxGeometry(1.1, 1.6, 0.2), std(0x2b2b33)); arch.position.set(0, 0.8, 0.82); g.add(arch);
-      g.position.set(21.5, 0, -15); g.rotation.y = -0.7; world.add(g);
-      signSprite('🏰 Enniskillen Castle', '#47506a', '#fff', 0.6, 21.5, 9.6, -15);
-    })();
-    // Devenish round tower on its island in Lough Erne
-    (function devenish() {
+      // a log cabin and pines on the slopes
+      const cb = outward(c, 0.7);
+      if (free(cb.x, cb.z, 1.8)) {
+        const g = new T.Group(); const body = new T.Mesh(new T.BoxGeometry(2.6, 1.8, 2.2), std(0x8b5a2b, { roughness: 1 })); body.position.y = 0.9; body.castShadow = true; g.add(body);
+        const roof = new T.Mesh(new T.CylinderGeometry(0.01, 1.7, 3, 3, 1), std(0xffffff, { roughness: 1 })); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 6; roof.position.y = 2.25; g.add(roof);
+        const win = new T.Mesh(new T.BoxGeometry(0.5, 0.5, 0.08), new T.MeshStandardMaterial({ color: 0xffd877, emissive: 0xffb84a, emissiveIntensity: 1 })); win.position.set(0.6, 1.0, 1.12); g.add(win);
+        face(g, cb.x, cb.z, 0, 0); world.add(g); claim(cb.x, cb.z, 2);
+      }
+      // Cole's Monument on the hill top
+      const cm = outward(c, 0.48);
+      if (free(cm.x, cm.z, 1.4)) {
+        const col = new T.Group(), stone2 = std(0xd6d0c0, { roughness: 0.9 });
+        const base2 = new T.Mesh(new T.BoxGeometry(2.2, 1.2, 2.2), stone2); base2.position.y = 0.6; col.add(base2);
+        const shaft = new T.Mesh(new T.CylinderGeometry(0.5, 0.65, 8, 14), stone2); shaft.position.y = 5.1; shaft.castShadow = true; col.add(shaft);
+        const top = new T.Mesh(new T.CylinderGeometry(0.9, 0.9, 0.45, 14), stone2); top.position.y = 9.3; col.add(top);
+        const statue = new T.Mesh(new T.CapsuleGeometry(0.3, 0.85, 4, 8), std(0x6f7d6a, { metalness: 0.4 })); statue.position.y = 10.1; col.add(statue);
+        col.position.set(cm.x, 0, cm.z); world.add(col); claim(cm.x, cm.z, 1.6);
+        signSprite("Cole's Monument", '#4a5068', '#fff', 0.55, cm.x, 11.6, cm.z);
+      }
+    }
+    function buildWorkshop(c, kind) {
+      const wp = outward(c, 1.34);
       const g = new T.Group();
-      const isl = new T.Mesh(new T.CylinderGeometry(5, 6, 1.4, 28), [std(0xc9d6ee), std(0xf2f6ff, { roughness: 1 }), std(0xc9d6ee)]); isl.position.y = -1.2; g.add(isl);
-      const tw = new T.Mesh(new T.CylinderGeometry(0.75, 0.95, 9, 16), std(0xbdb6a6, { roughness: 0.95 })); tw.position.y = 4; tw.castShadow = true; g.add(tw);
-      const cone = new T.Mesh(new T.ConeGeometry(0.95, 1.8, 16), std(0x8f897c)); cone.position.y = 9.4; g.add(cone);
-      g.position.set(-46, 0, 18); world.add(g);
-      signSprite('Devenish Round Tower', '#2d4a6b', '#fff', 0.7, -46, 12, 18);
-    })();
-    // rugby posts and Cole's Monument
-    (function posts() {
-      const white = std(0xffffff, { roughness: 0.5 }), pad = std(0xd7263d);
-      const g = new T.Group();
-      [-1.6, 1.6].forEach(function (dx) { const p = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 7, 10), white); p.position.set(dx, 3.5, 0); p.castShadow = true; g.add(p); const pd = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 1.4, 12), pad); pd.position.set(dx, 0.7, 0); g.add(pd); });
-      const bar = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 3.2, 10), white); bar.rotation.z = Math.PI / 2; bar.position.y = 2.8; g.add(bar);
-      g.position.set(22.5, 0, 13.5); g.rotation.y = 0.9; world.add(g);
-      const col = new T.Group(), stone2 = std(0xd6d0c0, { roughness: 0.9 });
-      const base2 = new T.Mesh(new T.BoxGeometry(2.4, 1.4, 2.4), stone2); base2.position.y = 0.7; col.add(base2);
-      const shaft = new T.Mesh(new T.CylinderGeometry(0.55, 0.7, 9, 16), stone2); shaft.position.y = 5.8; shaft.castShadow = true; col.add(shaft);
-      const top = new T.Mesh(new T.CylinderGeometry(0.95, 0.95, 0.5, 16), stone2); top.position.y = 10.5; col.add(top);
-      const statue = new T.Mesh(new T.CapsuleGeometry(0.32, 0.9, 4, 10), std(0x6f7d6a, { metalness: 0.4 })); statue.position.y = 11.4; col.add(statue);
-      col.position.set(-23, 0, 11); world.add(col);
-    })();
+      if (kind === 'cave') {
+        const dome = new T.Mesh(new T.SphereGeometry(5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), std(0x3a3f2c, { roughness: 1 })); dome.scale.y = 0.95; dome.castShadow = true; g.add(dome);
+        const mouth = new T.Mesh(new T.CircleGeometry(1.9, 20, 0, Math.PI), new T.MeshStandardMaterial({ color: 0x0b1a05, emissive: 0x5aff2a, emissiveIntensity: 0.7 })); mouth.position.set(0, 0.05, 4.85); g.add(mouth);
+        const eyes = new T.Mesh(new T.BoxGeometry(1.6, 0.25, 0.1), new T.MeshStandardMaterial({ color: 0xff3030, emissive: 0xff2020, emissiveIntensity: 1.5 })); eyes.position.set(0, 1.2, 4.86); g.add(eyes);
+      } else {
+        const wallM = new T.MeshStandardMaterial({ map: windowsTex(5, 2, '#b3122a'), roughness: 0.8, emissive: 0x3a0a0a, emissiveIntensity: 0.25 }), roofM = std(0xffffff, { roughness: 1 });
+        const body = new T.Mesh(new T.BoxGeometry(8, 3.6, 4), [wallM, wallM, roofM, roofM, wallM, wallM]); body.position.y = 1.8; body.castShadow = true; body.receiveShadow = true; g.add(body);
+        const roof = new T.Mesh(new T.CylinderGeometry(0.01, 2.8, 8.4, 3, 1), std(0x1f7a3a, { roughness: 0.7 })); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 6; roof.position.y = 4.3; g.add(roof);
+        const chim = new T.Mesh(new T.BoxGeometry(0.8, 2, 0.8), std(0x8a4a3a)); chim.position.set(2.5, 5, -0.6); g.add(chim);
+        const door = new T.Mesh(new T.BoxGeometry(1.6, 2.2, 0.1), std(0xf5c542, { metalness: 0.4 })); door.position.set(0, 1.1, 2.03); g.add(door);
+      }
+      face(g, wp.x, wp.z, c.x, c.z); world.add(g); claim(wp.x, wp.z, 5.5);
+      // candy canes or slime pools along the path
+      for (let i = 3 * N / 4; i < N; i++) {
+        const p = pathAt(i + 0.5), o = outward(p, 1.12);
+        if (!free(o.x, o.z, 0.3)) continue;
+        if (kind === 'cave') { const pool = new T.Mesh(new T.CircleGeometry(0.9, 16), new T.MeshStandardMaterial({ color: 0x2a8a10, emissive: 0x5aff2a, emissiveIntensity: 0.6 })); pool.rotation.x = -Math.PI / 2; pool.position.set(o.x, 0.04, o.z); world.add(pool); }
+        else { const cane = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 2.4, 8), new T.MeshStandardMaterial({ map: stripeTex('#ffffff', '#d7263d'), roughness: 0.4 })); cane.position.set(o.x, 1.2, o.z); world.add(cane); const hook = new T.Mesh(new T.TorusGeometry(0.32, 0.14, 6, 12, Math.PI), std(0xd7263d)); hook.position.set(o.x + 0.32, 2.4, o.z); world.add(hook); }
+      }
+      // giant presents
+      for (let k = 0; k < 4; k++) {
+        const q = outward(c, 0.62 + rnd() * 0.25), x = q.x + (rnd() - 0.5) * 6, z = q.z + (rnd() - 0.5) * 6, s = 1 + rnd() * 0.9;
+        if (!free(x, z, s)) continue;
+        const box = new T.Mesh(new T.BoxGeometry(s, s, s), std(kind === 'cave' ? 0x3a5a1a : giftCols[k % 5], { roughness: 0.45 })); box.position.set(x, s / 2, z); box.rotation.y = rnd() * 3; box.castShadow = true; world.add(box);
+        const rib = new T.Mesh(new T.BoxGeometry(s * 1.03, s * 1.03, s * 0.2), std(0xf5c542, { metalness: 0.5, roughness: 0.3 })); rib.position.copy(box.position); rib.rotation.y = box.rotation.y; world.add(rib);
+        claim(x, z, s);
+      }
+      // the toy train on its own loop of track (not in the Grinch's cave)
+      if (kind !== 'cave') {
+        const tc = outward(c, 0.55), TR = 4.2;
+        if (free(tc.x, tc.z, TR - 1)) {
+          claim(tc.x, tc.z, TR + 0.8);
+          const track = new T.Mesh(new T.TorusGeometry(TR, 0.12, 4, 48), std(0x6b7088, { metalness: 0.6 })); track.rotation.x = Math.PI / 2; track.position.set(tc.x, 0.08, tc.z); world.add(track);
+          const cars = [];
+          for (let k = 0; k < 4; k++) {
+            const car = new T.Group(), col = k === 0 ? 0xd7263d : giftCols[(k + 1) % 5];
+            const body = new T.Mesh(new T.BoxGeometry(0.9, 0.7, 1.4), std(col, { roughness: 0.4 })); body.position.y = 0.55; body.castShadow = true; car.add(body);
+            if (k === 0) { const boiler = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 1.1, 10), std(0x1b2340)); boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 0.75, 0.5); car.add(boiler); const stack = new T.Mesh(new T.CylinderGeometry(0.15, 0.22, 0.6, 8), std(0x1b2340)); stack.position.set(0, 1.3, 0.8); car.add(stack); }
+            else { const load = new T.Mesh(new T.BoxGeometry(0.6, 0.5, 0.6), std(giftCols[k % 5])); load.position.y = 1.1; car.add(load); }
+            [-0.45, 0.45].forEach(function (sx) { [-0.45, 0.45].forEach(function (sz) { const wh = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.1, 10), std(0x111111)); wh.rotation.z = Math.PI / 2; wh.position.set(sx, 0.2, sz); car.add(wh); }); });
+            bakeLocal(car); world.add(car); cars.push(car);
+          }
+          const puff = [];
+          anims.push(function (dt, t) {
+            cars.forEach(function (car, k) { const a = t * 0.55 - k * 0.38; car.position.set(tc.x + Math.cos(a) * TR, Math.abs(Math.sin(t * 9 + k)) * 0.04, tc.z + Math.sin(a) * TR); car.rotation.y = -a; });
+            if (Math.random() < dt * 3) { const e = cars[0].position; burst(e.x, e.z, 'rgba(230,236,255,1)', 2, 0.15, 1.9); }
+            void puff;
+          });
+        }
+      }
+    }
+    ZONES.forEach(function (z, zi) {
+      const c = C[zi];
+      if (z === 'village') buildVillage(c); else if (z === 'lake') buildLake(c); else if (z === 'peak') buildPeak(c); else buildWorkshop(c, z === 'cave' ? 'cave' : z);
+    });
+    // rails round the edge for the North Pole Express
+    if (theme.decor === 'rail') {
+      const railMat = std(0x8a8fa8, { metalness: 0.7, roughness: 0.3 });
+      for (let side = -1; side <= 1; side += 2) { const pts = []; for (let k = 0; k < 120; k++) { const a = k / 120 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(a) * (37.5 + side * 0.6), 0.08, Math.sin(a) * (28 + side * 0.6))); } world.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 240, 0.1, 4, true), railMat)); }
+    }
+    // fill the gaps with trees and snowmen
+    for (let k = 0, made = 0; k < 400 && made < 34; k++) {
+      const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()), x = Math.cos(a) * rr * 37, z = Math.sin(a) * rr * 27.5;
+      if (!free(x, z, 1.4)) continue;
+      made++; claim(x, z, 1.4);
+      if (theme.decor === 'grinch' && made % 3 === 0) { const t = makeTree(0.55, 0, 0x3a5a1a); t.position.set(x, 0, z); world.add(t); }
+      else if (made % 5 === 1) snowman(x, z, 0.6);
+      else { const t = makeTree(0.4 + rnd() * 0.3, made % 4 === 0 ? 6 : 0); t.position.set(x, 0, z); t.rotation.y = rnd() * 3; world.add(t); }
+    }
 
     // ---------- bake all the static scenery into a handful of draw calls ----------
     const bulbs = { pos: [], base: [], phase: [], speed: [] };
+    function matKey(m) {
+      return [m.type, m.color ? m.color.getHex() : '', m.emissive ? m.emissive.getHex() : '', m.emissiveIntensity, m.roughness, m.metalness, m.map ? m.map.uuid : '', m.transparent, m.opacity, m.side, m.depthWrite].join('|');
+    }
+    // merge many meshes (by material) into a few; matrices are the meshes' world matrices
+    function bakeMeshes(list) {
+      const buckets = {}, out = [];
+      list.forEach(function (o) { const key = matKey(o.material) + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0); (buckets[key] = buckets[key] || { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, list: [] }).list.push(o); });
+      Object.keys(buckets).forEach(function (k) {
+        const b = buckets[k], useUv = !!b.mat.map, parts = [];
+        let count = 0;
+        b.list.forEach(function (o) {
+          if (!o.geometry.attributes.normal) return;
+          const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+          g.applyMatrix4(o.matrixWorld);
+          if (o.matrixWorld.determinant() < 0) {
+            ['position', 'normal', 'uv'].forEach(function (n) { const at = g.attributes[n]; if (!at) return; const s2 = at.itemSize, arr = at.array; for (let i = 0; i < arr.length; i += s2 * 3) for (let j = 0; j < s2; j++) { const t = arr[i + s2 + j]; arr[i + s2 + j] = arr[i + 2 * s2 + j]; arr[i + 2 * s2 + j] = t; } });
+          }
+          parts.push(g); count += g.attributes.position.count;
+        });
+        if (!count) return;
+        const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = useUv ? new Float32Array(count * 2) : null;
+        let off = 0;
+        parts.forEach(function (g) { pos.set(g.attributes.position.array, off * 3); nor.set(g.attributes.normal.array, off * 3); if (uv && g.attributes.uv) uv.set(g.attributes.uv.array, off * 2); off += g.attributes.position.count; g.dispose(); });
+        const mg = new T.BufferGeometry();
+        mg.setAttribute('position', new T.BufferAttribute(pos, 3)); mg.setAttribute('normal', new T.BufferAttribute(nor, 3)); if (uv) mg.setAttribute('uv', new T.BufferAttribute(uv, 2));
+        mg.computeBoundingSphere();
+        const mesh = new T.Mesh(mg, b.mat); mesh.castShadow = b.cast; mesh.receiveShadow = b.recv; mesh.matrixAutoUpdate = false;
+        out.push(mesh);
+      });
+      return out;
+    }
     (function mergeStatic() {
       scene.updateMatrixWorld(true);
-      const buckets = {}, dead = [];
-      function matKey(m) {
-        return [m.type, m.color ? m.color.getHex() : '', m.emissive ? m.emissive.getHex() : '', m.emissiveIntensity, m.roughness, m.metalness, m.map ? m.map.uuid : '', m.transparent, m.opacity, m.side, m.depthWrite].join('|');
-      }
+      const list = [], dead = [];
       (function walk(o) {
         if (o.userData.keep) return;
         if (o.userData.bulb) {
@@ -297,39 +559,11 @@
           bulbs.pos.push(v.x, v.y, v.z); bulbs.base.push(c.r, c.g, c.b); bulbs.phase.push(rnd() * 6.28); bulbs.speed.push(1.5 + rnd() * 3);
           dead.push(o); return;
         }
-        if (o.isMesh && !Array.isArray(o.material) && o.geometry.attributes.position && o.geometry.attributes.normal) {
-          const key = matKey(o.material) + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0);
-          (buckets[key] = buckets[key] || { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, list: [] }).list.push(o);
-          dead.push(o);
-        }
+        if (o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.geometry.attributes.position && o.geometry.attributes.normal) { list.push(o); dead.push(o); }
         o.children.slice().forEach(walk);
       })(world);
-      Object.keys(buckets).forEach(function (k) {
-        const b = buckets[k], useUv = !!b.mat.map, parts = [];
-        let count = 0;
-        b.list.forEach(function (o) {
-          const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-          g.applyMatrix4(o.matrixWorld);
-          if (o.matrixWorld.determinant() < 0) { // mirrored: flip the triangle winding
-            ['position', 'normal', 'uv'].forEach(function (n) { const a = g.attributes[n]; if (!a) return; const s2 = a.itemSize, arr = a.array; for (let i = 0; i < arr.length; i += s2 * 3) for (let j = 0; j < s2; j++) { const t = arr[i + s2 + j]; arr[i + s2 + j] = arr[i + 2 * s2 + j]; arr[i + 2 * s2 + j] = t; } });
-          }
-          parts.push(g); count += g.attributes.position.count;
-        });
-        const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = useUv ? new Float32Array(count * 2) : null;
-        let off = 0;
-        parts.forEach(function (g) {
-          pos.set(g.attributes.position.array, off * 3); nor.set(g.attributes.normal.array, off * 3);
-          if (uv) { if (g.attributes.uv) uv.set(g.attributes.uv.array, off * 2); }
-          off += g.attributes.position.count; g.dispose();
-        });
-        const mg = new T.BufferGeometry();
-        mg.setAttribute('position', new T.BufferAttribute(pos, 3)); mg.setAttribute('normal', new T.BufferAttribute(nor, 3)); if (uv) mg.setAttribute('uv', new T.BufferAttribute(uv, 2));
-        mg.computeBoundingSphere();
-        const mesh = new T.Mesh(mg, b.mat); mesh.castShadow = b.cast; mesh.receiveShadow = b.recv; mesh.matrixAutoUpdate = false;
-        scene.add(mesh);
-      });
+      bakeMeshes(list).forEach(function (m) { world.add(m); });
       dead.forEach(function (o) { if (o.parent) o.parent.remove(o); });
-      // drop groups that are now empty
       (function prune(o) { o.children.slice().forEach(function (c) { prune(c); if (c.isGroup && !c.children.length && c.parent) c.parent.remove(c); }); })(world);
     })();
     const bulbGeo = new T.BufferGeometry();
@@ -339,9 +573,9 @@
     scene.add(bulbPts);
 
     // ---------- snow ----------
-    const SNOW = 900;
+    const SNOW = 1100;
     const snowPos = new Float32Array(SNOW * 3), snowVel = new Float32Array(SNOW);
-    for (let i = 0; i < SNOW; i++) { snowPos[i * 3] = (rnd() - 0.5) * 90; snowPos[i * 3 + 1] = rnd() * 40; snowPos[i * 3 + 2] = (rnd() - 0.5) * 70; snowVel[i] = 1.2 + rnd() * 2.2; }
+    for (let i = 0; i < SNOW; i++) { snowPos[i * 3] = (rnd() - 0.5) * 110; snowPos[i * 3 + 1] = rnd() * 44; snowPos[i * 3 + 2] = (rnd() - 0.5) * 84; snowVel[i] = 1.2 + rnd() * 2.2; }
     const snowGeo = new T.BufferGeometry(); snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
     const snowMat = new T.PointsMaterial({ color: 0xffffff, size: 0.35, map: glowTex('rgba(255,255,255,1)'), transparent: true, depthWrite: false, opacity: 0.9 });
     const snow = new T.Points(snowGeo, snowMat); scene.add(snow);
@@ -418,14 +652,16 @@
       }
       pLive = 2.2;
     }
+    function burst2(tile, color, count, power) { burst(tile.x, tile.z, color, count, power, (tile.y || 0) + 1.2); }
     const floatTexts = [];
     function floatText(text, x, z, bg) {
-      const lt = labelTex(text, bg || '#142046', '#fff'); const s = sprite(lt.tex, 1); s.scale.set(lt.aspect * 1.1, 1.1, 1); s.position.set(x, 3.5, z); scene.add(s);
+      let fy = 3.5; for (let i = 0; i < tiles.length; i++) if (Math.abs(tiles[i].x - x) < 0.01 && Math.abs(tiles[i].z - z) < 0.01) { fy += tiles[i].y; break; }
+      const lt = labelTex(text, bg || '#142046', '#fff'); const s = sprite(lt.tex, 1); s.scale.set(lt.aspect * 1.1, 1.1, 1); s.position.set(x, fy, z); scene.add(s);
       floatTexts.push({ s: s, age: 0, life: 2.6 });
     }
 
     // ---------- camera rig ----------
-    const camPos = new T.Vector3(0, 30, 34), camLook = new T.Vector3(0, 0, 0);
+    const camPos = new T.Vector3(0, 42, 44), camLook = new T.Vector3(0, 0, 0);
     const wantPos = new T.Vector3(), wantLook = new T.Vector3();
     let orbit = 0;
 
@@ -434,9 +670,9 @@
     const posCache = {};
     function pawnTarget(tid, tile, order, count) {
       const t = tiles[tile] || tiles[0];
-      if (count <= 1) return { x: t.x, z: t.z };
+      if (count <= 1) return { x: t.x, y: t.y, z: t.z };
       const a = order / count * Math.PI * 2 + Math.PI / 4, r = 0.95;
-      return { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r };
+      return { x: t.x + Math.cos(a) * r, y: t.y, z: t.z + Math.sin(a) * r };
     }
 
     let stateAt = 0;
@@ -452,18 +688,19 @@
       const st = state, clock = st.clock + (st.paused ? 0 : Math.min(400, Math.max(0, performance.now() - stateAt))), tsec = now / 1000;
       // twinkle
       twinkles.forEach(function (tw) { tw.m.rotation.y += dt * 1.2; });
+      for (let i = 0; i < anims.length; i++) anims[i](dt, tsec);
       { const a = bulbCol.array, nb = bulbs.phase.length; for (let i = 0; i < nb; i++) { const f = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tsec * bulbs.speed[i] + bulbs.phase[i])); a[i * 3] = bulbs.base[i * 3] * f; a[i * 3 + 1] = bulbs.base[i * 3 + 1] * f; a[i * 3 + 2] = bulbs.base[i * 3 + 2] * f; } bulbCol.needsUpdate = true; }
       // snow
       const p = snowGeo.attributes.position.array, blizz = st.blizzard ? 2.6 : 1;
-      for (let i = 0; i < SNOW; i++) { p[i * 3 + 1] -= snowVel[i] * dt * blizz; p[i * 3] += Math.sin(tsec + i) * dt * 0.4 + (blizz > 1 ? dt * 6 : 0); if (p[i * 3 + 1] < -1) { p[i * 3 + 1] = 38; p[i * 3] = (Math.random() - 0.5) * 90; } if (p[i * 3] > 45) p[i * 3] = -45; }
+      for (let i = 0; i < SNOW; i++) { p[i * 3 + 1] -= snowVel[i] * dt * blizz; p[i * 3] += Math.sin(tsec + i) * dt * 0.4 + (blizz > 1 ? dt * 6 : 0); if (p[i * 3 + 1] < -1) { p[i * 3 + 1] = 42; p[i * 3] = (Math.random() - 0.5) * 110; } if (p[i * 3] > 55) p[i * 3] = -55; }
       snowGeo.attributes.position.needsUpdate = true;
       snowMat.size = blizz > 1 ? 0.5 : 0.35;
       // tiles bounce
       tiles.forEach(function (t) { if (t.bump > 0) { t.bump = Math.max(0, t.bump - dt * 2.5); t.group.position.y = Math.sin(t.bump * Math.PI) * 0.6; t.group.scale.setScalar(1 + Math.sin(t.bump * Math.PI) * 0.25); } });
       // star
-      if (st.star !== starIdx) { starFrom = tiles[starIdx] ? { x: tiles[starIdx].x, z: tiles[starIdx].z } : null; starIdx = st.star; starFlyStart = now; }
+      if (st.star !== starIdx) { starFrom = tiles[starIdx] ? { x: tiles[starIdx].x, y: tiles[starIdx].y, z: tiles[starIdx].z } : null; starIdx = st.star; starFlyStart = now; }
       const sT = tiles[starIdx] || tiles[0];
-      let sx = sT.x, sz = sT.z, sy = 2.6 + Math.sin(tsec * 2) * 0.25;
+      let sx = sT.x, sz = sT.z, sy = sT.y + 2.6 + Math.sin(tsec * 2) * 0.25;
       if (starFrom && now - starFlyStart < 1600) { const k = ease((now - starFlyStart) / 1600); sx = starFrom.x + (sT.x - starFrom.x) * k; sz = starFrom.z + (sT.z - starFrom.z) * k; sy += Math.sin(k * Math.PI) * 9; }
       star.position.set(sx, sy, sz); starMesh.rotation.y += dt * 1.6; starGlow.material.opacity = 0.65 + Math.sin(tsec * 3) * 0.2;
       // pawns
@@ -478,26 +715,27 @@
         const g = pawns[t.id];
         let tile = st.pos[t.id] || 0; if (turn && turn.team === t.id && (turn.sub === 'roll' || turn.sub === 'hype' || turn.sub === 'move')) tile = turn.from;
         const list = byTile[tile] || [t.id], tgt = pawnTarget(t.id, tile, list.indexOf(t.id), list.length);
-        let x = tgt.x, z = tgt.z, y = 0, sq = 1;
+        let x = tgt.x, z = tgt.z, y = tgt.y || 0, sq = 1;
         if (turn && turn.team === t.id && turn.sub === 'move' && turn.path && turn.path.length) {
           const el = clock - turn.moveStart, stepMs = st.stepMs || 380;
           const step = Math.floor(el / stepMs), frac = Math.max(0, Math.min(1, (el % stepMs) / stepMs));
           if (step < turn.path.length) {
             const fromTile = step === 0 ? turn.from : turn.path[step - 1], toTile = turn.path[step];
             const A = tiles[fromTile], B = tiles[toTile];
-            x = A.x + (B.x - A.x) * frac; z = A.z + (B.z - A.z) * frac; y = Math.sin(frac * Math.PI) * 1.6;
+            x = A.x + (B.x - A.x) * frac; z = A.z + (B.z - A.z) * frac; y = A.y + (B.y - A.y) * frac + Math.sin(frac * Math.PI) * (1.6 + Math.abs(B.y - A.y) * 0.5);
             sq = frac > 0.85 ? 1 - (frac - 0.85) * 1.6 : 1;
             const key = t.id + ':' + step; if (posCache.lastStep !== key && frac > 0.9) { posCache.lastStep = key; B.bump = 1; if (api.onStep) api.onStep(); }
-          } else { const B = tiles[turn.path[turn.path.length - 1]]; x = B.x; z = B.z; }
+          } else { const B = tiles[turn.path[turn.path.length - 1]]; x = B.x; z = B.z; y = B.y; }
         }
         const isActive = turn && turn.team === t.id;
         if (!(turn && turn.team === t.id && turn.sub === 'move')) {
           // ease toward resting spot (handles warps and swaps smoothly)
           const cur = g.position; if (!fresh) { x = cur.x + (x - cur.x) * Math.min(1, dt * 6); z = cur.z + (z - cur.z) * Math.min(1, dt * 6); }
-          if (isActive) y = Math.abs(Math.sin(tsec * 4)) * 0.45;
+          const cur2 = g.position; if (!fresh) y = (cur2.y - 0.28) + (y - (cur2.y - 0.28)) * Math.min(1, dt * 6);
+          if (isActive) y += Math.abs(Math.sin(tsec * 4)) * 0.45;
           const inDuel = turn && (turn.sub === 'duel' || turn.sub === 'duelres') && turn.duel && (turn.duel.a === t.id || turn.duel.b === t.id);
-          if (inDuel) { y = Math.abs(Math.sin(tsec * 9 + t.id)) * 0.7; x += Math.sin(tsec * 21 + t.id) * 0.06; }
-          if (turn && turn.sub === 'duelres' && turn.duelRes && turn.duelRes.win === t.id) y = Math.abs(Math.sin(tsec * 6)) * 1.4;
+          if (inDuel) { y = (tgt.y || 0) + Math.abs(Math.sin(tsec * 9 + t.id)) * 0.7; x += Math.sin(tsec * 21 + t.id) * 0.06; }
+          if (turn && turn.sub === 'duelres' && turn.duelRes && turn.duelRes.win === t.id) y = (tgt.y || 0) + Math.abs(Math.sin(tsec * 6)) * 1.4;
           if (isActive && turn.sub === 'land' && turn.space === 'red') x += Math.sin(tsec * 40) * 0.08;
         }
         if (Math.abs(g.position.x - x) + Math.abs(g.position.y - y - 0.28) + Math.abs(g.position.z - z) > 0.002) moving = true;
@@ -516,14 +754,14 @@
         if (turn && turn.sub === 'land') {
           const tile = tiles[st.pos[turn.team]] || tiles[0];
           const colHex = '#' + (SPACE_COL[tiles[turn.to] ? tiles[turn.to].type : 'blue'] || 0x2f6fd6).toString(16).padStart(6, '0');
-          burst(tile.x, tile.z, colHex, 36, 1);
-          if (turn.star === 'bought') { burst(tile.x, tile.z, 'rgba(255,210,70,1)', 80, 1.8); floatText('⭐ STAR!', tile.x, tile.z, '#c99a12'); }
-          if (turn.star === 'stolen') { burst(tile.x, tile.z, 'rgba(180,140,255,1)', 80, 1.8); floatText('🦹 STAR STOLEN!', tile.x, tile.z, '#4a4c7a'); }
+          burst2(tile, colHex, 36, 1);
+          if (turn.star === 'bought') { burst2(tile, 'rgba(255,210,70,1)', 80, 1.8); floatText('⭐ STAR!', tile.x, tile.z + 0,  '#c99a12'); }
+          if (turn.star === 'stolen') { burst2(tile, 'rgba(180,140,255,1)', 80, 1.8); floatText('🦹 STAR STOLEN!', tile.x, tile.z, '#4a4c7a'); }
           if (turn.space === 'red') floatText('😈 Grinch!', tile.x, tile.z, '#d0263c');
         }
         if (turn && turn.sub === 'hype') { const tile = tiles[turn.from] || tiles[0]; floatText('📣 CHEER vs JINX 🧊', tile.x, tile.z, '#142046'); }
-        if (turn && turn.sub === 'duel' && turn.duel) { const tile = tiles[st.pos[turn.team]] || tiles[0]; floatText('⚔️ SNOWBALL DUEL!', tile.x, tile.z, '#d0263c'); burst(tile.x, tile.z, 'rgba(255,255,255,1)', 50, 1.2); }
-        if (turn && turn.sub === 'duelres' && turn.duelRes) { const wt = tiles[st.pos[turn.duelRes.win]] || tiles[0]; burst(wt.x, wt.z, 'rgba(255,210,70,1)', 70, 1.6); floatText('⚔️ ' + (st.teams.find(function (x) { return x.id === turn.duelRes.win; }) || {}).name + ' WINS!', wt.x, wt.z, '#c99a12'); }
+        if (turn && turn.sub === 'duel' && turn.duel) { const tile = tiles[st.pos[turn.team]] || tiles[0]; floatText('⚔️ SNOWBALL DUEL!', tile.x, tile.z, '#d0263c'); burst2(tile, 'rgba(255,255,255,1)', 50, 1.2); }
+        if (turn && turn.sub === 'duelres' && turn.duelRes) { const wt = tiles[st.pos[turn.duelRes.win]] || tiles[0]; burst2(wt, 'rgba(255,210,70,1)', 70, 1.6); floatText('⚔️ ' + (st.teams.find(function (x) { return x.id === turn.duelRes.win; }) || {}).name + ' WINS!', wt.x, wt.z, '#c99a12'); }
         if (turn && turn.sub === 'move') diceLand = now;
         lastTurnKey = tKey;
       }
@@ -569,12 +807,12 @@
         const toCentre = Math.atan2(-focus.x, -focus.z);
         const back = toCentre + Math.PI;
         // stand behind the pawn, looking past it toward the tree, high enough to see where it's heading
-        wantPos.set(focus.x + Math.sin(back) * 10.5, 12.5, focus.z + Math.cos(back) * 10.5);
-        wantLook.set(focus.x * 0.82, 1.4, focus.z * 0.82);
+        wantPos.set(focus.x + Math.sin(back) * 11, 12.5 + focus.y * 0.8, focus.z + Math.cos(back) * 11);
+        wantLook.set(focus.x * 0.8, 1.4 + focus.y * 0.6, focus.z * 0.8);
       } else {
         const a = Math.sin(orbit) * 0.35;
-        wantPos.set(Math.sin(a) * 34, 31, Math.cos(a) * 34);
-        wantLook.set(0, -1, 2);
+        wantPos.set(Math.sin(a) * 44, 42, Math.cos(a) * 44);
+        wantLook.set(0, -2, 3);
       }
       const k = 1 - Math.pow(0.0025, dt);
       camPos.lerp(wantPos, k * 0.9); camLook.lerp(wantLook, k);

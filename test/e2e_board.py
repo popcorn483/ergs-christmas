@@ -29,6 +29,7 @@ def run(gfx):
             h.evaluate(f'(() => {{ const g = {G}; g.activeList().forEach(p => p.stash = 6000); if (g.stage === "earn") g.skipStage(); }})()')
             h.wait_for_function(f'{G}.turn && {G}.turn.sub === "roll"', timeout=10000)
         skip_to_board()
+        h.evaluate(f'(() => {{ const g = {G}, orig = g.resolveDuel; g.resolveDuel = function () {{ orig.apply(this, arguments); window.__duelRes = JSON.stringify(this.turn.duelRes); }}; }})()')
         pid_of = {i: ps[i].evaluate('window.__ERGS.PL.pid') for i in range(4)}
         def page_of(pid): return next(ps[i] for i in range(4) if pid_of[i] == pid)
         turns = 0; t0 = time.time()
@@ -83,6 +84,7 @@ def run(gfx):
                 if 'card-shot' not in seen: seen.add('card-shot'); h.screenshot(path=f'{SHOTS}/B_{gfx}_card.png'); ps[1].screenshot(path=f'{SHOTS}/B_{gfx}_card_phone.png')
                 skip_to_board()
             time.sleep(0.12)
+        if h.evaluate('!!window.__duelRes'): seen.add('duelres')
         # star thief: put a team on the space before a thief, give the rival a star
         res = h.evaluate(f'''(() => {{ const g = {G}; const sp = g.board.spaces; const ti = sp.indexOf('thief');
             if (!g.turn) return 'no turn'; const t = g.turn; const other = g.teams.find(x => x.id !== t.team).id;
