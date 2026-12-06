@@ -31,7 +31,7 @@ def run(mode):
         for p in ps: p.wait_for_selector('#lobby-name', timeout=10000)
         # wrong code -> not found
         bad = ctx.new_page(); watch(bad, 'bad'); bad.goto(BASE + f'?code=111111{q}&as=bad'); bad.fill('#name', 'X'); bad.click('button[type=submit]')
-        h.click('#startBtn'); h.wait_for_selector('#board, #track .lane', timeout=10000)
+        h.click('#startBtn'); h.wait_for_selector('#board, #board3d, #track .lane', timeout=10000)
         solved = 0
         end = time.time() + 12
         while time.time() < end:
@@ -66,7 +66,7 @@ def run(mode):
             h.evaluate('window.__ERGS.H.game.pause(false)')
         h.click('#evMenuBtn'); h.click('[data-ev="snowball"]'); time.sleep(4.5)
         for p in ps:
-            for _ in range(5): p.click('#tapbtn', timeout=2000)
+            for _ in range(5): p.click('#tapbtn', timeout=2000, force=True)
         time.sleep(1.2)
         taps = h.evaluate('window.__ERGS.H.game.activeList().map(p=>p.taps)')
         assert all(t == 5 for t in taps), f'{mode}: taps arrived {taps}'

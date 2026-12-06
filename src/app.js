@@ -7,10 +7,52 @@
   const YEAR = new Date().getFullYear();
   const SHAPES = ['▲', '◆', '●', '■'];
   const KEYS = ['A', 'B', 'C', 'D'];
-  const CREST = '<div class="crest" aria-hidden="true"><svg viewBox="0 0 64 72"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#f5c542"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>' +
+  let CREST = '<div class="crest" aria-hidden="true"><svg viewBox="0 0 64 72"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#f5c542"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>' +
     '<path d="M32 2 60 10v24c0 18-13 30-28 36C17 64 4 52 4 34V10z" fill="url(#cg)"/><path d="M32 7.5 55 14v20c0 15-10.6 25-23 30.5C19.6 59 9 49 9 34V14z" fill="#0e1f4d"/>' +
     '<g stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M32 16v26M20.7 22.5l22.6 13M20.7 35.5l22.6-13"/><path d="M28.5 18.5 32 22l3.5-3.5M28.5 39.5 32 36l3.5 3.5M21 27.5l4.8 1.3-1.3 4.8M43 27.5l-4.8 1.3 1.3 4.8" stroke-width="2"/></g>' +
     '<text x="32" y="56.5" text-anchor="middle" font-family="ERGS Display, Arial Black, sans-serif" font-weight="900" font-size="10.5" letter-spacing=".5" fill="#f5c542">ERGS</text></svg></div>';
+
+  // ---------- school branding: real crest + colours ----------
+  // The teacher can upload the real crest in set-up. It is kept on this computer only
+  // (localStorage) and shown on the teacher's screens; pupils' phones keep the light SVG crest.
+  const CREST_SVG = CREST;
+  function crestData() { try { const d = localStorage.getItem('ergs.crest'); return d && /^data:image\/(png|jpeg|webp);base64,/.test(d) ? d : ''; } catch (e) { return ''; } }
+  function useCrest(d) {
+    CREST = d ? '<div class="crest real" aria-hidden="true"><img src="' + d + '" alt=""></div>' : CREST_SVG;
+    Array.prototype.forEach.call(document.querySelectorAll('.crest'), function (c) { c.outerHTML = CREST; });
+  }
+  function hostCrest() { const d = crestData(); if (d) useCrest(d); }
+  function crestFromFile(file, done) {
+    if (!file || !/^image\//.test(file.type)) return done('Please choose an image file (PNG or JPG).');
+    const fr = new FileReader();
+    fr.onerror = function () { done('Could not read that file.'); };
+    fr.onload = function () {
+      const img = new Image();
+      img.onerror = function () { done('That image could not be opened.'); };
+      img.onload = function () {
+        const k = Math.min(1, 160 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const d = c.toDataURL('image/png');
+        try { localStorage.setItem('ergs.crest', d); } catch (e) { return done('Could not save the crest on this computer.'); }
+        useCrest(d); done(null);
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function hexToRgb(h) { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function mixHex(h, t, k) { const a = hexToRgb(h), b = hexToRgb(t); if (!a || !b) return h; return '#' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0'); }).join(''); }
+  let themeKey = '';
+  function applyTheme(c) {
+    c = c || {};
+    const accent = hexToRgb(c.accent) ? c.accent : '#f5c542', base = hexToRgb(c.base) ? c.base : '#0b1838';
+    const key = accent + base; if (key === themeKey) return; themeKey = key;
+    const r = document.documentElement.style;
+    r.setProperty('--gold', accent); r.setProperty('--gold-l', mixHex(accent, '#ffffff', 0.45)); r.setProperty('--gold-d', mixHex(accent, '#000000', 0.3));
+    r.setProperty('--night', mixHex(base, '#000000', 0.3)); r.setProperty('--night2', base); r.setProperty('--night3', mixHex(base, '#ffffff', 0.08));
+    r.setProperty('--sky', base);
+  }
 
   // ---------- utils ----------
   function $(s, el) { return (el || document).querySelector(s); }
@@ -303,6 +345,7 @@
     const first = !PL.view;
     const prev = PL.view;
     PL.view = v;
+    if (v.theme) applyTheme(v.theme);
     const t = nowMs();
     PL.recvAt = t;
     if (first) {
@@ -816,10 +859,27 @@
   }
 
   // ----- party board (player) -----
+  // CSS 3D dice (no WebGL needed — works on every phone)
+  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  const DIE_ROT = { 1: 'rotateX(0deg) rotateY(0deg)', 6: 'rotateY(180deg)', 3: 'rotateY(-90deg)', 4: 'rotateY(90deg)', 2: 'rotateX(-90deg)', 5: 'rotateX(90deg)' };
+  function die3d(value, cls) {
+    const faces = [[1, 'f1'], [6, 'f6'], [3, 'f3'], [4, 'f4'], [2, 'f2'], [5, 'f5']].map(function (f) {
+      return '<div class="face ' + f[1] + '">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (k) { return '<i' + (PIPS[f[0]].indexOf(k) !== -1 ? ' class="on' + (f[0] === 1 ? ' red' : '') + '"' : '') + '></i>'; }).join('') + '</div>';
+    }).join('');
+    return '<div class="die3d ' + (cls || '') + '" aria-hidden="true"><div class="cube"' + (value ? ' data-v="' + value + '"' : '') + '>' + faces + '</div></div>';
+  }
+  function landDice(root) {
+    $all('.die3d .cube[data-v]', root).forEach(function (c, i) {
+      const v = +c.dataset.v;
+      c.style.transform = 'rotateX(' + (720 + 30) + 'deg) rotateY(' + (540 + 40) + 'deg)';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { c.style.transition = 'transform ' + (0.9 + i * 0.15) + 's cubic-bezier(.2,1.25,.4,1)'; c.style.transform = DIE_ROT[v] + ' rotateX(-14deg) rotateY(18deg)'; }); });
+    });
+  }
+
   function rRoll(m) {
     const v = PL.view;
     m.innerHTML = '<div class="ev" role="alert"><div class="badge">Round ' + v.round + ' of ' + v.rounds + '</div><h2>🎲 You\'re the captain!</h2><p style="font-weight:700;margin:0">Roll the dice for Team ' + esc(teamDef(v.me.team).name) + '</p>' +
-      '<button type="button" class="tapbtn" id="rollbtn" data-autofocus aria-label="Roll the dice"><span id="diceface" style="font-size:2.4em">🎲</span><br>ROLL!</button>' +
+      die3d(0, 'spinning') + '<button type="button" class="tapbtn" id="rollbtn" data-autofocus aria-label="Roll the dice" style="width:min(60vw,240px)"><span id="diceface" class="sr">🎲</span>ROLL!</button>' +
       (v.turn.items && v.turn.items.length ? '<div class="card" style="width:100%"><b>🏪 Use an item instead?</b><div class="row" style="justify-content:center;margin-top:8px">' + v.turn.items.map(function (it) { const I = E.ITEMS[it]; return '<button type="button" class="btn gt itembtn" data-item="' + it + '">' + I.emoji + ' ' + esc(I.name) + '<small class="muted"> ' + esc(I.desc) + '</small></button>'; }).join('') + '</div></div>' : '') +
       '<div class="muted">Auto-roll in <span id="roll-left"></span>s</div></div>';
     const b = $('#rollbtn', m), face = $('#diceface', m);
@@ -837,12 +897,14 @@
       const td = teamDef(t.team);
       main = '<div class="badge" style="background:' + td.color + ';color:#fff">' + td.emblem + ' Team ' + esc(td.name) + '\'s turn</div>';
       if (t.sub === 'roll') main += '<h2>' + esc(t.captainName) + ' is rolling…</h2><div style="font-size:90px" aria-hidden="true">🎲</div>';
-      else if (t.sub === 'move') main += '<h2>' + (t.item ? E.ITEMS[t.item].emoji + ' ' + esc(E.ITEMS[t.item].name) + '! ' : '') + (t.item === 'warp' ? 'Flying to the Star!' : 'Moving ' + t.dice + '!') + '</h2><div class="dice-big" aria-hidden="true">' + (t.dice2 ? t.dice2.join('+') : t.dice) + '</div>';
+      else if (t.sub === 'move') main += '<h2>' + (t.item ? E.ITEMS[t.item].emoji + ' ' + esc(E.ITEMS[t.item].name) + '! ' : '') + (t.item === 'warp' ? 'Flying to the Star!' : 'Moving ' + t.dice + '!') + '</h2>' +
+        (t.dice2 ? '<div class="row" style="justify-content:center;gap:28px">' + die3d(t.dice2[0]) + die3d(t.dice2[1]) + '</div>' : (t.item === 'golden' || t.item === 'warp') ? '<div class="dice-big" aria-hidden="true">' + t.dice + '</div>' : die3d(t.dice));
       else main += '<h2>' + (t.star === 'bought' ? '⭐ STAR! ⭐' : 'Landed!') + '</h2><div class="card" style="width:100%;display:grid;gap:6px">' + (t.lines || []).map(function (l) { return '<div style="font-weight:800">' + esc(l) + '</div>'; }).join('') + '</div>';
     } else main = '<h2>Team game coming up…</h2>';
     m.innerHTML = '<div class="ev" role="status"><div class="muted">Round ' + v.round + ' of ' + v.rounds + ' · eyes on the big screen!</div>' + main +
       '<div class="card" style="width:100%"><div class="row" style="justify-content:space-around"><div><div class="display" style="font-size:1.8em">⭐ ' + (mine.stars || 0) + '</div><div class="muted">team stars</div></div><div><div class="display" style="font-size:1.8em">❄️ ' + fmtNum(mine.score || 0) + '</div><div class="muted">team snowflakes</div></div></div>' +
       '<p class="muted" style="margin:8px 0 0">A star costs your team <b>' + fmtNum(v.starCost || 0) + '</b> ❄️ when you pass it on the board.' + (v.lastChance ? ' <b class="gold-l">🔥 Last 3 rounds — spaces are worth double!</b>' : '') + '</p></div>' + reactBar() + '</div>';
+    landDice(m);
     bindReact(m);
   }
 
@@ -1081,6 +1143,7 @@
   const DEFAULT_SETTINGS = { length: 'standard', board: 'random', reactions: true, teamNames: [], mode: 'party', rounds: 8, earnSec: 40, eventFreq: 'lots', teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, teamChoice: false, safeNames: false, types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs'], customText: '' };
 
   function renderSetup(msg) {
+    hostCrest();
     teardownPlayer();
     if (H) teardownHost();
     const s = Object.assign({}, DEFAULT_SETTINGS, load('ergsxmas-settings', {}));
@@ -1115,6 +1178,11 @@
       '<div class="field" style="margin-top:6px"><span>Pupil names</span>' + seg('s-names', [['typed', '✍️ Pupils type their name'], ['festive', '🎄 Festive generator'], ['film', '🎬 Film characters'], ['funny', '🤪 Funny names']], s.nameMode || (s.safeNames ? 'festive' : 'typed')) + '<div class="help" id="namesDesc"></div>' +
         '<label class="field" style="margin:8px 0 0"><span>Extra words to block (optional)</span><input type="text" id="s-extra" maxlength="400" placeholder="e.g. staff nicknames, class in-jokes — separated by commas" value="' + esc((s.extraBlock || []).join(', ')) + '"></label>' +
         '<div class="help">Rude words, slurs, joke names (Mike Hunt…), 1337-speak and spaced-out spellings are already blocked. Blocked names are swapped for a generated one.</div></div>' +
+      '<div class="field" style="margin-top:6px"><span>School colours</span><div class="row"><label class="row" style="gap:8px">Accent <input type="color" id="s-accent" value="' + esc((s.colors && s.colors.accent) || '#f5c542') + '"></label><label class="row" style="gap:8px">Background <input type="color" id="s-base" value="' + esc((s.colors && s.colors.base) || '#0b1838') + '"></label><button class="btn small" type="button" id="s-colreset">Reset</button></div>' +
+        '<div class="help">Pupils\' screens follow these colours too.</div>' +
+        '<div class="row" style="margin-top:8px;gap:8px"><label class="btn small" for="s-crest" style="cursor:pointer">🛡️ Upload school crest…</label><input type="file" id="s-crest" accept="image/png,image/jpeg,image/webp" class="sr-only"><button class="btn small" type="button" id="s-crestreset">Use default crest</button><span class="help" id="crestMsg" role="status"></span></div>' +
+        '<div class="help">The crest is saved on this computer and shown on the big screen.</div></div>' +
+      '<div class="field" style="margin-top:6px"><span>Big-screen graphics</span>' + seg('s-gfx', [['3d', '✨ 3D board (recommended)'], ['2d', '🖥️ 2D board (older PCs)']], s.graphics || '3d') + '<div class="help">3D needs a reasonably modern PC; it lowers its own quality if things get slow, and falls back to 2D automatically if 3D isn\'t supported. Pupils\' devices always use the lighter 2D view.</div></div>' +
       chk('s-react', s.reactions !== false, '<b>Emoji reactions</b> — pupils can send 🎉😂😱 that float up the big screen') +
       '<details style="margin-top:8px"><summary style="font-weight:800;cursor:pointer;min-height:36px">🏷️ Name the teams (forms, houses…)</summary><div class="teamnames">' + E.TEAM_DEFS.map(function (t, i) { return '<label class="field" style="margin:0"><span style="color:' + t.color + '">' + t.emblem + ' Team ' + (i + 1) + '</span><input type="text" id="tn' + i + '" maxlength="14" placeholder="' + esc(t.name) + '" value="' + esc((s.teamNames || [])[i] || '') + '"></label>'; }).join('') + '</div></details>' +
       '</section><section class="card"><h2 style="margin-bottom:14px">Challenges</h2>' +
@@ -1140,6 +1208,11 @@
     }
     $all('.seg').forEach(function (g) { $all('button', g).forEach(function (b) { b.onclick = function () { $all('button', g).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); showMode(); }; }); });
     showMode();
+    applyTheme(s.colors);
+    ['#s-accent', '#s-base'].forEach(function (id) { $(id).addEventListener('input', function () { applyTheme({ accent: $('#s-accent').value, base: $('#s-base').value }); }); });
+    $('#s-crest').addEventListener('change', function (e) { const f = e.target.files && e.target.files[0]; crestFromFile(f, function (err) { $('#crestMsg').textContent = err || '✓ Crest saved'; }); e.target.value = ''; });
+    $('#s-crestreset').onclick = function () { try { localStorage.removeItem('ergs.crest'); } catch (e) { /* ignore */ } useCrest(''); $('#crestMsg').textContent = 'Default crest restored'; };
+    $('#s-colreset').onclick = function () { $('#s-accent').value = '#f5c542'; $('#s-base').value = '#0b1838'; applyTheme({ accent: '#f5c542', base: '#0b1838' }); };
     const ta = $('#s-custom');
     ta.oninput = function () { const p = C.parseCustom(ta.value); $('#customMsg').textContent = p.questions.length + ' question' + (p.questions.length === 1 ? '' : 's') + ' ready' + (p.errors.length ? ' · ' + p.errors[0] : ''); };
     ta.oninput();
@@ -1174,7 +1247,7 @@
     const len = segVal('s-len') || 'standard';
     const preset = LENGTHS[len];
     return {
-      length: len, board: segVal('s-board') || 'random', reactions: $('#s-react').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
+      length: len, colors: { accent: $('#s-accent').value, base: $('#s-base').value }, graphics: segVal('s-gfx') || '3d', board: segVal('s-board') || 'random', reactions: $('#s-react').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
       mode: segVal('s-mode') || 'party', rounds: preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
       events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
@@ -1183,11 +1256,12 @@
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function engineSettings(st) {
     const custom = C.parseCustom(st.customText || '').questions;
-    return { board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
+    return { colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
   }
 
   function teardownHost() {
     if (!H) return;
+    if (H.b3d) { try { H.b3d.dispose(); } catch (e) { /* ignore */ } H.b3d = null; }
     clearInterval(H.loop);
     try { H.net && H.net.close(); } catch (e) { /* ignore */ }
     Sfx.stopMusic();
@@ -1197,6 +1271,7 @@
   }
 
   function startHost(st, saved, attempt) {
+    hostCrest();
     attempt = attempt || 0;
     app.innerHTML = '<main class="home"><div class="waiting">' + CREST + '<h2>Opening the game room…</h2><p class="muted" id="openmsg"></p></div></main>';
     let hostId = load('ergsxmas-hostid', null); if (!hostId) { hostId = rid(12); save('ergsxmas-hostid', hostId); }
@@ -1208,6 +1283,8 @@
         h.net = net; H = h;
         history.replaceState(null, '', location.pathname + '?host' + NET_Q);
         h.loop = setInterval(hostLoop, 100);
+        applyTheme(game.settings.colors);
+        if (game.settings.graphics !== '2d') loadThree().then(function (ok) { if (!ok && H === h) h.no3d = true; else if (H === h && game.phase === 'play') h.key = ''; });
         try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (H === h) h.wake = w; }).catch(function () {}); } catch (e) { /* ignore */ }
         if (game.phase === 'lobby' && Sfx.on) Sfx.startMusic();
         hRender(true);
@@ -1257,7 +1334,7 @@
     const t = Date.now();
     if (force || key !== h.key) {
       const prevPhase = h.key.split(':')[0];
-      const keepBoard = h.key.split(':st:')[0] === key.split(':st:')[0] && g.phase === 'play' && g.isParty() && $('#board');
+      const keepBoard = h.key.split(':st:')[0] === key.split(':st:')[0] && g.phase === 'play' && g.isParty() && ($('#board') || $('#board3d'));
       h.key = key;
       if (g.phase !== 'lobby') Sfx.stopMusic();
       if (keepBoard) hBoardCenter(); // only the middle of the board changes
@@ -1281,7 +1358,8 @@
       const dl = $('#bc-left'); if (dl) dl.textContent = Math.max(0, Math.ceil((g.turn.ends - g.clock()) / 1000));
       const df = $('#bc-dice'); if (df && g.turn.sub === 'roll') df.textContent = 1 + Math.floor(Math.random() * 6);
     }
-    if (g.phase === 'play' && g.isParty()) hBoardTokens();
+    if (g.phase === 'play' && g.isParty()) { if (H.b3d && $('#board3d')) feed3D(); else hBoardTokens(); }
+    if (H.b3d) H.b3d.setActive(!!$('#board3d') && !g.paused && !g.event && !document.hidden);
     spawnReactions();
     const rl = $('#roulette');
     if (rl && g.event) { const since = t - g.event.startedAt; if (since < 1700) { if (!rl._last || t - rl._last > 90) { rl._last = t; const pool = E.TEAM_GAMES; const k = pool[Math.floor(Math.random() * pool.length)]; rl.textContent = E.EVENT_INFO[k].emoji + ' ' + E.EVENT_INFO[k].name; Sfx.play('tick'); } } else if (!rl.classList.contains('landed')) { rl.classList.add('landed'); rl.textContent = E.EVENT_INFO[g.event.type].emoji + ' ' + E.EVENT_INFO[g.event.type].name; Sfx.play('event'); $all('.after-roulette').forEach(function (x) { x.classList.remove('hide'); }); } }
@@ -1395,6 +1473,7 @@
     const g = H.game, party = g.isParty();
     let main;
     if (H.panel === 'teams') main = '<section class="card" style="display:grid;gap:12px;align-content:start;overflow:auto"><div class="row"><h2 class="grow">👥 Teams</h2><button class="btn small" id="balance2" type="button">⚖️ Balance teams</button></div><p class="help" style="margin:0">Drag pupils between teams (or click a name to move them on). Their snowflakes move with them.</p><div class="teams-grid" id="teamMgr"></div></section>';
+    else if (party && ensure3D()) main = '<section class="board3d" id="board3d" aria-label="3D party board"><div class="b3d-hud" id="bcenter"></div></section>';
     else if (party) main = '<section class="board" id="board" aria-label="Party board">' + boardSpacesHtml() + '<div class="bcenter" id="bcenter"></div></section>';
     else main = '<section class="track" id="track" aria-label="Team race"></section>';
     app.innerHTML = '<div class="host">' + hTop('<div class="htimer timer" id="htimer" role="timer" aria-label="Time left">0:00</div>') +
@@ -1426,7 +1505,8 @@
     $all('[data-ev]').forEach(function (b) { b.onclick = function () { setMenu(false); if (!g.startEvent(b.dataset.ev)) alertBox(party && g.stage !== 'earn' ? 'Team games can be launched while pupils are earning.' : 'Wait for the current team game to finish.'); }; });
     const tm = $('#teamMgr'); if (tm) { bindTeamBoard(tm); const b2 = $('#balance2'); if (b2) b2.onclick = function () { g.balanceTeams(); }; }
     H.feedInit = false; H.tokSig = '';
-    if (party && $('#board')) hBoardCenter();
+    if (party && $('#board3d') && H.b3d) H.b3d.attach($('#board3d'));
+    if (party && ($('#board') || $('#board3d'))) hBoardCenter();
     hPlayUpdate();
   }
 
@@ -1475,6 +1555,39 @@
       el.style.left = (5 + Math.random() * 88) + '%'; el.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px'); el.style.animationDelay = (i * 0.12) + 's';
       el.innerHTML = '<small>' + charOf(r.char).emoji + '</small>' + r.e;
       box.appendChild(el); setTimeout(function () { el.remove(); }, 4200);
+    });
+  }
+
+  // ----- 3D board (loaded only on the teacher's screen) -----
+  let threeLoad = null;
+  function loadThree() {
+    if (window.THREE) return Promise.resolve(true);
+    if (threeLoad) return threeLoad;
+    threeLoad = new Promise(function (res) {
+      const sc = document.createElement('script'); sc.src = 'vendor/three.min.js'; sc.async = true;
+      sc.onload = function () { res(!!window.THREE); }; sc.onerror = function () { res(false); };
+      document.head.appendChild(sc);
+    });
+    return threeLoad;
+  }
+  function ensure3D() {
+    const g = H.game;
+    if (g.settings.graphics === '2d' || H.no3d || !g.board || !window.Board3D || !window.Board3D.supported()) return false;
+    const sig = g.board.id + ':' + g.board.spaces.join(',');
+    if (H.b3d && H.b3dSig === sig) return true;
+    if (H.b3d) { H.b3d.dispose(); H.b3d = null; }
+    try { H.b3d = window.Board3D.create({ spaces: g.board.spaces, boardId: g.board.id, star: g.board.star, seed: 7 + g.board.spaces.length }); } catch (e) { H.b3d = null; }
+    if (!H.b3d) { H.no3d = true; return false; }
+    H.b3dSig = sig;
+    H.b3d.onStep = function () { Sfx.play('tick'); };
+    return true;
+  }
+  function feed3D() {
+    const g = H.game, t = g.turn;
+    H.b3d.update({
+      clock: g.clock(), stepMs: E.STEP_MS, star: g.board.star, pos: g.board.pos, blizzard: g.isBlizzard(),
+      teams: g.teams.map(function (tm) { return { id: tm.id, name: tm.name, emblem: tm.emblem, color: tm.color, active: g.teamMembers(tm.id).length > 0 }; }),
+      turn: t ? { team: t.team, sub: t.sub, from: t.from, to: t.to, path: t.path, moveStart: t.moveStart, dice: t.dice, dice2: t.dice2, item: t.item, star: t.star, startAt: t.startAt } : null,
     });
   }
 

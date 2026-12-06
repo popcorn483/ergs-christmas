@@ -1142,6 +1142,7 @@
       golden: this.isGolden(),
       teams: this.standings(),
       reactions: this.settings.reactions !== false,
+      theme: this.settings.colors || null,
       settings: { difficulty: this.settings.difficulty, types: this.settings.types, cats: this.settings.cats, custom: this.settings.custom, teamChoice: this.settings.teamChoice, raids: this.settings.raids },
     };
     if (this.isParty() && this.phase === 'play') {

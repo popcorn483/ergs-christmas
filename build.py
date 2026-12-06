@@ -61,6 +61,9 @@ window.ERGS_SCHOOL_NAME = window.ERGS_SCHOOL_NAME || 'Enniskillen Royal Grammar 
 /*NET*/
 </script>
 <script>
+/*BOARD3D*/
+</script>
+<script>
 /*APP*/
 </script>
 </body>
@@ -75,6 +78,7 @@ def main():
         '/*CONTENT*/': (SRC / 'content.js').read_text(),
         '/*ENGINE*/': (SRC / 'engine.js').read_text(),
         '/*NET*/': (SRC / 'net.js').read_text(),
+        '/*BOARD3D*/': (SRC / 'board3d.js').read_text(),
         '/*APP*/': (SRC / 'app.js').read_text(),
     }
     for k, v in repl.items():

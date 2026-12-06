@@ -55,6 +55,14 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   - **Extra words to block** lets you add your own, such as staff nicknames.
   - **🎲 Lock one pupil to a random name:** if someone slips something past the filter, press 🎲 on their chip (lobby or 👥 Teams). Only they get a random name (the button turns to 🔒), everyone else keeps typing, and rejoining with the same name gets a random one again.
   - **😇 Cheeky name:** for pupils trying to be funny. Pick a playful suggestion ("Sir Behaves-a-Lot", "Reformed Grinch", "Lump of Coal"…), shuffle for more, or type your own. It's locked (no rerolls) and follows them if they rejoin.
+- **Big-screen graphics**
+  - ✨ **3D board** (the default) shows a snowy 3D island with spinning dice, hopping team pawns, falling snow and a camera that follows each team's move.
+  - Local landmarks surround the board: the school with its clock tower, Enniskillen Castle's Watergate, the Devenish round tower on Lough Erne, Cole's Monument and the rugby posts.
+  - On a slow PC the 3D lowers its own detail. If 3D isn't supported it switches to the 2D board automatically. Choose 🖥️ **2D board** for older classroom PCs.
+  - Pupils' phones always use the lighter 2D screens, with 3D-style dice.
+- **School colours and crest**
+  - Pick an **accent** and **background** colour. Pupils' screens follow them too.
+  - **🛡️ Upload school crest** puts your crest image (PNG or JPG) on the big screen. It's saved on that computer only, so upload it once on each PC you present from. **Use default crest** puts the built-in snowflake crest back.
 - **Year groups:** Years 8–10, Mixed or Years 11–14 sets the challenge difficulty.
 - **🤝 Kind mode** turns off stealing and the Grinch.
 - **🏷️ Name the teams** with your forms or houses.
@@ -151,4 +159,5 @@ The setup screen shows which connection type is in use.
 
 - The game logic was checked in 80 complete simulated games (both modes, every board, item, space, perk and minigame), with about 4.7 million automated checks.
 - In a browser, full games were played with up to 10 simulated pupils on phones and PCs, with no console errors. This covered every minigame, characters, reactions, drag-and-drop, removing pupils, locking, late joining, pause, and refresh-and-resume for both pupils and teacher.
+- The 3D board was rendered on all four boards in a software-graphics browser (about 25 frames a second even without a graphics card), through earning, dice rolls, moves and landings, with the 2D fallback checked too.
 - The PeerJS and Firebase connection code was tested against stand-in versions of those services, including dropped connections.

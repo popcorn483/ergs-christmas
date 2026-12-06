@@ -43,7 +43,7 @@ body {
     radial-gradient(1200px 600px at 15% -10%, rgba(64,120,255,.28), transparent 60%),
     radial-gradient(900px 500px at 95% 0%, rgba(150,80,255,.18), transparent 60%),
     radial-gradient(1000px 500px at 50% 110%, rgba(40,190,140,.12), transparent 60%),
-    linear-gradient(180deg, #0b1838 0%, var(--night) 70%) fixed;
+    linear-gradient(180deg, var(--sky, #0b1838) 0%, var(--night) 70%) fixed;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -306,7 +306,7 @@ footer.hbar .btn { min-height: 46px; }
 .lobby { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 18px; flex: 1; min-height: 0; }
 @media (max-width: 900px) { .lobby { grid-template-columns: 1fr; } }
 .joinbox { text-align: center; display: grid; gap: 12px; align-content: start; justify-items: center; }
-.joinbox .bigcode { font-family: var(--display); font-weight: 900; font-size: clamp(3rem, 6.6vw, 5.4rem); letter-spacing: .12em; line-height: 1; background: linear-gradient(180deg, #fff1c4, #f5c542 55%, #e0a10e); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+.joinbox .bigcode { font-family: var(--display); font-weight: 900; font-size: clamp(2.4rem, 4.6vw, 5.4rem); letter-spacing: .06em; max-width: 100%; white-space: nowrap; line-height: 1; background: linear-gradient(180deg, var(--gold-l, #fff1c4), var(--gold, #f5c542) 55%, var(--gold-d, #e0a10e)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
 .joinbox .url { background: #fff; color: #142046; padding: 8px 14px; border-radius: 12px; font-weight: 800; word-break: break-all; }
 .qr { background: #fff; padding: 12px; border-radius: 18px; width: min(250px, 60vw); box-shadow: 0 0 0 6px rgba(245,197,66,.35), 0 14px 30px rgba(0,0,0,.4); }
 .qr svg { display: block; width: 100%; height: auto; }
@@ -500,6 +500,43 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .leaderrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .leader { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.07); font-weight: 700; animation: pop .4s; }
 .leader .lr { font-size: 1.2em; } .leader .lc { font-size: 1.3em; } .leader .ls { margin-left: auto; font-family: var(--display); font-weight: 900; color: var(--gold-l); font-size: 1.2em; }
+
+/* ===== 3D board ===== */
+.board3d { position: relative; min-height: 0; height: 100%; border-radius: 26px; overflow: hidden; border: 1px solid var(--line2); box-shadow: var(--shadow); background: #0b1838; }
+.b3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.b3d-hud { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 2; width: min(760px, 92%); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 12px 18px;
+  background: linear-gradient(180deg, rgba(10,21,48,.82), rgba(10,21,48,.92)); border: 1px solid var(--line2); border-radius: 22px; backdrop-filter: blur(8px); box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+.b3d-hud > * { animation: zoomin .35s cubic-bezier(.2,1.4,.4,1) both; }
+.b3d-hud .bc-title { font-size: clamp(1.2rem, 2.8vh, 2.1rem); }
+.b3d-hud .bc-timer { font-size: clamp(2.2rem, 6vh, 4.2rem); }
+.b3d-hud .bc-sub { font-size: clamp(.9rem, 1.7vh, 1.1rem); }
+.b3d-hud .dice-big { display: none; }
+.b3d-hud .bc-lines { font-size: clamp(1rem, 2.2vh, 1.5rem); }
+.b3d-hud .bc-team { font-size: clamp(1rem, 2.3vh, 1.6rem); padding: 4px 18px; }
+
+.b3d-hud { left: 16px; top: 16px; bottom: auto; transform: none; width: min(380px, 40%); align-items: flex-start; text-align: left; padding: 12px 16px; gap: 4px; }
+.b3d-hud .bc-sub { max-width: none; }
+.b3d-hud .bc-lines > div { padding: 4px 12px; }
+/* CSS 3D dice for phones */
+.die3d { width: 92px; height: 92px; perspective: 520px; margin: 6px auto; }
+.die3d .cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(32deg); }
+.die3d.spinning .cube { animation: diespin .7s linear infinite; }
+@keyframes diespin { from { transform: rotateX(0) rotateY(0) rotateZ(0); } to { transform: rotateX(360deg) rotateY(720deg) rotateZ(360deg); } }
+.die3d .face { position: absolute; inset: 0; border-radius: 18px; background: radial-gradient(circle at 30% 25%, #ffffff, #e3e9f8 70%, #c9d3ee); box-shadow: inset 0 0 0 3px rgba(20,32,70,.08), inset 0 -6px 12px rgba(20,32,70,.15);
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 14px; backface-visibility: hidden; }
+.die3d .face i { display: block; margin: auto; width: 15px; height: 15px; border-radius: 50%; }
+.die3d .face i.on { background: radial-gradient(circle at 35% 30%, #4a5a8a, #142046); box-shadow: inset 0 2px 2px rgba(0,0,0,.4); }
+.die3d .face i.on.red { width: 22px; height: 22px; background: radial-gradient(circle at 35% 30%, #ff6b7c, #b8162c); }
+.die3d .f1 { transform: translateZ(46px); } .die3d .f6 { transform: rotateY(180deg) translateZ(46px); }
+.die3d .f3 { transform: rotateY(90deg) translateZ(46px); } .die3d .f4 { transform: rotateY(-90deg) translateZ(46px); }
+.die3d .f2 { transform: rotateX(90deg) translateZ(46px); } .die3d .f5 { transform: rotateX(-90deg) translateZ(46px); }
+
+.crest.real { filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+.crest img { width: 100%; height: 100%; object-fit: contain; display: block; }
+input[type=color] { width: 54px; height: 40px; padding: 2px; border-radius: 10px; border: 2px solid var(--line2); background: transparent; cursor: pointer; }
+
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.crest.real img{width:100%;height:100%;object-fit:contain}
 
 </style>
 </head>
@@ -3424,6 +3461,7 @@ module.exports = QRCode;
       golden: this.isGolden(),
       teams: this.standings(),
       reactions: this.settings.reactions !== false,
+      theme: this.settings.colors || null,
       settings: { difficulty: this.settings.difficulty, types: this.settings.types, cats: this.settings.cats, custom: this.settings.custom, teamChoice: this.settings.teamChoice, raids: this.settings.raids },
     };
     if (this.isParty() && this.phase === 'play') {
@@ -3733,6 +3771,529 @@ module.exports = QRCode;
 
 </script>
 <script>
+/* ===== BOARD3D: the big-screen 3D party board (three.js). Falls back to the 2D board if WebGL is unavailable. ===== */
+(function (root) {
+  'use strict';
+
+  const THEMES = {
+    island: { sky: 0x0b1838, fog: 0x13244f, ground: 0xeef4ff, edge: 0xc9d6ee, water: 0x123a6b, accent: 0x7fb3ff, decor: 'trees' },
+    pole: { sky: 0x120d33, fog: 0x231a55, ground: 0xf4f0ff, edge: 0xd6cdf2, water: 0x2b1d63, accent: 0xb48cf5, decor: 'rail' },
+    lough: { sky: 0x08223a, fog: 0x0f3552, ground: 0xe9f6f2, edge: 0xc2dcd4, water: 0x0d5a74, accent: 0x5fe3d4, decor: 'boats' },
+    lair: { sky: 0x0d120b, fog: 0x1c2614, ground: 0xd9e4cc, edge: 0xaab894, water: 0x203a12, accent: 0x9bff5a, decor: 'grinch' },
+  };
+  const SPACE_COL = { start: 0xf5c542, blue: 0x2f6fd6, red: 0xd0263c, gift: 0x1f9d55, lucky: 0x7a46d1, sleigh: 0xe07a24, shop: 0x14a89a, swap: 0xe0479e, party: 0xff9f1c };
+  const SPACE_EMOJI = { start: '🏫', blue: '❄️', red: '😈', gift: '🎁', lucky: '❓', sleigh: '🛷', shop: '🏪', swap: '🔀', party: '🎉' };
+  const S = 4.2; // tile spacing
+
+  function supported() {
+    if (!root.THREE) return false;
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
+  }
+  function spaceRC(i) {
+    if (i < 8) return [1, i + 1];
+    if (i < 12) return [i - 6, 8];
+    if (i < 20) return [6, 8 - (i - 12)];
+    return [6 - (i - 19), 1];
+  }
+  function tileXZ(i) { const rc = spaceRC(i); return { x: (rc[1] - 4.5) * S, z: (rc[0] - 3.5) * S }; }
+  function seeded(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  function create(opts) {
+    const T = root.THREE;
+    const theme = THEMES[opts.boardId] || THEMES.island;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'b3d-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    let renderer;
+    try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); }
+    catch (e) { return null; }
+    let quality = 2; // 2 = shadows + hi-dpi, 1 = no shadows, 0 = low dpi too
+    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 1.5));
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+
+    const scene = new T.Scene();
+    scene.background = new T.Color(theme.sky);
+    scene.fog = new T.Fog(theme.fog, 45, 120);
+    const camera = new T.PerspectiveCamera(42, 16 / 9, 0.5, 400);
+    camera.position.set(0, 30, 34);
+
+    // ---------- lights ----------
+    scene.add(new T.HemisphereLight(0xdfe9ff, 0x2a3350, 1.15));
+    const moon = new T.DirectionalLight(0xfff3dd, 2.1);
+    moon.position.set(-18, 34, 16);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    const sc = moon.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 24; sc.bottom = -24; sc.near = 1; sc.far = 90;
+    moon.shadow.bias = -0.0008;
+    scene.add(moon);
+    const fill = new T.DirectionalLight(theme.accent, 0.5); fill.position.set(20, 10, -20); scene.add(fill);
+
+    // ---------- texture helpers ----------
+    const texCache = {};
+    function emojiTex(ch, size) {
+      const key = 'e' + ch + size; if (texCache[key]) return texCache[key];
+      const c = document.createElement('canvas'); c.width = c.height = size || 128; const x = c.getContext('2d');
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = Math.round(c.width * 0.72) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+      x.fillText(ch, c.width / 2, c.height / 2 + c.width * 0.04);
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; texCache[key] = t; return t;
+    }
+    function labelTex(text, bg, fg) {
+      const c = document.createElement('canvas'); const x = c.getContext('2d');
+      const font = '800 52px "ERGS Display","Arial Black",sans-serif'; x.font = font;
+      const w = Math.ceil(x.measureText(text).width) + 56; c.width = w; c.height = 84;
+      x.font = font; x.fillStyle = bg; x.beginPath(); if (x.roundRect) x.roundRect(2, 2, w - 4, 80, 40); else x.rect(2, 2, w - 4, 80); x.fill();
+      x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke();
+      x.fillStyle = fg || '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, 45);
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return { tex: t, aspect: w / 84 };
+    }
+    function glowTex(color) {
+      const key = 'g' + color; if (texCache[key]) return texCache[key];
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+      const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, color); g.addColorStop(0.35, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+      const t = new T.CanvasTexture(c); texCache[key] = t; return t;
+    }
+    function sprite(tex, scale, opts2) {
+      const m = new T.SpriteMaterial(Object.assign({ map: tex, transparent: true, depthWrite: false }, opts2 || {}));
+      const s = new T.Sprite(m); s.scale.set(scale, scale, 1); return s;
+    }
+    function std(color, extra) { return new T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.55, metalness: 0.05 }, extra || {})); }
+
+    // ---------- world ----------
+    const world = new T.Group(); scene.add(world);
+    const water = new T.Mesh(new T.CircleGeometry(220, 64), std(theme.water, { roughness: 0.25, metalness: 0.3 }));
+    water.rotation.x = -Math.PI / 2; water.position.y = -1.6; world.add(water);
+    const island = new T.Mesh(new T.CylinderGeometry(30, 33, 1.6, 72, 1), [std(theme.edge, { roughness: 1 }), std(theme.ground, { roughness: 0.95 }), std(theme.edge)]);
+    island.position.y = -0.8; island.receiveShadow = true; world.add(island);
+    // gentle snow drifts
+    const rnd = seeded(opts.seed || 7);
+    for (let i = 0; i < 26; i++) {
+      const a = rnd() * Math.PI * 2, r = 22 + rnd() * 7;
+      const d = new T.Mesh(new T.SphereGeometry(1.5 + rnd() * 2.2, 16, 10), std(0xffffff, { roughness: 1 }));
+      d.scale.y = 0.35; d.position.set(Math.cos(a) * r, -0.1, Math.sin(a) * r * 0.8); d.receiveShadow = true; world.add(d);
+    }
+    // night sky stars
+    {
+      const n = 600, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const th = rnd() * Math.PI * 2, ph = rnd() * 0.45 * Math.PI; const R = 180; pos[i * 3] = Math.cos(th) * Math.sin(ph) * R; pos[i * 3 + 1] = Math.cos(ph) * R * 0.6 + 20; pos[i * 3 + 2] = Math.sin(th) * Math.sin(ph) * R; }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      world.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: 0.8, fog: false })));
+    }
+
+    // ---------- tiles ----------
+    const spaces = opts.spaces.slice();
+    const tiles = [];
+    const tileGeo = new T.CylinderGeometry(1.75, 1.9, 0.55, 40);
+    const rimGeo = new T.TorusGeometry(1.75, 0.09, 8, 40);
+    spaces.forEach(function (type, i) {
+      const p = tileXZ(i), g = new T.Group();
+      const col = SPACE_COL[type] || 0x888888;
+      const base = new T.Mesh(tileGeo, std(col, { roughness: 0.35, metalness: 0.15, emissive: col, emissiveIntensity: 0.12 }));
+      base.castShadow = true; base.receiveShadow = true; g.add(base);
+      const rim = new T.Mesh(rimGeo, std(0xffffff, { roughness: 0.3, metalness: 0.4 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.28; g.add(rim);
+      const icon = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: emojiTex(SPACE_EMOJI[type] || '❄️', 128), transparent: true, depthWrite: false }));
+      icon.rotation.x = -Math.PI / 2; icon.position.y = 0.3; g.add(icon);
+      g.position.set(p.x, 0, p.z);
+      world.add(g);
+      tiles.push({ group: g, base: base, type: type, x: p.x, z: p.z, bump: 0 });
+    });
+    // path stepping-stones between tiles
+    for (let i = 0; i < spaces.length; i++) {
+      const a = tileXZ(i), b = tileXZ((i + 1) % spaces.length);
+      for (let k = 1; k <= 2; k++) {
+        const t = k / 3, st = new T.Mesh(new T.CylinderGeometry(0.28, 0.32, 0.12, 12), std(0xffffff, { roughness: 0.6 }));
+        st.position.set(a.x + (b.x - a.x) * t, 0.04, a.z + (b.z - a.z) * t); st.receiveShadow = true; world.add(st);
+      }
+    }
+    // start banner
+    {
+      const s0 = tileXZ(0), lt = labelTex('🏫 ERGS — START', '#c99a12', '#2a1c00');
+      const sp = sprite(lt.tex, 1); sp.scale.set(lt.aspect * 0.9, 0.9, 1); sp.position.set(s0.x, 3.3, s0.z - 1.2); world.add(sp);
+    }
+
+    // ---------- centrepiece: giant Christmas tree with twinkling lights + presents ----------
+    const twinkles = [];
+    function makeTree(scale, lights) {
+      const g = new T.Group();
+      const trunk = new T.Mesh(new T.CylinderGeometry(0.35 * scale, 0.45 * scale, 1.2 * scale, 10), std(0x6b3e1f, { roughness: 0.9 }));
+      trunk.position.y = 0.6 * scale; trunk.castShadow = true; g.add(trunk);
+      const green = std(0x1d7a3e, { roughness: 0.8 });
+      [[2.6, 2.6, 1.6], [2.1, 2.2, 3.0], [1.5, 1.9, 4.2], [0.9, 1.5, 5.2]].forEach(function (l) {
+        const c = new T.Mesh(new T.ConeGeometry(l[0] * scale, l[1] * scale, 14), green); c.position.y = l[2] * scale * 0.85; c.castShadow = true; g.add(c);
+        const snowcap = new T.Mesh(new T.ConeGeometry(l[0] * scale * 0.55, l[1] * scale * 0.35, 14), std(0xffffff, { roughness: 1 }));
+        snowcap.position.y = l[2] * scale * 0.85 + l[1] * scale * 0.33; g.add(snowcap);
+      });
+      if (lights) {
+        const cols = [0xff4d5e, 0xf5c542, 0x4c8ff0, 0x2fbf71, 0xffffff];
+        for (let i = 0; i < lights; i++) {
+          const h = rnd(), y = (0.9 + h * 3.6) * scale, rad = (2.4 - h * 1.9) * scale * 0.92, a = rnd() * Math.PI * 2;
+          const col = cols[i % cols.length];
+          const b = new T.Mesh(new T.SphereGeometry(0.13 * scale, 8, 6), new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.6 }));
+          b.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); g.add(b);
+          twinkles.push({ m: b, p: rnd() * 6.28, s: 1.5 + rnd() * 3 });
+        }
+        const topStar = new T.Mesh(starGeo(0.55 * scale, 0.24 * scale, 0.18 * scale), new T.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb800, emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.3 }));
+        topStar.position.y = 5.75 * scale; g.add(topStar); twinkles.push({ m: topStar, p: 0, s: 1, spin: true });
+      }
+      return g;
+    }
+    function starGeo(R, r, depth) {
+      const sh = new T.Shape();
+      for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+      sh.closePath();
+      const g = new T.ExtrudeGeometry(sh, { depth: depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.4, bevelSegments: 2 });
+      g.center(); return g;
+    }
+    const bigTree = makeTree(1.25, 46); world.add(bigTree);
+    const giftCols = [0xd7263d, 0x2463c9, 0x1f9d55, 0x9b51e0, 0xf2862e];
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2 + 0.3, r = 3.4 + rnd() * 0.8, s = 0.7 + rnd() * 0.6;
+      const box = new T.Mesh(new T.BoxGeometry(s, s * 0.8, s), std(giftCols[i % 5], { roughness: 0.4 })); box.position.set(Math.cos(a) * r, s * 0.4, Math.sin(a) * r); box.rotation.y = rnd() * 3; box.castShadow = true; world.add(box);
+      const rib = new T.Mesh(new T.BoxGeometry(s * 1.02, s * 0.82, s * 0.18), std(0xf5c542, { metalness: 0.5, roughness: 0.3 })); rib.position.copy(box.position); rib.rotation.y = box.rotation.y; world.add(rib);
+    }
+    // decor around the island (theme-flavoured)
+    function snowman(x, z, s) {
+      const g = new T.Group(), white = std(0xffffff, { roughness: 0.9 });
+      [[0.9, 0.9], [0.65, 2.15], [0.45, 3.05]].forEach(function (b) { const m = new T.Mesh(new T.SphereGeometry(b[0] * s, 18, 14), white); m.position.y = b[1] * s; m.castShadow = true; g.add(m); });
+      const nose = new T.Mesh(new T.ConeGeometry(0.09 * s, 0.45 * s, 8), std(0xff7a1a)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 3.05 * s, 0.5 * s); g.add(nose);
+      const hat = new T.Mesh(new T.CylinderGeometry(0.32 * s, 0.32 * s, 0.45 * s, 14), std(0x1b2340)); hat.position.y = 3.55 * s; g.add(hat);
+      const scarf = new T.Mesh(new T.TorusGeometry(0.5 * s, 0.12 * s, 8, 18), std(0xd7263d)); scarf.rotation.x = Math.PI / 2; scarf.position.y = 2.65 * s; g.add(scarf);
+      g.position.set(x, 0, z); g.lookAt(0, 0, 0); world.add(g); return g;
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2 + rnd() * 0.2, r = 23 + rnd() * 4;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.82;
+      if ([[-17, -17], [21.5, -15], [22.5, 13.5], [-23, 11]].some(function (L) { return Math.hypot(L[0] - x, L[1] - z) < 6; })) continue;
+      if (theme.decor === 'grinch' && i % 3 === 0) { const t = makeTree(0.55, 0); t.traverse(function (o) { if (o.material && o.material.color && o.material.color.getHex() === 0x1d7a3e) o.material = std(0x3a5a1a, { roughness: 0.9 }); }); t.position.set(x, 0, z); world.add(t); }
+      else if (i % 4 === 1) snowman(x, z, 0.7);
+      else { const t = makeTree(0.45 + rnd() * 0.25, 6); t.position.set(x, 0, z); world.add(t); }
+    }
+    if (theme.decor === 'rail') {
+      const railMat = std(0x8a8fa8, { metalness: 0.7, roughness: 0.3 });
+      for (let side = -1; side <= 1; side += 2) { const r = new T.Mesh(new T.TorusGeometry(26 + side * 0.6, 0.12, 6, 90), railMat); r.rotation.x = Math.PI / 2; r.scale.y = 0.82; r.position.y = 0.05; world.add(r); }
+    }
+    if (theme.decor === 'boats') {
+      for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4, r = 40 + i * 4; const b = new T.Mesh(new T.CapsuleGeometry(0.8, 3, 4, 10), std(0x8b5a2b)); b.rotation.z = Math.PI / 2; b.scale.set(1, 1, 0.6); b.position.set(Math.cos(a) * r, -1.2, Math.sin(a) * r); world.add(b); }
+    }
+
+    // ---------- ERGS & Enniskillen landmarks ----------
+    function signSprite(text, bg, fg, h, x, y, z) { const lt = labelTex(text, bg, fg); const sp = sprite(lt.tex, 1); sp.scale.set(lt.aspect * h, h, 1); sp.position.set(x, y, z); world.add(sp); return sp; }
+    function windowsTex(cols, rows) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#c9b79a'; x.fillRect(0, 0, 256, 128);
+      x.strokeStyle = 'rgba(120,90,60,.25)'; for (let yy = 0; yy < 128; yy += 8) { x.beginPath(); x.moveTo(0, yy); x.lineTo(256, yy); x.stroke(); }
+      for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const lit = Math.random() < 0.6; x.fillStyle = lit ? '#ffd877' : '#2b3550'; x.fillRect(10 + k * (236 / cols), 14 + r * (110 / rows), 236 / cols - 14, 110 / rows - 18); }
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+    }
+    // the school, beside START
+    (function school() {
+      const g = new T.Group(), wallM = new T.MeshStandardMaterial({ map: windowsTex(6, 2), roughness: 0.85, emissive: 0x3a2a10, emissiveIntensity: 0.25 });
+      const roofM = std(0x3b4252, { roughness: 0.7 });
+      const main = new T.Mesh(new T.BoxGeometry(9, 4, 3.4), [wallM, wallM, roofM, roofM, wallM, wallM]); main.position.y = 2; main.castShadow = true; main.receiveShadow = true; g.add(main);
+      const roof = new T.Mesh(new T.CylinderGeometry(0.01, 2.4, 9.2, 4, 1), roofM); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 4; roof.scale.set(1, 1, 0.75); roof.position.y = 4.9; g.add(roof);
+      const snowRoof = new T.Mesh(new T.BoxGeometry(9.3, 0.25, 3.7), std(0xffffff, { roughness: 1 })); snowRoof.position.y = 4.1; g.add(snowRoof);
+      const tower = new T.Mesh(new T.BoxGeometry(2, 7.5, 2), [wallM, wallM, roofM, roofM, wallM, wallM]); tower.position.set(0, 3.75, 0.6); tower.castShadow = true; g.add(tower);
+      const spire = new T.Mesh(new T.ConeGeometry(1.55, 2.6, 4), roofM); spire.position.set(0, 8.8, 0.6); spire.rotation.y = Math.PI / 4; g.add(spire);
+      const clock = new T.Mesh(new T.CircleGeometry(0.62, 28), new T.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xffe8a0, emissiveIntensity: 0.6 })); clock.position.set(0, 6.3, 1.62); g.add(clock);
+      const hand = new T.Mesh(new T.BoxGeometry(0.06, 0.45, 0.02), std(0x142046)); hand.position.set(0, 6.45, 1.64); g.add(hand);
+      const door = new T.Mesh(new T.BoxGeometry(1.1, 1.8, 0.1), std(0x4a2a12)); door.position.set(0, 0.9, 1.75); g.add(door);
+      const s0 = tileXZ(0); g.position.set(s0.x - 6.5, 0, s0.z - 7.5); g.rotation.y = 0.35; world.add(g);
+      signSprite('🏫 ENNISKILLEN ROYAL GRAMMAR SCHOOL', '#0e1f4d', '#f5c542', 0.75, g.position.x, 11.2, g.position.z);
+    })();
+    // Enniskillen Castle — the Watergate's twin turrets
+    (function watergate() {
+      const g = new T.Group(), stone = std(0xd8d2c4, { roughness: 0.95 }), roofM = std(0x47506a, { roughness: 0.7 });
+      [-1.6, 1.6].forEach(function (dx) {
+        const t = new T.Mesh(new T.CylinderGeometry(1.05, 1.15, 6, 18), stone); t.position.set(dx, 3, 0); t.castShadow = true; g.add(t);
+        const cone = new T.Mesh(new T.ConeGeometry(1.25, 2.2, 18), roofM); cone.position.set(dx, 7.1, 0); g.add(cone);
+        const cap = new T.Mesh(new T.ConeGeometry(0.75, 0.7, 18), std(0xffffff, { roughness: 1 })); cap.position.set(dx, 7.6, 0); g.add(cap);
+        for (let w = 0; w < 2; w++) { const win = new T.Mesh(new T.BoxGeometry(0.28, 0.55, 0.1), new T.MeshStandardMaterial({ color: 0xffd877, emissive: 0xffb84a, emissiveIntensity: 0.9 })); win.position.set(dx, 2.6 + w * 1.8, 1.08); g.add(win); }
+      });
+      const wall = new T.Mesh(new T.BoxGeometry(3.2, 4.2, 1.6), stone); wall.position.y = 2.1; wall.castShadow = true; g.add(wall);
+      const arch = new T.Mesh(new T.BoxGeometry(1.1, 1.6, 0.2), std(0x2b2b33)); arch.position.set(0, 0.8, 0.82); g.add(arch);
+      g.position.set(21.5, 0, -15); g.rotation.y = -0.7; world.add(g);
+      signSprite('🏰 Enniskillen Castle', '#47506a', '#fff', 0.6, 21.5, 9.6, -15);
+    })();
+    // Devenish round tower on its island in Lough Erne
+    (function devenish() {
+      const g = new T.Group();
+      const isl = new T.Mesh(new T.CylinderGeometry(5, 6, 1.4, 28), [std(0xc9d6ee), std(0xf2f6ff, { roughness: 1 }), std(0xc9d6ee)]); isl.position.y = -1.2; g.add(isl);
+      const tw = new T.Mesh(new T.CylinderGeometry(0.75, 0.95, 9, 16), std(0xbdb6a6, { roughness: 0.95 })); tw.position.y = 4; tw.castShadow = true; g.add(tw);
+      const cone = new T.Mesh(new T.ConeGeometry(0.95, 1.8, 16), std(0x8f897c)); cone.position.y = 9.4; g.add(cone);
+      g.position.set(-46, 0, 18); world.add(g);
+      signSprite('Devenish Round Tower', '#2d4a6b', '#fff', 0.7, -46, 12, 18);
+    })();
+    // rugby posts and Cole's Monument
+    (function posts() {
+      const white = std(0xffffff, { roughness: 0.5 }), pad = std(0xd7263d);
+      const g = new T.Group();
+      [-1.6, 1.6].forEach(function (dx) { const p = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 7, 10), white); p.position.set(dx, 3.5, 0); p.castShadow = true; g.add(p); const pd = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 1.4, 12), pad); pd.position.set(dx, 0.7, 0); g.add(pd); });
+      const bar = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 3.2, 10), white); bar.rotation.z = Math.PI / 2; bar.position.y = 2.8; g.add(bar);
+      g.position.set(22.5, 0, 13.5); g.rotation.y = 0.9; world.add(g);
+      const col = new T.Group(), stone2 = std(0xd6d0c0, { roughness: 0.9 });
+      const base2 = new T.Mesh(new T.BoxGeometry(2.4, 1.4, 2.4), stone2); base2.position.y = 0.7; col.add(base2);
+      const shaft = new T.Mesh(new T.CylinderGeometry(0.55, 0.7, 9, 16), stone2); shaft.position.y = 5.8; shaft.castShadow = true; col.add(shaft);
+      const top = new T.Mesh(new T.CylinderGeometry(0.95, 0.95, 0.5, 16), stone2); top.position.y = 10.5; col.add(top);
+      const statue = new T.Mesh(new T.CapsuleGeometry(0.32, 0.9, 4, 10), std(0x6f7d6a, { metalness: 0.4 })); statue.position.y = 11.4; col.add(statue);
+      col.position.set(-23, 0, 11); world.add(col);
+    })();
+
+    // ---------- snow ----------
+    const SNOW = 900;
+    const snowPos = new Float32Array(SNOW * 3), snowVel = new Float32Array(SNOW);
+    for (let i = 0; i < SNOW; i++) { snowPos[i * 3] = (rnd() - 0.5) * 90; snowPos[i * 3 + 1] = rnd() * 40; snowPos[i * 3 + 2] = (rnd() - 0.5) * 70; snowVel[i] = 1.2 + rnd() * 2.2; }
+    const snowGeo = new T.BufferGeometry(); snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
+    const snowMat = new T.PointsMaterial({ color: 0xffffff, size: 0.35, map: glowTex('rgba(255,255,255,1)'), transparent: true, depthWrite: false, opacity: 0.9 });
+    const snow = new T.Points(snowGeo, snowMat); scene.add(snow);
+
+    // ---------- the Star ----------
+    const star = new T.Group();
+    const starMesh = new T.Mesh(starGeo(1.1, 0.48, 0.35), new T.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb800, emissiveIntensity: 0.9, metalness: 0.65, roughness: 0.25 }));
+    starMesh.castShadow = true; star.add(starMesh);
+    const starGlow = sprite(glowTex('rgba(255,200,60,0.9)'), 5.5, { blending: T.AdditiveBlending }); star.add(starGlow);
+    const starLight = new T.PointLight(0xffc840, 25, 12, 2); starLight.position.y = 0.5; star.add(starLight);
+    scene.add(star);
+    let starIdx = opts.star || 0, starFrom = null, starFlyStart = 0;
+
+    // ---------- team pawns ----------
+    const pawnProfile = [[0, 0], [0.72, 0], [0.74, 0.12], [0.6, 0.22], [0.42, 0.34], [0.36, 0.7], [0.38, 1.05], [0.5, 1.18], [0.28, 1.3], [0, 1.32]].map(function (p) { return new T.Vector2(p[0], p[1]); });
+    const pawnGeo = new T.LatheGeometry(pawnProfile, 28);
+    const pawns = {};
+    function makePawn(team) {
+      const g = new T.Group(), col = new T.Color(team.color);
+      const body = new T.Mesh(pawnGeo, std(col, { roughness: 0.28, metalness: 0.12, emissive: col, emissiveIntensity: 0.08 })); body.castShadow = true; g.add(body);
+      const head = new T.Mesh(new T.SphereGeometry(0.42, 22, 16), std(0xfff4e6, { roughness: 0.5 })); head.position.y = 1.65; head.castShadow = true; g.add(head);
+      const hat = new T.Mesh(new T.ConeGeometry(0.4, 0.85, 18), std(col, { roughness: 0.4 })); hat.position.set(0.05, 2.2, 0); hat.rotation.z = -0.25; g.add(hat);
+      const bob = new T.Mesh(new T.SphereGeometry(0.13, 10, 8), std(0xffffff)); bob.position.set(0.26, 2.6, 0); g.add(bob);
+      const brim = new T.Mesh(new T.TorusGeometry(0.4, 0.1, 8, 20), std(0xffffff, { roughness: 1 })); brim.rotation.x = Math.PI / 2; brim.position.y = 1.86; g.add(brim);
+      const scarf = new T.Mesh(new T.TorusGeometry(0.33, 0.1, 8, 20), std(0xf5c542, { roughness: 0.4, metalness: 0.3 })); scarf.rotation.x = Math.PI / 2; scarf.position.y = 1.26; g.add(scarf);
+      [-0.15, 0.15].forEach(function (dx) { const e = new T.Mesh(new T.SphereGeometry(0.05, 8, 6), std(0x111111)); e.position.set(dx, 1.72, 0.38); g.add(e); });
+      const lt = labelTex(team.emblem + ' ' + team.name, team.color, '#fff');
+      const tag = sprite(lt.tex, 1); tag.scale.set(lt.aspect * 0.62, 0.62, 1); tag.position.y = 3.35; g.add(tag);
+      const ring = new T.Mesh(new T.RingGeometry(0.85, 1.1, 32), new T.MeshBasicMaterial({ color: 0xf5c542, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+      g.userData = { ring: ring, tag: tag };
+      scene.add(g);
+      return g;
+    }
+
+    // ---------- dice ----------
+    function diceFace(n) {
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#fbfcff'; x.fillRect(0, 0, 128, 128);
+      x.strokeStyle = '#dfe6f5'; x.lineWidth = 10; x.strokeRect(5, 5, 118, 118);
+      const P = { 1: [[64, 64]], 2: [[36, 36], [92, 92]], 3: [[34, 34], [64, 64], [94, 94]], 4: [[36, 36], [92, 36], [36, 92], [92, 92]], 5: [[34, 34], [94, 34], [64, 64], [34, 94], [94, 94]], 6: [[36, 32], [92, 32], [36, 64], [92, 64], [36, 96], [92, 96]] };
+      x.fillStyle = n === 1 ? '#d7263d' : '#142046';
+      P[n].forEach(function (p) { x.beginPath(); x.arc(p[0], p[1], n === 1 ? 17 : 12, 0, 7); x.fill(); });
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+    }
+    const FACE_VALUES = [3, 4, 1, 6, 2, 5]; // +x,-x,+y,-y,+z,-z
+    const diceMats = FACE_VALUES.map(function (v) { return new T.MeshStandardMaterial({ map: diceFace(v), roughness: 0.35, metalness: 0.05 }); });
+    const diceGeo = new T.BoxGeometry(1.5, 1.5, 1.5, 1, 1, 1);
+    const dice = [new T.Mesh(diceGeo, diceMats), new T.Mesh(diceGeo, diceMats)];
+    dice.forEach(function (d) { d.castShadow = true; d.visible = false; scene.add(d); });
+    function faceUpQuat(v, yaw) {
+      const e = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2] }[v] || [0, 0, 0];
+      const qf = new T.Quaternion().setFromEuler(new T.Euler(e[0], e[1], e[2]));
+      const qy = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw);
+      return qy.multiply(qf);
+    }
+    const bigNum = sprite(labelTex('0', '#f5c542', '#2a1c00').tex, 1); bigNum.visible = false; scene.add(bigNum);
+    function setBigNum(text) { const lt = labelTex(text, '#f5c542', '#2a1c00'); bigNum.material.map = lt.tex; bigNum.material.needsUpdate = true; bigNum.scale.set(lt.aspect * 1.4, 1.4, 1); }
+
+    // ---------- bursts ----------
+    const bursts = [];
+    function burst(x, z, color, count, power) {
+      const n = count || 36, tex = glowTex(color);
+      for (let i = 0; i < n; i++) {
+        const s = sprite(tex, 0.7 + Math.random() * 0.6, { blending: T.AdditiveBlending });
+        s.position.set(x, 1.2, z); scene.add(s);
+        const a = Math.random() * Math.PI * 2, up = 4 + Math.random() * 6 * (power || 1), out = 2 + Math.random() * 5 * (power || 1);
+        bursts.push({ s: s, vx: Math.cos(a) * out, vy: up, vz: Math.sin(a) * out, life: 1.4 + Math.random() * 0.6, age: 0 });
+      }
+    }
+    const floatTexts = [];
+    function floatText(text, x, z, bg) {
+      const lt = labelTex(text, bg || '#142046', '#fff'); const s = sprite(lt.tex, 1); s.scale.set(lt.aspect * 1.1, 1.1, 1); s.position.set(x, 3.5, z); scene.add(s);
+      floatTexts.push({ s: s, age: 0, life: 2.6 });
+    }
+
+    // ---------- camera rig ----------
+    const camPos = new T.Vector3(0, 30, 34), camLook = new T.Vector3(0, 0, 0);
+    const wantPos = new T.Vector3(), wantLook = new T.Vector3();
+    let orbit = 0;
+
+    // ---------- state ----------
+    let state = null, active = true, raf = null, last = performance.now(), lastTurnKey = '', fpsAcc = 0, fpsFrames = 0, slowSecs = 0;
+    const posCache = {};
+    function pawnTarget(tid, tile, order, count) {
+      const t = tiles[tile] || tiles[0];
+      if (count <= 1) return { x: t.x, z: t.z };
+      const a = order / count * Math.PI * 2 + Math.PI / 4, r = 0.95;
+      return { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r };
+    }
+
+    function update(s) { state = s; }
+
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!active || !state) return;
+      // adaptive quality
+      fpsAcc += dt; fpsFrames++;
+      if (fpsAcc >= 1) { const fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; slowSecs = fps < 26 ? slowSecs + 1 : 0; if (slowSecs >= 3 && quality > 0) { quality--; slowSecs = 0; applyQuality(); } api.fps = Math.round(fps); }
+      const st = state, clock = st.clock, tsec = now / 1000;
+      // twinkle
+      twinkles.forEach(function (tw) { if (tw.spin) tw.m.rotation.y += dt * 1.2; else tw.m.material.emissiveIntensity = 0.7 + Math.sin(tsec * tw.s + tw.p) * 0.9; });
+      // snow
+      const p = snowGeo.attributes.position.array, blizz = st.blizzard ? 2.6 : 1;
+      for (let i = 0; i < SNOW; i++) { p[i * 3 + 1] -= snowVel[i] * dt * blizz; p[i * 3] += Math.sin(tsec + i) * dt * 0.4 + (blizz > 1 ? dt * 6 : 0); if (p[i * 3 + 1] < -1) { p[i * 3 + 1] = 38; p[i * 3] = (Math.random() - 0.5) * 90; } if (p[i * 3] > 45) p[i * 3] = -45; }
+      snowGeo.attributes.position.needsUpdate = true;
+      snowMat.size = blizz > 1 ? 0.5 : 0.35;
+      // tiles bounce
+      tiles.forEach(function (t) { if (t.bump > 0) { t.bump = Math.max(0, t.bump - dt * 2.5); t.group.position.y = Math.sin(t.bump * Math.PI) * 0.35; } });
+      // star
+      if (st.star !== starIdx) { starFrom = tiles[starIdx] ? { x: tiles[starIdx].x, z: tiles[starIdx].z } : null; starIdx = st.star; starFlyStart = now; }
+      const sT = tiles[starIdx] || tiles[0];
+      let sx = sT.x, sz = sT.z, sy = 2.6 + Math.sin(tsec * 2) * 0.25;
+      if (starFrom && now - starFlyStart < 1600) { const k = ease((now - starFlyStart) / 1600); sx = starFrom.x + (sT.x - starFrom.x) * k; sz = starFrom.z + (sT.z - starFrom.z) * k; sy += Math.sin(k * Math.PI) * 9; }
+      star.position.set(sx, sy, sz); starMesh.rotation.y += dt * 1.6; starGlow.material.opacity = 0.65 + Math.sin(tsec * 3) * 0.2;
+      // pawns
+      const turn = st.turn;
+      const teams = st.teams.filter(function (t) { return t.active; });
+      const byTile = {};
+      teams.forEach(function (t) { let tile = st.pos[t.id] || 0; if (turn && turn.team === t.id && (turn.sub === 'roll' || turn.sub === 'move')) tile = turn.from; (byTile[tile] = byTile[tile] || []).push(t.id); });
+      let focus = null;
+      teams.forEach(function (t) {
+        let fresh = false;
+        if (!pawns[t.id]) { pawns[t.id] = makePawn(t); fresh = true; }
+        const g = pawns[t.id];
+        let tile = st.pos[t.id] || 0; if (turn && turn.team === t.id && (turn.sub === 'roll' || turn.sub === 'move')) tile = turn.from;
+        const list = byTile[tile] || [t.id], tgt = pawnTarget(t.id, tile, list.indexOf(t.id), list.length);
+        let x = tgt.x, z = tgt.z, y = 0, sq = 1;
+        if (turn && turn.team === t.id && turn.sub === 'move' && turn.path && turn.path.length) {
+          const el = clock - turn.moveStart, stepMs = st.stepMs || 380;
+          const step = Math.floor(el / stepMs), frac = Math.max(0, Math.min(1, (el % stepMs) / stepMs));
+          if (step < turn.path.length) {
+            const fromTile = step === 0 ? turn.from : turn.path[step - 1], toTile = turn.path[step];
+            const A = tiles[fromTile], B = tiles[toTile];
+            x = A.x + (B.x - A.x) * frac; z = A.z + (B.z - A.z) * frac; y = Math.sin(frac * Math.PI) * 1.6;
+            sq = frac > 0.85 ? 1 - (frac - 0.85) * 1.6 : 1;
+            const key = t.id + ':' + step; if (posCache.lastStep !== key && frac > 0.9) { posCache.lastStep = key; B.bump = 1; if (api.onStep) api.onStep(); }
+          } else { const B = tiles[turn.path[turn.path.length - 1]]; x = B.x; z = B.z; }
+        }
+        const isActive = turn && turn.team === t.id;
+        if (!(turn && turn.team === t.id && turn.sub === 'move')) {
+          // ease toward resting spot (handles warps and swaps smoothly)
+          const cur = g.position; if (!fresh) { x = cur.x + (x - cur.x) * Math.min(1, dt * 6); z = cur.z + (z - cur.z) * Math.min(1, dt * 6); }
+          if (isActive) y = Math.abs(Math.sin(tsec * 4)) * 0.45;
+        }
+        g.position.set(x, y + 0.28, z);
+        g.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+        g.rotation.y = Math.atan2(camPos.x - x, camPos.z - z) * 0.6;
+        g.userData.ring.material.opacity = isActive ? 0.85 : 0;
+        g.userData.ring.scale.setScalar(1 + Math.sin(tsec * 5) * 0.08);
+        if (isActive) focus = g.position;
+      });
+      Object.keys(pawns).forEach(function (id) { pawns[id].visible = teams.some(function (t) { return String(t.id) === id; }); });
+
+      // dice + landing effects
+      const tKey = turn ? turn.team + ':' + turn.sub + ':' + turn.startAt : '';
+      if (tKey !== lastTurnKey) {
+        if (turn && turn.sub === 'land') {
+          const tile = tiles[st.pos[turn.team]] || tiles[0];
+          const colHex = '#' + (SPACE_COL[tiles[turn.to] ? tiles[turn.to].type : 'blue'] || 0x2f6fd6).toString(16).padStart(6, '0');
+          burst(tile.x, tile.z, colHex, 36, 1);
+          if (turn.star === 'bought') { burst(tile.x, tile.z, 'rgba(255,210,70,1)', 80, 1.8); floatText('⭐ STAR!', tile.x, tile.z, '#c99a12'); }
+        }
+        if (turn && turn.sub === 'move') diceLand = now;
+        lastTurnKey = tKey;
+      }
+      dice.forEach(function (d) { d.visible = false; }); bigNum.visible = false;
+      if (turn && focus && (turn.sub === 'roll' || turn.sub === 'move')) {
+        const twoDice = turn.sub === 'move' && turn.dice2;
+        const n = twoDice ? 2 : 1, showDice = !(turn.sub === 'move' && (turn.item === 'golden' || turn.item === 'warp'));
+        for (let k = 0; k < n && showDice; k++) {
+          const d = dice[k]; d.visible = true;
+          const off = n === 2 ? (k ? 1.1 : -1.1) : 0;
+          d.position.set(focus.x + off, focus.y + 5.2 + Math.sin(tsec * 3 + k) * 0.15, focus.z);
+          if (turn.sub === 'roll') { d.rotation.x += dt * 9; d.rotation.y += dt * 7; d.rotation.z += dt * 5; }
+          else {
+            const v = twoDice ? turn.dice2[k] : turn.dice;
+            const k2 = Math.min(1, (now - diceLand) / 550);
+            const target = faceUpQuat(v, 0.6 + k * 0.4);
+            if (k2 < 1) d.quaternion.slerp(target, Math.min(1, dt * 12)); else d.quaternion.copy(target);
+            d.position.y -= (1 - ease(k2)) * -1.2;
+          }
+        }
+        if (turn.sub === 'move' && now - diceLand > 500) { bigNum.visible = true; if (bigNum.userData.v !== turn.dice) { setBigNum(String(turn.dice)); bigNum.userData.v = turn.dice; } bigNum.position.set(focus.x, focus.y + 7.2, focus.z); }
+      }
+
+      // bursts
+      for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.age += dt; b.vy -= 12 * dt; b.s.position.x += b.vx * dt; b.s.position.y += b.vy * dt; b.s.position.z += b.vz * dt; b.s.material.opacity = Math.max(0, 1 - b.age / b.life); if (b.age > b.life) { scene.remove(b.s); b.s.material.dispose(); bursts.splice(i, 1); } }
+      for (let i = floatTexts.length - 1; i >= 0; i--) { const f = floatTexts[i]; f.age += dt; f.s.position.y += dt * 1.6; f.s.material.opacity = Math.max(0, 1 - f.age / f.life); if (f.age > f.life) { scene.remove(f.s); floatTexts.splice(i, 1); } }
+
+      // camera: follow the active pawn during a turn; otherwise a slow orbit over the whole island
+      orbit += dt * 0.06;
+      if (focus && turn) {
+        const toCentre = Math.atan2(-focus.x, -focus.z);
+        const back = toCentre + Math.PI;
+        // stand behind the pawn, looking past it toward the tree, high enough to see where it's heading
+        wantPos.set(focus.x + Math.sin(back) * 10.5, 12.5, focus.z + Math.cos(back) * 10.5);
+        wantLook.set(focus.x * 0.82, 1.4, focus.z * 0.82);
+      } else {
+        const a = Math.sin(orbit) * 0.35;
+        wantPos.set(Math.sin(a) * 34, 31, Math.cos(a) * 34);
+        wantLook.set(0, -1, 2);
+      }
+      const k = 1 - Math.pow(0.0025, dt);
+      camPos.lerp(wantPos, k * 0.9); camLook.lerp(wantLook, k);
+      camera.position.copy(camPos); camera.lookAt(camLook);
+      renderer.render(scene, camera);
+    }
+    let diceLand = 0;
+
+    function applyQuality() {
+      renderer.shadowMap.enabled = quality >= 2;
+      scene.traverse(function (o) { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(function (m) { m.needsUpdate = true; }); } });
+      renderer.setPixelRatio(quality >= 1 ? Math.min(root.devicePixelRatio || 1, 1.5) : 0.85);
+      resize();
+    }
+    function resize() {
+      const p = canvas.parentElement; if (!p) return;
+      const w = Math.max(10, p.clientWidth), h = Math.max(10, p.clientHeight);
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.4 ? 52 : 42; camera.updateProjectionMatrix();
+    }
+    const ro = root.ResizeObserver ? new root.ResizeObserver(resize) : null;
+
+    const api = {
+      canvas: canvas, fps: 0, onStep: null,
+      attach: function (el) { el.appendChild(canvas); if (ro) { ro.disconnect(); ro.observe(el); } resize(); },
+      setActive: function (on) { active = !!on; },
+      update: update,
+      resize: resize,
+      quality: function () { return quality; },
+      dispose: function () {
+        cancelAnimationFrame(raf); if (ro) ro.disconnect();
+        scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); }); } });
+        renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* ignore */ }
+        canvas.remove();
+      },
+    };
+    raf = requestAnimationFrame(frame);
+    return api;
+  }
+
+  root.Board3D = { supported: supported, create: create };
+})(window);
+
+</script>
+<script>
 /* ===== APP: home, pupil device and teacher big screen ===== */
 (function () {
   'use strict';
@@ -3742,10 +4303,52 @@ module.exports = QRCode;
   const YEAR = new Date().getFullYear();
   const SHAPES = ['▲', '◆', '●', '■'];
   const KEYS = ['A', 'B', 'C', 'D'];
-  const CREST = '<div class="crest" aria-hidden="true"><svg viewBox="0 0 64 72"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#f5c542"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>' +
+  let CREST = '<div class="crest" aria-hidden="true"><svg viewBox="0 0 64 72"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#f5c542"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>' +
     '<path d="M32 2 60 10v24c0 18-13 30-28 36C17 64 4 52 4 34V10z" fill="url(#cg)"/><path d="M32 7.5 55 14v20c0 15-10.6 25-23 30.5C19.6 59 9 49 9 34V14z" fill="#0e1f4d"/>' +
     '<g stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M32 16v26M20.7 22.5l22.6 13M20.7 35.5l22.6-13"/><path d="M28.5 18.5 32 22l3.5-3.5M28.5 39.5 32 36l3.5 3.5M21 27.5l4.8 1.3-1.3 4.8M43 27.5l-4.8 1.3 1.3 4.8" stroke-width="2"/></g>' +
     '<text x="32" y="56.5" text-anchor="middle" font-family="ERGS Display, Arial Black, sans-serif" font-weight="900" font-size="10.5" letter-spacing=".5" fill="#f5c542">ERGS</text></svg></div>';
+
+  // ---------- school branding: real crest + colours ----------
+  // The teacher can upload the real crest in set-up. It is kept on this computer only
+  // (localStorage) and shown on the teacher's screens; pupils' phones keep the light SVG crest.
+  const CREST_SVG = CREST;
+  function crestData() { try { const d = localStorage.getItem('ergs.crest'); return d && /^data:image\/(png|jpeg|webp);base64,/.test(d) ? d : ''; } catch (e) { return ''; } }
+  function useCrest(d) {
+    CREST = d ? '<div class="crest real" aria-hidden="true"><img src="' + d + '" alt=""></div>' : CREST_SVG;
+    Array.prototype.forEach.call(document.querySelectorAll('.crest'), function (c) { c.outerHTML = CREST; });
+  }
+  function hostCrest() { const d = crestData(); if (d) useCrest(d); }
+  function crestFromFile(file, done) {
+    if (!file || !/^image\//.test(file.type)) return done('Please choose an image file (PNG or JPG).');
+    const fr = new FileReader();
+    fr.onerror = function () { done('Could not read that file.'); };
+    fr.onload = function () {
+      const img = new Image();
+      img.onerror = function () { done('That image could not be opened.'); };
+      img.onload = function () {
+        const k = Math.min(1, 160 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const d = c.toDataURL('image/png');
+        try { localStorage.setItem('ergs.crest', d); } catch (e) { return done('Could not save the crest on this computer.'); }
+        useCrest(d); done(null);
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function hexToRgb(h) { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function mixHex(h, t, k) { const a = hexToRgb(h), b = hexToRgb(t); if (!a || !b) return h; return '#' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0'); }).join(''); }
+  let themeKey = '';
+  function applyTheme(c) {
+    c = c || {};
+    const accent = hexToRgb(c.accent) ? c.accent : '#f5c542', base = hexToRgb(c.base) ? c.base : '#0b1838';
+    const key = accent + base; if (key === themeKey) return; themeKey = key;
+    const r = document.documentElement.style;
+    r.setProperty('--gold', accent); r.setProperty('--gold-l', mixHex(accent, '#ffffff', 0.45)); r.setProperty('--gold-d', mixHex(accent, '#000000', 0.3));
+    r.setProperty('--night', mixHex(base, '#000000', 0.3)); r.setProperty('--night2', base); r.setProperty('--night3', mixHex(base, '#ffffff', 0.08));
+    r.setProperty('--sky', base);
+  }
 
   // ---------- utils ----------
   function $(s, el) { return (el || document).querySelector(s); }
@@ -4038,6 +4641,7 @@ module.exports = QRCode;
     const first = !PL.view;
     const prev = PL.view;
     PL.view = v;
+    if (v.theme) applyTheme(v.theme);
     const t = nowMs();
     PL.recvAt = t;
     if (first) {
@@ -4551,10 +5155,27 @@ module.exports = QRCode;
   }
 
   // ----- party board (player) -----
+  // CSS 3D dice (no WebGL needed — works on every phone)
+  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  const DIE_ROT = { 1: 'rotateX(0deg) rotateY(0deg)', 6: 'rotateY(180deg)', 3: 'rotateY(-90deg)', 4: 'rotateY(90deg)', 2: 'rotateX(-90deg)', 5: 'rotateX(90deg)' };
+  function die3d(value, cls) {
+    const faces = [[1, 'f1'], [6, 'f6'], [3, 'f3'], [4, 'f4'], [2, 'f2'], [5, 'f5']].map(function (f) {
+      return '<div class="face ' + f[1] + '">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (k) { return '<i' + (PIPS[f[0]].indexOf(k) !== -1 ? ' class="on' + (f[0] === 1 ? ' red' : '') + '"' : '') + '></i>'; }).join('') + '</div>';
+    }).join('');
+    return '<div class="die3d ' + (cls || '') + '" aria-hidden="true"><div class="cube"' + (value ? ' data-v="' + value + '"' : '') + '>' + faces + '</div></div>';
+  }
+  function landDice(root) {
+    $all('.die3d .cube[data-v]', root).forEach(function (c, i) {
+      const v = +c.dataset.v;
+      c.style.transform = 'rotateX(' + (720 + 30) + 'deg) rotateY(' + (540 + 40) + 'deg)';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { c.style.transition = 'transform ' + (0.9 + i * 0.15) + 's cubic-bezier(.2,1.25,.4,1)'; c.style.transform = DIE_ROT[v] + ' rotateX(-14deg) rotateY(18deg)'; }); });
+    });
+  }
+
   function rRoll(m) {
     const v = PL.view;
     m.innerHTML = '<div class="ev" role="alert"><div class="badge">Round ' + v.round + ' of ' + v.rounds + '</div><h2>🎲 You\'re the captain!</h2><p style="font-weight:700;margin:0">Roll the dice for Team ' + esc(teamDef(v.me.team).name) + '</p>' +
-      '<button type="button" class="tapbtn" id="rollbtn" data-autofocus aria-label="Roll the dice"><span id="diceface" style="font-size:2.4em">🎲</span><br>ROLL!</button>' +
+      die3d(0, 'spinning') + '<button type="button" class="tapbtn" id="rollbtn" data-autofocus aria-label="Roll the dice" style="width:min(60vw,240px)"><span id="diceface" class="sr">🎲</span>ROLL!</button>' +
       (v.turn.items && v.turn.items.length ? '<div class="card" style="width:100%"><b>🏪 Use an item instead?</b><div class="row" style="justify-content:center;margin-top:8px">' + v.turn.items.map(function (it) { const I = E.ITEMS[it]; return '<button type="button" class="btn gt itembtn" data-item="' + it + '">' + I.emoji + ' ' + esc(I.name) + '<small class="muted"> ' + esc(I.desc) + '</small></button>'; }).join('') + '</div></div>' : '') +
       '<div class="muted">Auto-roll in <span id="roll-left"></span>s</div></div>';
     const b = $('#rollbtn', m), face = $('#diceface', m);
@@ -4572,12 +5193,14 @@ module.exports = QRCode;
       const td = teamDef(t.team);
       main = '<div class="badge" style="background:' + td.color + ';color:#fff">' + td.emblem + ' Team ' + esc(td.name) + '\'s turn</div>';
       if (t.sub === 'roll') main += '<h2>' + esc(t.captainName) + ' is rolling…</h2><div style="font-size:90px" aria-hidden="true">🎲</div>';
-      else if (t.sub === 'move') main += '<h2>' + (t.item ? E.ITEMS[t.item].emoji + ' ' + esc(E.ITEMS[t.item].name) + '! ' : '') + (t.item === 'warp' ? 'Flying to the Star!' : 'Moving ' + t.dice + '!') + '</h2><div class="dice-big" aria-hidden="true">' + (t.dice2 ? t.dice2.join('+') : t.dice) + '</div>';
+      else if (t.sub === 'move') main += '<h2>' + (t.item ? E.ITEMS[t.item].emoji + ' ' + esc(E.ITEMS[t.item].name) + '! ' : '') + (t.item === 'warp' ? 'Flying to the Star!' : 'Moving ' + t.dice + '!') + '</h2>' +
+        (t.dice2 ? '<div class="row" style="justify-content:center;gap:28px">' + die3d(t.dice2[0]) + die3d(t.dice2[1]) + '</div>' : (t.item === 'golden' || t.item === 'warp') ? '<div class="dice-big" aria-hidden="true">' + t.dice + '</div>' : die3d(t.dice));
       else main += '<h2>' + (t.star === 'bought' ? '⭐ STAR! ⭐' : 'Landed!') + '</h2><div class="card" style="width:100%;display:grid;gap:6px">' + (t.lines || []).map(function (l) { return '<div style="font-weight:800">' + esc(l) + '</div>'; }).join('') + '</div>';
     } else main = '<h2>Team game coming up…</h2>';
     m.innerHTML = '<div class="ev" role="status"><div class="muted">Round ' + v.round + ' of ' + v.rounds + ' · eyes on the big screen!</div>' + main +
       '<div class="card" style="width:100%"><div class="row" style="justify-content:space-around"><div><div class="display" style="font-size:1.8em">⭐ ' + (mine.stars || 0) + '</div><div class="muted">team stars</div></div><div><div class="display" style="font-size:1.8em">❄️ ' + fmtNum(mine.score || 0) + '</div><div class="muted">team snowflakes</div></div></div>' +
       '<p class="muted" style="margin:8px 0 0">A star costs your team <b>' + fmtNum(v.starCost || 0) + '</b> ❄️ when you pass it on the board.' + (v.lastChance ? ' <b class="gold-l">🔥 Last 3 rounds — spaces are worth double!</b>' : '') + '</p></div>' + reactBar() + '</div>';
+    landDice(m);
     bindReact(m);
   }
 
@@ -4816,6 +5439,7 @@ module.exports = QRCode;
   const DEFAULT_SETTINGS = { length: 'standard', board: 'random', reactions: true, teamNames: [], mode: 'party', rounds: 8, earnSec: 40, eventFreq: 'lots', teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, teamChoice: false, safeNames: false, types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs'], customText: '' };
 
   function renderSetup(msg) {
+    hostCrest();
     teardownPlayer();
     if (H) teardownHost();
     const s = Object.assign({}, DEFAULT_SETTINGS, load('ergsxmas-settings', {}));
@@ -4850,6 +5474,11 @@ module.exports = QRCode;
       '<div class="field" style="margin-top:6px"><span>Pupil names</span>' + seg('s-names', [['typed', '✍️ Pupils type their name'], ['festive', '🎄 Festive generator'], ['film', '🎬 Film characters'], ['funny', '🤪 Funny names']], s.nameMode || (s.safeNames ? 'festive' : 'typed')) + '<div class="help" id="namesDesc"></div>' +
         '<label class="field" style="margin:8px 0 0"><span>Extra words to block (optional)</span><input type="text" id="s-extra" maxlength="400" placeholder="e.g. staff nicknames, class in-jokes — separated by commas" value="' + esc((s.extraBlock || []).join(', ')) + '"></label>' +
         '<div class="help">Rude words, slurs, joke names (Mike Hunt…), 1337-speak and spaced-out spellings are already blocked. Blocked names are swapped for a generated one.</div></div>' +
+      '<div class="field" style="margin-top:6px"><span>School colours</span><div class="row"><label class="row" style="gap:8px">Accent <input type="color" id="s-accent" value="' + esc((s.colors && s.colors.accent) || '#f5c542') + '"></label><label class="row" style="gap:8px">Background <input type="color" id="s-base" value="' + esc((s.colors && s.colors.base) || '#0b1838') + '"></label><button class="btn small" type="button" id="s-colreset">Reset</button></div>' +
+        '<div class="help">Pupils\' screens follow these colours too.</div>' +
+        '<div class="row" style="margin-top:8px;gap:8px"><label class="btn small" for="s-crest" style="cursor:pointer">🛡️ Upload school crest…</label><input type="file" id="s-crest" accept="image/png,image/jpeg,image/webp" class="sr-only"><button class="btn small" type="button" id="s-crestreset">Use default crest</button><span class="help" id="crestMsg" role="status"></span></div>' +
+        '<div class="help">The crest is saved on this computer and shown on the big screen.</div></div>' +
+      '<div class="field" style="margin-top:6px"><span>Big-screen graphics</span>' + seg('s-gfx', [['3d', '✨ 3D board (recommended)'], ['2d', '🖥️ 2D board (older PCs)']], s.graphics || '3d') + '<div class="help">3D needs a reasonably modern PC; it lowers its own quality if things get slow, and falls back to 2D automatically if 3D isn\'t supported. Pupils\' devices always use the lighter 2D view.</div></div>' +
       chk('s-react', s.reactions !== false, '<b>Emoji reactions</b> — pupils can send 🎉😂😱 that float up the big screen') +
       '<details style="margin-top:8px"><summary style="font-weight:800;cursor:pointer;min-height:36px">🏷️ Name the teams (forms, houses…)</summary><div class="teamnames">' + E.TEAM_DEFS.map(function (t, i) { return '<label class="field" style="margin:0"><span style="color:' + t.color + '">' + t.emblem + ' Team ' + (i + 1) + '</span><input type="text" id="tn' + i + '" maxlength="14" placeholder="' + esc(t.name) + '" value="' + esc((s.teamNames || [])[i] || '') + '"></label>'; }).join('') + '</div></details>' +
       '</section><section class="card"><h2 style="margin-bottom:14px">Challenges</h2>' +
@@ -4875,6 +5504,11 @@ module.exports = QRCode;
     }
     $all('.seg').forEach(function (g) { $all('button', g).forEach(function (b) { b.onclick = function () { $all('button', g).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); showMode(); }; }); });
     showMode();
+    applyTheme(s.colors);
+    ['#s-accent', '#s-base'].forEach(function (id) { $(id).addEventListener('input', function () { applyTheme({ accent: $('#s-accent').value, base: $('#s-base').value }); }); });
+    $('#s-crest').addEventListener('change', function (e) { const f = e.target.files && e.target.files[0]; crestFromFile(f, function (err) { $('#crestMsg').textContent = err || '✓ Crest saved'; }); e.target.value = ''; });
+    $('#s-crestreset').onclick = function () { try { localStorage.removeItem('ergs.crest'); } catch (e) { /* ignore */ } useCrest(''); $('#crestMsg').textContent = 'Default crest restored'; };
+    $('#s-colreset').onclick = function () { $('#s-accent').value = '#f5c542'; $('#s-base').value = '#0b1838'; applyTheme({ accent: '#f5c542', base: '#0b1838' }); };
     const ta = $('#s-custom');
     ta.oninput = function () { const p = C.parseCustom(ta.value); $('#customMsg').textContent = p.questions.length + ' question' + (p.questions.length === 1 ? '' : 's') + ' ready' + (p.errors.length ? ' · ' + p.errors[0] : ''); };
     ta.oninput();
@@ -4909,7 +5543,7 @@ module.exports = QRCode;
     const len = segVal('s-len') || 'standard';
     const preset = LENGTHS[len];
     return {
-      length: len, board: segVal('s-board') || 'random', reactions: $('#s-react').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
+      length: len, colors: { accent: $('#s-accent').value, base: $('#s-base').value }, graphics: segVal('s-gfx') || '3d', board: segVal('s-board') || 'random', reactions: $('#s-react').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
       mode: segVal('s-mode') || 'party', rounds: preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
       events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
@@ -4918,11 +5552,12 @@ module.exports = QRCode;
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function engineSettings(st) {
     const custom = C.parseCustom(st.customText || '').questions;
-    return { board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
+    return { colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
   }
 
   function teardownHost() {
     if (!H) return;
+    if (H.b3d) { try { H.b3d.dispose(); } catch (e) { /* ignore */ } H.b3d = null; }
     clearInterval(H.loop);
     try { H.net && H.net.close(); } catch (e) { /* ignore */ }
     Sfx.stopMusic();
@@ -4932,6 +5567,7 @@ module.exports = QRCode;
   }
 
   function startHost(st, saved, attempt) {
+    hostCrest();
     attempt = attempt || 0;
     app.innerHTML = '<main class="home"><div class="waiting">' + CREST + '<h2>Opening the game room…</h2><p class="muted" id="openmsg"></p></div></main>';
     let hostId = load('ergsxmas-hostid', null); if (!hostId) { hostId = rid(12); save('ergsxmas-hostid', hostId); }
@@ -4943,6 +5579,8 @@ module.exports = QRCode;
         h.net = net; H = h;
         history.replaceState(null, '', location.pathname + '?host' + NET_Q);
         h.loop = setInterval(hostLoop, 100);
+        applyTheme(game.settings.colors);
+        if (game.settings.graphics !== '2d') loadThree().then(function (ok) { if (!ok && H === h) h.no3d = true; else if (H === h && game.phase === 'play') h.key = ''; });
         try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (H === h) h.wake = w; }).catch(function () {}); } catch (e) { /* ignore */ }
         if (game.phase === 'lobby' && Sfx.on) Sfx.startMusic();
         hRender(true);
@@ -4992,7 +5630,7 @@ module.exports = QRCode;
     const t = Date.now();
     if (force || key !== h.key) {
       const prevPhase = h.key.split(':')[0];
-      const keepBoard = h.key.split(':st:')[0] === key.split(':st:')[0] && g.phase === 'play' && g.isParty() && $('#board');
+      const keepBoard = h.key.split(':st:')[0] === key.split(':st:')[0] && g.phase === 'play' && g.isParty() && ($('#board') || $('#board3d'));
       h.key = key;
       if (g.phase !== 'lobby') Sfx.stopMusic();
       if (keepBoard) hBoardCenter(); // only the middle of the board changes
@@ -5016,7 +5654,8 @@ module.exports = QRCode;
       const dl = $('#bc-left'); if (dl) dl.textContent = Math.max(0, Math.ceil((g.turn.ends - g.clock()) / 1000));
       const df = $('#bc-dice'); if (df && g.turn.sub === 'roll') df.textContent = 1 + Math.floor(Math.random() * 6);
     }
-    if (g.phase === 'play' && g.isParty()) hBoardTokens();
+    if (g.phase === 'play' && g.isParty()) { if (H.b3d && $('#board3d')) feed3D(); else hBoardTokens(); }
+    if (H.b3d) H.b3d.setActive(!!$('#board3d') && !g.paused && !g.event && !document.hidden);
     spawnReactions();
     const rl = $('#roulette');
     if (rl && g.event) { const since = t - g.event.startedAt; if (since < 1700) { if (!rl._last || t - rl._last > 90) { rl._last = t; const pool = E.TEAM_GAMES; const k = pool[Math.floor(Math.random() * pool.length)]; rl.textContent = E.EVENT_INFO[k].emoji + ' ' + E.EVENT_INFO[k].name; Sfx.play('tick'); } } else if (!rl.classList.contains('landed')) { rl.classList.add('landed'); rl.textContent = E.EVENT_INFO[g.event.type].emoji + ' ' + E.EVENT_INFO[g.event.type].name; Sfx.play('event'); $all('.after-roulette').forEach(function (x) { x.classList.remove('hide'); }); } }
@@ -5130,6 +5769,7 @@ module.exports = QRCode;
     const g = H.game, party = g.isParty();
     let main;
     if (H.panel === 'teams') main = '<section class="card" style="display:grid;gap:12px;align-content:start;overflow:auto"><div class="row"><h2 class="grow">👥 Teams</h2><button class="btn small" id="balance2" type="button">⚖️ Balance teams</button></div><p class="help" style="margin:0">Drag pupils between teams (or click a name to move them on). Their snowflakes move with them.</p><div class="teams-grid" id="teamMgr"></div></section>';
+    else if (party && ensure3D()) main = '<section class="board3d" id="board3d" aria-label="3D party board"><div class="b3d-hud" id="bcenter"></div></section>';
     else if (party) main = '<section class="board" id="board" aria-label="Party board">' + boardSpacesHtml() + '<div class="bcenter" id="bcenter"></div></section>';
     else main = '<section class="track" id="track" aria-label="Team race"></section>';
     app.innerHTML = '<div class="host">' + hTop('<div class="htimer timer" id="htimer" role="timer" aria-label="Time left">0:00</div>') +
@@ -5161,7 +5801,8 @@ module.exports = QRCode;
     $all('[data-ev]').forEach(function (b) { b.onclick = function () { setMenu(false); if (!g.startEvent(b.dataset.ev)) alertBox(party && g.stage !== 'earn' ? 'Team games can be launched while pupils are earning.' : 'Wait for the current team game to finish.'); }; });
     const tm = $('#teamMgr'); if (tm) { bindTeamBoard(tm); const b2 = $('#balance2'); if (b2) b2.onclick = function () { g.balanceTeams(); }; }
     H.feedInit = false; H.tokSig = '';
-    if (party && $('#board')) hBoardCenter();
+    if (party && $('#board3d') && H.b3d) H.b3d.attach($('#board3d'));
+    if (party && ($('#board') || $('#board3d'))) hBoardCenter();
     hPlayUpdate();
   }
 
@@ -5210,6 +5851,39 @@ module.exports = QRCode;
       el.style.left = (5 + Math.random() * 88) + '%'; el.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px'); el.style.animationDelay = (i * 0.12) + 's';
       el.innerHTML = '<small>' + charOf(r.char).emoji + '</small>' + r.e;
       box.appendChild(el); setTimeout(function () { el.remove(); }, 4200);
+    });
+  }
+
+  // ----- 3D board (loaded only on the teacher's screen) -----
+  let threeLoad = null;
+  function loadThree() {
+    if (window.THREE) return Promise.resolve(true);
+    if (threeLoad) return threeLoad;
+    threeLoad = new Promise(function (res) {
+      const sc = document.createElement('script'); sc.src = 'vendor/three.min.js'; sc.async = true;
+      sc.onload = function () { res(!!window.THREE); }; sc.onerror = function () { res(false); };
+      document.head.appendChild(sc);
+    });
+    return threeLoad;
+  }
+  function ensure3D() {
+    const g = H.game;
+    if (g.settings.graphics === '2d' || H.no3d || !g.board || !window.Board3D || !window.Board3D.supported()) return false;
+    const sig = g.board.id + ':' + g.board.spaces.join(',');
+    if (H.b3d && H.b3dSig === sig) return true;
+    if (H.b3d) { H.b3d.dispose(); H.b3d = null; }
+    try { H.b3d = window.Board3D.create({ spaces: g.board.spaces, boardId: g.board.id, star: g.board.star, seed: 7 + g.board.spaces.length }); } catch (e) { H.b3d = null; }
+    if (!H.b3d) { H.no3d = true; return false; }
+    H.b3dSig = sig;
+    H.b3d.onStep = function () { Sfx.play('tick'); };
+    return true;
+  }
+  function feed3D() {
+    const g = H.game, t = g.turn;
+    H.b3d.update({
+      clock: g.clock(), stepMs: E.STEP_MS, star: g.board.star, pos: g.board.pos, blizzard: g.isBlizzard(),
+      teams: g.teams.map(function (tm) { return { id: tm.id, name: tm.name, emblem: tm.emblem, color: tm.color, active: g.teamMembers(tm.id).length > 0 }; }),
+      turn: t ? { team: t.team, sub: t.sub, from: t.from, to: t.to, path: t.path, moveStart: t.moveStart, dice: t.dice, dice2: t.dice2, item: t.item, star: t.star, startAt: t.startAt } : null,
     });
   }
 

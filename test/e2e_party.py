@@ -14,7 +14,7 @@ random.seed(4)
 
 def watch(page, label):
     page.on('pageerror', lambda e: errors.append(f'[{label}] pageerror: {e}'))
-    page.on('console', lambda m: errors.append(f'[{label}] console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+    page.on('console', lambda m: errors.append(f'[{label}] console.{m.type}: {m.text}') if m.type in ('error', 'warning') and 'GL Driver Message' not in m.text else None)
     page.on('dialog', lambda d: d.accept())
 
 def shot(page, name):
@@ -112,7 +112,7 @@ with sync_playwright() as pw:
     shot(host, 'P02_lobby')
     host.evaluate('window.__ERGS.H.game.settings.earnSec = 14')  # speed the test up
     host.click('#startBtn')
-    host.wait_for_selector('#board', timeout=10000)
+    host.wait_for_selector('#board, #board3d canvas', timeout=10000)
     shot(host, 'P03_board_earn')
     t0 = time.time(); took = set(); launched = False
     while host.evaluate('window.__ERGS.H.game.phase') != 'ended':
