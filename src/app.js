@@ -1895,7 +1895,7 @@
     const sig = g.board.id + ':' + g.board.spaces.join(',');
     if (H.b3d && H.b3dSig === sig) return true;
     if (H.b3d) { H.b3d.dispose(); H.b3d = null; }
-    try { H.b3d = window.Board3D.create({ spaces: g.board.spaces, boardId: g.board.id, star: g.board.star, seed: 7 + g.board.spaces.length }); } catch (e) { H.b3d = null; }
+    try { let qm = /[?&]q3d=([0-2])/.exec(location.search); try { const ls = localStorage.getItem('ergs.q3d'); if (!qm && ls) qm = [0, ls]; } catch (e) { /* ignore */ } H.b3d = window.Board3D.create({ spaces: g.board.spaces, boardId: g.board.id, star: g.board.star, seed: 7 + g.board.spaces.length, quality: qm ? +qm[1] : undefined, lockQuality: !!qm }); } catch (e) { H.b3d = null; }
     if (!H.b3d) { H.no3d = true; return false; }
     H.b3dSig = sig;
     H.b3d.onStep = function () { Sfx.play('tick'); };

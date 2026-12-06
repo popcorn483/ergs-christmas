@@ -493,7 +493,12 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .b3d-hud .bc-lines { font-size: clamp(1rem, 2.2vh, 1.5rem); }
 .b3d-hud .bc-team { font-size: clamp(1rem, 2.3vh, 1.6rem); padding: 4px 18px; }
 
-.b3d-hud { left: 16px; top: 16px; bottom: auto; transform: none; width: min(380px, 40%); align-items: flex-start; text-align: left; padding: 12px 16px; gap: 4px; }
+.b3d-hud { left: 16px; bottom: 16px; top: auto; transform: none; width: min(340px, 34%); align-items: flex-start; text-align: left; padding: 12px 16px 12px 18px; gap: 3px;
+  background: linear-gradient(160deg, rgba(24,40,92,.86), rgba(8,15,38,.93)); border: 1px solid rgba(255,255,255,.14); border-left: 4px solid var(--gold, #f5c542);
+  box-shadow: 0 22px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.16); border-radius: 18px; }
+.b3d-hud .bc-title { font-size: clamp(1.05rem, 2.3vh, 1.7rem); letter-spacing: .01em; }
+.b3d-hud .bc-timer { font-size: clamp(1.9rem, 5vh, 3.4rem); line-height: 1; }
+.b3d-hud .bc-sub { font-size: clamp(.82rem, 1.5vh, 1rem); opacity: .9; }
 .b3d-hud .bc-sub { max-width: none; }
 .b3d-hud .bc-lines > div { padding: 4px 12px; }
 /* CSS 3D dice for phones */

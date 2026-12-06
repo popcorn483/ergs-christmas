@@ -67,7 +67,18 @@ Pupils can join at any point. They land on the smallest team with a fair share o
     - 🏔️ **Cuilcagh Peak:** the path climbs stone terraces up the mountain, past a log cabin and Cole's Monument.
     - 🎅 **Santa's Workshop** with a toy train circling its track, candy canes and giant presents. This area is 🚂 North Pole Station on the North Pole Express board and 😈 Grinch's Cave on Grinch's Lair.
     - A giant twinkling tree stands on the hill in the middle. Pawns hop between spaces, climb and descend the mountain, and celebrate stars and duels.
-  - On a slow PC the 3D lowers its own detail: fewer shadows, simpler lighting and a lower resolution. It starts lower straight away on basic school graphics chips. If 3D isn't supported it switches to the 2D board automatically. Choose 🖥️ **2D board** for older classroom PCs.
+  - It's lit like a moonlit Christmas night:
+    - a starry sky with a slow aurora and the moon;
+    - glowing windows and lamp light on the snow, and sparkling snow;
+    - shiny enamel spaces with gold rims and coloured glows;
+    - reflective cracked ice and rippling water;
+    - rocky snow-capped mountains, rounded models, snow-covered roofs with icicles, and soft shadows;
+    - a "miniature model" focus blur and vignette.
+  - It picks one of three quality levels for the PC it's running on:
+    - **Full:** everything above.
+    - **Medium:** glow without the focus blur or shadows, for most laptops.
+    - **Light:** simpler lighting, for basic school graphics chips.
+  - It starts on a lower level straight away on basic graphics chips, and steps down by itself if the frame rate drops. If 3D isn't supported it switches to the 2D board automatically. Choose 🖥️ **2D board** for older classroom PCs.
   - Pupils' phones always use the lighter 2D screens, with 3D-style dice.
 - **School colours and crest**
   - Pick an **accent** and **background** colour. Pupils' screens follow them too.
