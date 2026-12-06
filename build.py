@@ -79,7 +79,7 @@ def main():
         '/*ENGINE*/': (SRC / 'engine.js').read_text(),
         '/*NET*/': (SRC / 'net.js').read_text(),
         '/*BOARD3D*/': (SRC / 'board3d.js').read_text(),
-        '/*APP*/': (SRC / 'app.js').read_text(),
+        '/*APP*/': (SRC / 'app.js').read_text().replace('__THREE_V__', __import__('hashlib').md5((ROOT / 'dist' / 'vendor' / 'three.min.js').read_bytes()).hexdigest()[:10]),
     }
     for k, v in repl.items():
         assert '</script' not in v.lower() or k == '/*CSS*/', f'{k} contains a closing script tag'

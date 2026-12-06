@@ -1883,7 +1883,7 @@
     if (window.THREE) return Promise.resolve(true);
     if (threeLoad) return threeLoad;
     threeLoad = new Promise(function (res) {
-      const sc = document.createElement('script'); sc.src = 'vendor/three.min.js'; sc.async = true;
+      const sc = document.createElement('script'); sc.src = 'vendor/three.min.js?v=__THREE_V__'; sc.async = true;
       sc.onload = function () { res(!!window.THREE); }; sc.onerror = function () { res(false); };
       document.head.appendChild(sc);
     });
