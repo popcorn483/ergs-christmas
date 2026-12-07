@@ -155,9 +155,12 @@
   const P = HostGame.prototype;
   P.makeTeams = function () {
     const names = this.settings.teamNames || [];
+    this.season = Content.resolveSeason(this.settings.season);
+    const S = Content.setSeason(this.season);
     return TEAM_DEFS.slice(0, this.settings.teams).map(function (t, i) {
       const n = String(names[i] || '').replace(/[<>&"]/g, '').trim().slice(0, 14);
-      return Object.assign({}, t, n ? { name: n } : {});
+      const sd = S.teams[i] || [t.name, t.emblem];
+      return Object.assign({}, t, { name: sd[0], emblem: sd[1] }, n ? { name: n } : {});
     });
   };
   P.isSeries = function () { return !!(MODES[this.settings.mode] && MODES[this.settings.mode].series); };
@@ -1438,7 +1441,7 @@
   P.common = function () {
     const now = this.now();
     const c = {
-      phase: this.phase, code: this.code, paused: this.paused, mode: this.isParty() ? 'party' : this.isSeries() ? 'series' : 'race',
+      phase: this.phase, code: this.code, paused: this.paused, season: this.season || 'christmas', mode: this.isParty() ? 'party' : this.isSeries() ? 'series' : 'race',
       remaining: this.remaining(),
       countdown: this.phase === 'countdown' ? Math.max(0, this.countdownEnds - now) : 0,
       blizzard: this.isBlizzard() ? Math.max(0, this.blizzardUntil - now) : 0,

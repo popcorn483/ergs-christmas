@@ -168,19 +168,34 @@
   // ---------- snowfall ----------
   const Snow = (function () {
     const cv = document.getElementById('snow'); const ctx = cv.getContext('2d');
-    let flakes = [], enabled = true, suspended = false, intensity = 1, raf = null, w = 0, h = 0;
+    let flakes = [], enabled = true, suspended = false, intensity = 1, raf = null, w = 0, h = 0, kind = 'snow';
+    const PAL = { petals: ['#ffc4dc', '#ffe3ef', '#ffffff', '#ffd1e8'], leaves: ['#e8792b', '#c9471f', '#f2b134', '#a65a2a'], spooky: ['#ff8a1f', '#8e4dd6', '#ffb347', '#5a2a8a'] };
     function resize() { w = cv.width = innerWidth; h = cv.height = innerHeight; }
-    function make() { return { x: Math.random() * w, y: Math.random() * h - h, r: 1 + Math.random() * 3, s: 0.3 + Math.random() * 1.2, d: Math.random() * 6.28 }; }
+    function make() {
+      const f = { x: Math.random() * w, y: Math.random() * h - h, r: 1 + Math.random() * 3, s: 0.3 + Math.random() * 1.2, d: Math.random() * 6.28, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.06 };
+      if (kind === 'petals' || kind === 'leaves' || kind === 'spooky') { const pal = PAL[kind]; f.c = pal[Math.floor(Math.random() * pal.length)]; f.r = kind === 'petals' ? 3 + Math.random() * 3 : 4 + Math.random() * 4; f.s = 0.35 + Math.random() * 0.8; f.bat = kind === 'spooky' && Math.random() < 0.08; }
+      if (kind === 'sun') { f.y = Math.random() * h; f.r = 1 + Math.random() * 2.5; f.s = -(0.15 + Math.random() * 0.4); }
+      return f;
+    }
     function frame() {
       ctx.clearRect(0, 0, w, h);
-      const target = Math.round(Math.min(220, (w * h) / 16000) * intensity);
+      const per = kind === 'snow' ? 16000 : kind === 'sun' ? 30000 : 26000;
+      const target = Math.round(Math.min(220, (w * h) / per) * intensity);
       while (flakes.length < target) flakes.push(make());
       if (flakes.length > target) flakes.length = target;
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      const t = performance.now() / 1000;
       for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i]; f.y += f.s * (intensity > 1.5 ? 2.2 : 1); f.d += 0.01; f.x += Math.sin(f.d) * 0.5 + (intensity > 1.5 ? 1.5 : 0);
-        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; } if (f.x > w + 5) f.x = -5;
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+        const f = flakes[i]; f.y += f.s * (intensity > 1.5 ? 2.2 : 1); f.d += 0.01; f.x += Math.sin(f.d) * (kind === 'snow' ? 0.5 : 0.9) + (intensity > 1.5 ? 1.5 : 0); f.rot += f.vr;
+        if (f.y > h + 12) { f.y = -12; f.x = Math.random() * w; } if (f.y < -12) { f.y = h + 10; f.x = Math.random() * w; } if (f.x > w + 12) f.x = -12;
+        if (kind === 'snow') { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill(); }
+        else if (kind === 'sun') { ctx.fillStyle = 'rgba(255,226,140,' + (0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2 + f.d * 9))) + ')'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill(); }
+        else if (f.bat) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 0.6 + 0.4 * Math.abs(Math.sin(t * 9 + f.d))); ctx.font = '18px serif'; ctx.textAlign = 'center'; ctx.globalAlpha = 0.85; ctx.fillText('🦇', 0, 0); ctx.restore(); }
+        else {
+          ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.fillStyle = f.c; ctx.globalAlpha = 0.85; ctx.beginPath();
+          if (kind === 'petals') ctx.ellipse(0, 0, f.r, f.r * 0.6, 0, 0, 6.28);
+          else { ctx.moveTo(0, -f.r); ctx.quadraticCurveTo(f.r * 0.9, 0, 0, f.r); ctx.quadraticCurveTo(-f.r * 0.9, 0, 0, -f.r); }
+          ctx.fill(); ctx.restore();
+        }
       }
       raf = requestAnimationFrame(frame);
     }
@@ -188,6 +203,7 @@
     return {
       setEnabled: function (on) { enabled = on; if (on && !raf && !suspended) raf = requestAnimationFrame(frame); if (!on && raf) { cancelAnimationFrame(raf); raf = null; ctx.clearRect(0, 0, w, h); } },
       setIntensity: function (v) { intensity = v; },
+      setKind: function (k) { if (k !== kind) { kind = k || 'snow'; flakes = []; } },
       // the 3D board draws its own snow, so the full-screen 2D layer pauses while it's showing
       setSuspended: function (on) {
         if (on === suspended) return; suspended = on;
@@ -196,6 +212,67 @@
       },
     };
   })();
+
+  // ================= SEASONS: wording, colours and particles follow the season =================
+  let SEASON = C.setSeason(C.seasonFor());
+  const RESKIN = { re: null, map: null, id: null };
+  function capWord(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+  function buildReskin(S) {
+    if (S.id === 'christmas') { RESKIN.re = null; RESKIN.map = null; return; }
+    const pairs = [];
+    Object.keys(S.names).forEach(function (k) { pairs.push([k, S.names[k]]); });
+    pairs.push(['Snowball Showdown', S.title.join(' ')]);
+    pairs.push(['Grinch King', S.boss], ["Grinch's", S.villain[1] + "'s"], ['Grinch', S.villain[1]], ['😈', S.villain[0]]);
+    pairs.push(['Santa Says', S.caller[1] + ' Says'], ['Santa', S.caller[1]], ['🎅', S.caller[0]]);
+    const vowel = /^[aeiou]/i;
+    if (S.coin[2] !== 'snowflakes') pairs.push(['Snowflakes', capWord(S.coin[2])], ['snowflakes', S.coin[2]], ['Snowflake', capWord(S.coin[1])], ['snowflake', S.coin[1]], ['❄️', S.coin[0]]);
+    pairs.push(['a present', (vowel.test(S.box[1]) ? 'an ' : 'a ') + S.box[1]], ['A present', (vowel.test(S.box[1]) ? 'An ' : 'A ') + S.box[1]],
+      ['Presents', capWord(S.box[2])], ['presents', S.box[2]], ['Present', capWord(S.box[1])], ['present', S.box[1]], ['🎁', S.box[0]]);
+    pairs.push(['Merry Christmas', 'Happy ' + S.name], ['Christmas', S.name], ['christmas', S.name.toLowerCase()], ['festive', 'seasonal'], ['🎄', S.emoji]);
+    const map = {}; pairs.forEach(function (p) { if (!(p[0] in map)) map[p[0]] = p[1]; });
+    Object.keys(map).forEach(function (k) { if (/^[A-Za-z].*[a-z]$/.test(k) && !/s$/.test(k) && !((k + 's') in map) && /[a-z]$/.test(map[k])) map[k + 's'] = map[k] + 's'; });
+    const keys = Object.keys(map).sort(function (a, b) { return b.length - a.length; });
+    const escR = function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    const alpha = keys.filter(function (k) { return /^[A-Za-z]/.test(k); }), sym = keys.filter(function (k) { return !/^[A-Za-z]/.test(k); });
+    // no look-behind (older iPads), so the boundary character is captured and put back
+    RESKIN.re = new RegExp('(^|[^A-Za-z’\'])(' + alpha.map(escR).join('|') + ')(?![A-Za-z])' + (sym.length ? '|(' + sym.map(escR).join('|') + ')' : ''), 'g');
+    RESKIN.map = map;
+  }
+  function reskinStr(t) {
+    if (!RESKIN.re || !t) return t;
+    return t.replace(RESKIN.re, function (m, pre, word, symb) { return word ? pre + RESKIN.map[word] : RESKIN.map[symb]; });
+  }
+  const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, CANVAS: 1 };
+  function reskinNode(n) {
+    if (!RESKIN.re || !n) return;
+    if (n.nodeType === 3) { const pe = n.parentNode; if (pe && (SKIP_TAGS[pe.nodeName] || (pe.closest && pe.closest('[data-noreskin]')))) return; const v = n.nodeValue, r = reskinStr(v); if (r !== v) n.nodeValue = r; return; }
+    if (n.nodeType !== 1 || SKIP_TAGS[n.nodeName] || n.hasAttribute('data-noreskin')) return;
+    ['aria-label', 'title', 'placeholder'].forEach(function (a) { const v = n.getAttribute(a); if (v) { const r = reskinStr(v); if (r !== v) n.setAttribute(a, r); } });
+    for (let c = n.firstChild; c; c = c.nextSibling) reskinNode(c);
+  }
+  new MutationObserver(function (muts) {
+    if (!RESKIN.re) return;
+    for (let i = 0; i < muts.length; i++) { const m = muts[i]; if (m.type === 'characterData') reskinNode(m.target); else for (let k = 0; k < m.addedNodes.length; k++) reskinNode(m.addedNodes[k]); }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  setInterval(function () { if (RESKIN.re) { const t = reskinStr(document.title); if (t !== document.title) document.title = t; } }, 1000);
+  function useSeason(id) {
+    const S = C.setSeason(id);
+    if (RESKIN.id === S.id) return S;
+    SEASON = S; RESKIN.id = S.id; buildReskin(S);
+    document.documentElement.setAttribute('data-season', S.id);
+    Snow.setKind(S.particles);
+    reskinNode(document.body); document.title = reskinStr(document.title);
+    return S;
+  }
+  // a teacher's own colours win; otherwise the season's palette is used
+  function themeFor(colors, seasonId) {
+    const def = C.SEASONS.christmas.colors, S = C.SEASONS[seasonId] || SEASON;
+    if (!colors || ((colors.accent || '').toLowerCase() === def.accent && (colors.base || '').toLowerCase() === def.base)) return S.colors;
+    return colors;
+  }
+  function seasonTitleHtml(goldStyle) { return esc(SEASON.title[0]) + ' <span ' + (goldStyle || 'class="gold"') + '>' + esc(SEASON.title[1]) + '</span>'; }
+  useSeason(SEASON.id);
+  applyTheme(SEASON.colors);
 
   function confetti() {
     if (reducedMotion()) return;
@@ -250,8 +327,35 @@
   // =====================================================================
   //  HOME
   // =====================================================================
+  // ---------- installable app (PWA) ----------
+  const Install = { prompt: null };
+  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function canInstall() { return !isStandalone() && (!!Install.prompt || isIOS()); }
+  function installBtnHtml() { return '<button class="btn small" type="button" data-install' + (canInstall() ? '' : ' hidden') + '>📲 Install app</button>'; }
+  function refreshInstall() { $all('[data-install]').forEach(function (b) { b.hidden = !canInstall(); }); }
+  function bindInstall(root) {
+    $all('[data-install]', root).forEach(function (b) {
+      b.onclick = function () {
+        if (Install.prompt) {
+          const p = Install.prompt; Install.prompt = null;
+          p.prompt();
+          (p.userChoice || Promise.resolve({})).then(function (r) { if (r && r.outcome === 'accepted') toastMsg('📲 Installing Snowball Showdown…', 'good'); refreshInstall(); });
+        } else if (isIOS()) {
+          alertBox('To install on an iPhone or iPad: tap the Share button (the square with an arrow) in Safari, then choose “Add to Home Screen”.');
+        }
+      };
+    });
+  }
+  function toastMsg(text, kind) { const t = document.createElement('div'); t.className = 'toast ' + (kind || '') + ' floating'; t.setAttribute('role', 'status'); t.textContent = text; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); Install.prompt = e; refreshInstall(); });
+  window.addEventListener('appinstalled', function () { Install.prompt = null; refreshInstall(); toastMsg('✅ Snowball Showdown is installed — find it with your other apps.', 'good'); });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !/[?&]nosw\b/.test(location.search)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ }); });
+  }
   function renderHome(err) {
     teardownPlayer();
+    useSeason(C.seasonFor()); applyTheme(SEASON.colors);
     const params = new URLSearchParams(location.search);
     const code = params.get('code') || '';
     const name = load('ergsxmas-name', '');
@@ -259,7 +363,7 @@
     app.innerHTML =
       '<main class="home"><div class="home-inner">' +
       '<div class="hero">' + CREST + '' +
-      '<h1 class="title-big">Snowball <span class="gold">Showdown</span></h1>' +
+      '<h1 class="title-big">' + seasonTitleHtml() + '</h1>' +
       '<div class="muted" style="font-weight:700">' + esc(SCHOOL) + ' · Christmas ' + YEAR + '</div></div>' +
       '<form class="card" id="joinForm" style="display:grid;gap:14px" autocomplete="off">' +
       '<h2 style="font-size:1.4em">Join a game</h2>' +
@@ -270,10 +374,11 @@
       '<label class="field"><span>Your first name</span><input id="name" type="text" maxlength="16" value="' + esc(name) + '" placeholder="e.g. Aoife" required></label>' +
       '<button class="btn gold big" type="submit">Let\'s go! 🛷</button></form>' +
       '<div class="row" style="justify-content:center"><button class="btn" id="hostBtn" type="button">🎓 I\'m the teacher — host a game</button>' +
-      '<button class="iconbtn" id="gear" type="button" aria-label="Accessibility and sound settings">⚙️</button></div>' +
+      installBtnHtml() + '<button class="iconbtn" id="gear" type="button" aria-label="Accessibility and sound settings">⚙️</button></div>' +
       '<p class="footer-note">Works on phones, tablets, Chromebooks and PCs. Use your first name only — your teacher can see and change names.</p>' +
       '</div></main>';
     $('#gear').onclick = openPrefs;
+    bindInstall(app);
     $('#hostBtn').onclick = function () { history.replaceState(null, '', location.pathname + '?host' + NET_Q); renderSetup(); };
     bindCharPicker(app, function (id) { save('ergsxmas-char', id); });
     const pre = $('.char[aria-checked=true]'); if (pre) save('ergsxmas-char', pre.dataset.c);
@@ -351,7 +456,8 @@
     const first = !PL.view;
     const prev = PL.view;
     PL.view = v;
-    if (v.theme) applyTheme(v.theme);
+    if (v.season) useSeason(v.season);
+    applyTheme(themeFor(v.theme, v.season || SEASON.id));
     const t = nowMs();
     PL.recvAt = t;
     if (first) {
@@ -1441,9 +1547,11 @@
     function seg(id, opts, cur) { return '<div class="seg" id="' + id + '" role="group">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
     function chk(id, on, label) { return '<label class="check"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> <span>' + label + '</span></label>'; }
     app.innerHTML = '<main class="setup">' +
-      '<div class="row">' + CREST + '<div class="grow"><h1 style="font-size:2em">Snowball Showdown — teacher set-up</h1><div class="muted">' + esc(SCHOOL) + '</div></div><button class="btn small" id="backHome" type="button">← Pupil screen</button></div>' +
+      '<div class="row">' + CREST + '<div class="grow"><h1 style="font-size:2em">Snowball Showdown — teacher set-up</h1><div class="muted">' + esc(SCHOOL) + '</div></div>' + installBtnHtml() + '<button class="btn small" id="backHome" type="button">← Pupil screen</button></div>' +
       (msg ? '<div class="toast bad" role="alert">' + esc(msg) + '</div>' : '') + resumeHtml +
       '<div class="setup-grid"><section class="card"><h2 style="margin-bottom:14px">The game</h2>' +
+      '<div class="field"><span>Season theme</span>' + seg('s-season', [['auto', '✨ Auto — ' + C.SEASONS[C.seasonFor()].emoji + ' ' + C.SEASONS[C.seasonFor()].name + ' right now']].concat(Object.keys(C.SEASONS).map(function (k) { const z = C.SEASONS[k]; return [k, z.emoji + ' ' + z.name]; })), s.season || 'auto') +
+        '<div class="help">Changes the names, colours, quiz questions, words and the 3D map. Auto picks the season from today\'s date: Christmas (Dec), Winter (Jan–Feb), Spring & Easter (Mar–Apr), Summer (May–Aug), Autumn (Sep–Nov) and Halloween (late Oct).</div></div>' +
       '<div class="field"><span>Game mode</span>' + seg('s-mode', [['party', '🎲 Party Board — rounds, dice, stars & team games'], ['race', '🛷 Sleigh Race — timed race with surprise team games'], ['marathon', '🏆 Minigame Marathon — back-to-back minigames for points'], ['survival', '💀 Last Team Standing — lose a life if you come last'], ['boss', '👹 Boss Battle — everyone vs the Grinch King']], s.mode) + '<div class="help" id="modeDesc"></div></div>' +
       '<div id="series-opts"><div class="field"><span>Number of minigames</span>' + seg('s-games', [[5, '5 (~10 min)'], [8, '8 (~15 min)'], [10, '10'], [12, '12 (~25 min)'], [16, '16'], [20, '20']], s.games || 8) + '</div>' +
       '<div class="field" id="lives-opt"><span>Lives per team</span>' + seg('s-lives', [[1, '1 ❤️'], [2, '2 ❤️'], [3, '3 ❤️'], [4, '4 ❤️'], [5, '5 ❤️']], s.lives || 3) + '</div></div>' +
@@ -1487,6 +1595,7 @@
       '<p class="help center">Put this screen on the projector. Pupils join on their own devices with the code shown next. ' + connectionNote() + '</p>' +
       '</main>';
     $('#gear').onclick = openPrefs;
+    bindInstall(app);
     $('#backHome').onclick = function () { history.replaceState(null, '', location.pathname + (NET_Q ? '?' + NET_Q.slice(1) : '')); renderHome(); };
     function showMode() {
       const md = segVal('s-mode') || 'party', MD = E.MODES[md] || {}, series = !!MD.series, party = md === 'party';
@@ -1502,12 +1611,24 @@
     $('#gpAll').onclick = function () { $all('.gp').forEach(function (c) { c.checked = true; }); showMode(); };
     $('#gpNone').onclick = function () { $all('.gp').forEach(function (c) { c.checked = false; }); showMode(); };
     $all('.seg').forEach(function (g) { $all('button', g).forEach(function (b) { b.onclick = function () { $all('button', g).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); showMode(); }; }); });
+    let curSeason = C.resolveSeason(s.season || 'auto');
+    function previewSeason() {
+      const sid = C.resolveSeason(segVal('s-season') || 'auto');
+      if (sid === curSeason && RESKIN.id === sid) return;
+      const prevCols = C.SEASONS[curSeason].colors, A = $('#s-accent'), B = $('#s-base');
+      const untouched = (A.value.toLowerCase() === prevCols.accent && B.value.toLowerCase() === prevCols.base) || (A.value.toLowerCase() === C.SEASONS.christmas.colors.accent && B.value.toLowerCase() === C.SEASONS.christmas.colors.base);
+      curSeason = sid; useSeason(sid);
+      if (untouched) { A.value = C.SEASONS[sid].colors.accent; B.value = C.SEASONS[sid].colors.base; }
+      applyTheme({ accent: A.value, base: B.value });
+    }
+    $all('#s-season button').forEach(function (b) { const prev = b.onclick; b.onclick = function () { if (prev) prev(); previewSeason(); }; });
     showMode();
-    applyTheme(s.colors);
+    useSeason(curSeason);
+    { const tc = themeFor(s.colors, curSeason); $('#s-accent').value = tc.accent; $('#s-base').value = tc.base; applyTheme(tc); }
     ['#s-accent', '#s-base'].forEach(function (id) { $(id).addEventListener('input', function () { applyTheme({ accent: $('#s-accent').value, base: $('#s-base').value }); }); });
     $('#s-crest').addEventListener('change', function (e) { const f = e.target.files && e.target.files[0]; crestFromFile(f, function (err) { $('#crestMsg').textContent = err || '✓ Crest saved'; }); e.target.value = ''; });
     $('#s-crestreset').onclick = function () { try { localStorage.removeItem('ergs.crest'); } catch (e) { /* ignore */ } useCrest(''); $('#crestMsg').textContent = 'Default crest restored'; };
-    $('#s-colreset').onclick = function () { $('#s-accent').value = '#f5c542'; $('#s-base').value = '#0b1838'; applyTheme({ accent: '#f5c542', base: '#0b1838' }); };
+    $('#s-colreset').onclick = function () { const c2 = C.SEASONS[curSeason].colors; $('#s-accent').value = c2.accent; $('#s-base').value = c2.base; applyTheme(c2); };
     const ta = $('#s-custom');
     ta.oninput = function () { const p = C.parseCustom(ta.value); $('#customMsg').textContent = p.questions.length + ' question' + (p.questions.length === 1 ? '' : 's') + ' ready' + (p.errors.length ? ' · ' + p.errors[0] : ''); };
     ta.oninput();
@@ -1546,7 +1667,7 @@
     if (!picked.length) { alertBox('Please tick at least one minigame.'); $('#gamepick').open = true; return null; }
     const games = +segVal('s-games') || 8;
     return {
-      length: len, colors: { accent: $('#s-accent').value, base: $('#s-base').value }, graphics: segVal('s-gfx') || '3d', board: segVal('s-board') || 'random', reactions: $('#s-react').checked, hype: $('#s-hype').checked, duels: $('#s-duels').checked, cards: $('#s-cards').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
+      length: len, season: segVal('s-season') || 'auto', colors: (function () { const sc = C.SEASONS[C.resolveSeason(segVal('s-season') || 'auto')].colors, a = $('#s-accent').value.toLowerCase(), b = $('#s-base').value.toLowerCase(); return a === sc.accent && b === sc.base ? { accent: C.SEASONS.christmas.colors.accent, base: C.SEASONS.christmas.colors.base } : { accent: a, base: b }; })(), graphics: segVal('s-gfx') || '3d', board: segVal('s-board') || 'random', reactions: $('#s-react').checked, hype: $('#s-hype').checked, duels: $('#s-duels').checked, cards: $('#s-cards').checked, teamNames: E.TEAM_DEFS.map(function (_, i) { return $('#tn' + i).value.trim(); }),
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
       mode: mode, games: games, lives: +segVal('s-lives') || 3, gameList: picked.length === E.TEAM_GAMES.length ? [] : picked,
       rounds: isSeries ? games : preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
@@ -1556,7 +1677,7 @@
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
   function engineSettings(st) {
     const custom = C.parseCustom(st.customText || '').questions;
-    return { colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, hype: st.hype, duels: st.duels, cards: st.cards, games: st.games, lives: st.lives, gameList: st.gameList, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
+    return { season: st.season || 'auto', colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, hype: st.hype, duels: st.duels, cards: st.cards, games: st.games, lives: st.lives, gameList: st.gameList, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
   }
 
   function teardownHost() {
@@ -1583,7 +1704,7 @@
         h.net = net; H = h;
         history.replaceState(null, '', location.pathname + '?host' + NET_Q);
         h.loop = setInterval(hostLoop, 100);
-        applyTheme(game.settings.colors);
+        useSeason(game.season); applyTheme(themeFor(game.settings.colors, game.season));
         if (game.settings.graphics !== '2d') loadThree().then(function (ok) { if (!ok && H === h) h.no3d = true; else if (H === h && game.phase === 'play') h.key = ''; });
         try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (H === h) h.wake = w; }).catch(function () {}); } catch (e) { /* ignore */ }
         if (game.phase === 'lobby' && Sfx.on) Sfx.startMusic();
@@ -1690,7 +1811,7 @@
 
   function hTop(extra) {
     const g = H.game;
-    return '<header class="htop"><div class="brand">' + CREST + '<div><h1>Snowball <span style="color:var(--gold)">Showdown</span></h1><div class="sub">' + esc(SCHOOL) + ' · Christmas ' + YEAR + '</div></div></div><div class="grow"></div>' + (extra || '') +
+    return '<header class="htop"><div class="brand">' + CREST + '<div><h1>' + seasonTitleHtml('style="color:var(--gold)"') + '</h1><div class="sub">' + esc(SCHOOL) + ' · Christmas ' + YEAR + '</div></div></div><div class="grow"></div>' + (extra || '') +
       (g.phase !== 'lobby' && g.phase !== 'ended' ? '<div class="joinchip">Join with code<b>' + esc(H.code) + '</b></div>' : '') +
       '<button class="iconbtn" id="hsound" type="button" aria-label="Sound on or off" aria-pressed="' + Sfx.on + '">' + (Sfx.on ? '🔊' : '🔇') + '</button></header>';
   }
@@ -1895,7 +2016,7 @@
     const sig = g.board.id + ':' + g.board.spaces.join(',');
     if (H.b3d && H.b3dSig === sig) return true;
     if (H.b3d) { H.b3d.dispose(); H.b3d = null; }
-    try { let qm = /[?&]q3d=([0-2])/.exec(location.search); try { const ls = localStorage.getItem('ergs.q3d'); if (!qm && ls) qm = [0, ls]; } catch (e) { /* ignore */ } H.b3d = window.Board3D.create({ spaces: g.board.spaces, boardId: g.board.id, star: g.board.star, seed: 7 + g.board.spaces.length, quality: qm ? +qm[1] : undefined, lockQuality: !!qm }); } catch (e) { H.b3d = null; }
+    try { let qm = /[?&]q3d=([0-2])/.exec(location.search); try { const ls = localStorage.getItem('ergs.q3d'); if (!qm && ls) qm = [0, ls]; } catch (e) { /* ignore */ } H.b3d = window.Board3D.create({ spaces: g.board.spaces, boardId: g.board.id, star: g.board.star, seed: 7 + g.board.spaces.length, season: g.season, icons: { coin: SEASON.coin[0], box: SEASON.box[0], villain: SEASON.villain[0] }, quality: qm ? +qm[1] : undefined, lockQuality: !!qm }); } catch (e) { H.b3d = null; }
     if (!H.b3d) { H.no3d = true; return false; }
     H.b3dSig = sig;
     H.b3d.onStep = function () { Sfx.play('tick'); };

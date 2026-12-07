@@ -633,3 +633,5 @@ input[type=color] { width: 54px; height: 40px; padding: 2px; border-radius: 10px
 .gpitem { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,.05); font-weight: 700; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .boss-face, .boss-face.hurt { animation: none; } }
 .pshell { overflow-x: clip; }
+.toast.floating { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; max-width: min(92vw, 520px); }
+[data-install][hidden] { display: none !important; }

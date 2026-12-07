@@ -29,7 +29,13 @@ TEMPLATE = """<!DOCTYPE html>
 <meta name="theme-color" content="#0a1530">
 <meta name="description" content="Snowball Showdown — the ERGS Christmas team game">
 <title>Snowball Showdown · ERGS</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Showdown">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>
 /* ==================== SETTINGS YOU CAN EDIT ====================
    1. School network mode (recommended on C2k): paste your Firebase web config below,
@@ -88,6 +94,36 @@ def main():
     out.mkdir(exist_ok=True)
     (out / 'index.html').write_text(html)
     print('built', out / 'index.html', len(html) // 1024, 'KB')
+    write_pwa(out, html)
+
+def write_pwa(out, html):
+    """Installable app: manifest, icons and an offline cache (service worker)."""
+    import hashlib, json, shutil
+    (out / 'icons').mkdir(exist_ok=True)
+    for f in (ROOT / 'icons').glob('*.png'): shutil.copy(f, out / 'icons' / f.name)
+    three_v = hashlib.md5((out / 'vendor' / 'three.min.js').read_bytes()).hexdigest()[:10]
+    version = hashlib.md5(html.encode() + three_v.encode()).hexdigest()[:10]
+    manifest = {
+        'id': './', 'name': 'Snowball Showdown — ERGS', 'short_name': 'Showdown',
+        'description': 'The ERGS team party game: join with a code, play minigames and race round the board.',
+        'start_url': './', 'scope': './', 'display': 'standalone', 'display_override': ['window-controls-overlay', 'standalone'],
+        'orientation': 'any', 'background_color': '#0b1838', 'theme_color': '#0a1530', 'lang': 'en-GB', 'dir': 'ltr',
+        'categories': ['education', 'games', 'kids'],
+        'icons': [
+            {'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+            {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+            {'src': 'icons/icon-maskable-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
+            {'src': 'icons/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+        ],
+        'shortcuts': [
+            {'name': 'Host a game', 'short_name': 'Host', 'url': './?host', 'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192'}]},
+            {'name': 'Join a game', 'short_name': 'Join', 'url': './', 'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192'}]},
+        ],
+    }
+    (out / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
+    sw = (ROOT / 'sw.template.js').read_text().replace('__VERSION__', version).replace('__THREE_V__', three_v)
+    (out / 'sw.js').write_text(sw)
+    print('pwa: manifest, icons and sw.js (cache', version + ')')
 
 if __name__ == '__main__':
     main()

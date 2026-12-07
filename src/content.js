@@ -172,6 +172,151 @@
 
   const EMOJI = ['🎄', '🎁', '⛄', '⭐', '🔔', '🦌', '🍪', '🧦', '🎅', '🕯️', '🍬', '❄️'];
 
+  // ================= SEASONS: the same game, re-themed for each part of the school year =================
+  // Each season changes names, currency, colours, particles, quiz/word packs and the 3D map's look.
+  const SEASONS = {
+    christmas: { id: 'christmas', name: 'Christmas', emoji: '🎄', title: ['Snowball', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🎁', 'present', 'presents'], villain: ['😈', 'Grinch'], boss: 'Grinch King', caller: ['🎅', 'Santa'], particles: 'snow', colors: { accent: '#f5c542', base: '#0b1838' },
+      teams: [['Holly', '🎁'], ['Ivy', '🎄'], ['Frost', '❄️'], ['Ember', '🔥'], ['Starlight', '⭐'], ['Plum', '🔔']], quiz: 'xmas', names: {} },
+    winter: { id: 'winter', name: 'Winter', emoji: '❄️', title: ['Winter', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🧊', 'ice block', 'ice blocks'], villain: ['🧌', 'Frost Troll'], boss: 'Troll King', caller: ['⛄', 'Snowman'], particles: 'snow', colors: { accent: '#9ad8ff', base: '#0a1a33' },
+      teams: [['Blizzard', '🌨️'], ['Glacier', '🧊'], ['Icicle', '❄️'], ['Aurora', '🌌'], ['Polar', '🐻‍❄️'], ['Frostbite', '🥶']], quiz: 'winter',
+      names: { 'Christmas tree': 'pine tree', 'Hot Bauble': 'Hot Snowball', 'Fairy Light Memory': 'Aurora Memory', 'Jingle Bell Rhythm': 'Sleigh Bell Rhythm', 'Carol Keys': 'Winter Keys', 'Elf Shop': 'Ski Shop', 'Gift Rain': 'Snow Rain', "Santa's Workshop": 'Snow Lodge', 'Reindeer Reflex': 'Husky Reflex', 'Reindeer Express': 'Husky Express' } },
+    spring: { id: 'spring', name: 'Spring', emoji: '🐣', title: ['Springtime', 'Showdown'], coin: ['🥚', 'egg', 'eggs'], box: ['🧺', 'basket', 'baskets'], villain: ['🦊', 'Sly Fox'], boss: 'Fox King', caller: ['🐰', 'Bunny'], particles: 'petals', colors: { accent: '#ffd23f', base: '#17402f' },
+      teams: [['Daffodil', '🌼'], ['Bluebell', '🔔'], ['Tulip', '🌷'], ['Clover', '☘️'], ['Blossom', '🌸'], ['Lamb', '🐑']], quiz: 'spring',
+      names: { 'Snowball Fight': 'Paint Splat Fight', 'Snowball Toss': 'Egg Toss', 'Snowman Build-Off': 'Nest Build-Off', 'Hot Bauble': 'Hot Egg', 'Fairy Light Memory': 'Flower Memory', 'Jingle Bell Rhythm': 'Bluebell Rhythm', 'Carol Keys': 'Spring Keys', 'Sock Pairs': 'Egg Pairs', 'Icicle Dodge': 'Raindrop Dodge', 'Cookie Stack': 'Hot Cross Bun Stack', 'Reindeer Reflex': 'Lamb Reflex', 'Elf Shop': 'Garden Shop', 'Snow Globe': 'Flower Swap', 'Sleigh': 'Wheelbarrow', 'Golden Sleigh': 'Golden Wheelbarrow', 'Reindeer Express': 'Hot-air Balloon', 'Blizzard': 'April Shower', 'Gift Rain': 'Egg Rain', 'Sleigh Race': 'Wheelbarrow Race', "Santa's Workshop": 'Easter Barn', 'Snowflake': 'Egg', 'Christmas tree': 'cherry tree' } },
+    summer: { id: 'summer', name: 'Summer', emoji: '☀️', title: ['Summer', 'Showdown'], coin: ['🐚', 'shell', 'shells'], box: ['🎈', 'balloon', 'balloons'], villain: ['⛈️', 'Storm Cloud'], boss: 'Storm King', caller: ['🦜', 'Captain'], particles: 'sun', colors: { accent: '#ffcc33', base: '#0b3d6b' },
+      teams: [['Sunshine', '☀️'], ['Seaside', '🌊'], ['Coral', '🐠'], ['Sandcastle', '🏰'], ['Lagoon', '🐬'], ['Surf', '🏄']], quiz: 'summer',
+      names: { 'Snowball Fight': 'Water Balloon Fight', 'Snowball Toss': 'Beach Ball Toss', 'Snowman Build-Off': 'Sandcastle Build-Off', 'Hot Bauble': 'Hot Potato', 'Fairy Light Memory': 'Firefly Memory', 'Jingle Bell Rhythm': 'Steel Drum Rhythm', 'Carol Keys': 'Summer Keys', 'Sock Pairs': 'Flip-flop Pairs', 'Icicle Dodge': 'Wave Dodge', 'Cookie Stack': 'Ice Cream Stack', 'Reindeer Reflex': 'Dolphin Reflex', 'Elf Shop': 'Beach Shop', 'Snow Globe': 'Beach Swap', 'Sleigh': 'Surfboard', 'Golden Sleigh': 'Golden Surfboard', 'Reindeer Express': 'Seaplane', 'Blizzard': 'Heatwave', 'Gift Rain': 'Shell Rain', 'Sleigh Race': 'Boat Race', "Santa's Workshop": 'Ice Cream Parlour', 'Snowflake': 'Shell', 'Christmas tree': 'oak tree' } },
+    autumn: { id: 'autumn', name: 'Autumn', emoji: '🍂', title: ['Autumn', 'Showdown'], coin: ['🌰', 'acorn', 'acorns'], box: ['🎒', 'satchel', 'satchels'], villain: ['🌪️', 'Whirlwind'], boss: 'Whirlwind King', caller: ['🧑‍🏫', 'Teacher'], particles: 'leaves', colors: { accent: '#f2a541', base: '#2b1a10' },
+      teams: [['Maple', '🍁'], ['Oak', '🌳'], ['Conker', '🌰'], ['Harvest', '🌾'], ['Bonfire', '🔥'], ['Hazel', '🍂']], quiz: 'autumn',
+      names: { 'Snowball Fight': 'Leaf Pile Fight', 'Snowball Toss': 'Conker Toss', 'Snowman Build-Off': 'Scarecrow Build-Off', 'Hot Bauble': 'Hot Chestnut', 'Fairy Light Memory': 'Lantern Memory', 'Jingle Bell Rhythm': 'School Bell Rhythm', 'Carol Keys': 'Harvest Keys', 'Sock Pairs': 'Glove Pairs', 'Icicle Dodge': 'Acorn Dodge', 'Cookie Stack': 'Pancake Stack', 'Reindeer Reflex': 'Squirrel Reflex', 'Elf Shop': 'Tuck Shop', 'Snow Globe': 'Leaf Swap', 'Sleigh': 'Tractor', 'Golden Sleigh': 'Golden Tractor', 'Reindeer Express': 'School Bus', 'Blizzard': 'Gale', 'Gift Rain': 'Acorn Rain', 'Sleigh Race': 'Tractor Race', "Santa's Workshop": 'Harvest Barn', 'Snowflake': 'Acorn', 'Christmas tree': 'oak tree' } },
+    halloween: { id: 'halloween', name: 'Halloween', emoji: '🎃', title: ['Spooky', 'Showdown'], coin: ['🍬', 'sweet', 'sweets'], box: ['🎃', 'pumpkin', 'pumpkins'], villain: ['👻', 'Ghost'], boss: 'Ghost King', caller: ['🧙', 'Witch'], particles: 'spooky', colors: { accent: '#ff8a1f', base: '#1a0f2e' },
+      teams: [['Pumpkin', '🎃'], ['Cauldron', '🧪'], ['Cobweb', '🕸️'], ['Bat', '🦇'], ['Potion', '🔮'], ['Moonlight', '🌕']], quiz: 'halloween',
+      names: { 'Snowball Fight': 'Pumpkin Fight', 'Snowball Toss': 'Spider Toss', 'Snowman Build-Off': 'Jack-o’-lantern Build-Off', 'Hot Bauble': 'Hot Potion', 'Fairy Light Memory': 'Spooky Lights', 'Jingle Bell Rhythm': 'Monster Mash Rhythm', 'Carol Keys': 'Spooky Organ', 'Sock Pairs': 'Mask Pairs', 'Icicle Dodge': 'Bat Dodge', 'Cookie Stack': 'Toffee Apple Stack', 'Reindeer Reflex': 'Black Cat Reflex', 'Elf Shop': 'Potion Shop', 'Snow Globe': 'Crystal Ball', 'Sleigh': 'Broomstick', 'Golden Sleigh': 'Golden Broomstick', 'Reindeer Express': 'Witch’s Broom', 'Blizzard': 'Fog', 'Gift Rain': 'Sweet Rain', 'Sleigh Race': 'Broomstick Race', "Santa's Workshop": 'Haunted House', 'Snowflake': 'Sweet', 'Christmas tree': 'spooky tree' } },
+  };
+  // which season is it? (school-year friendly dates)
+  function seasonFor(d) {
+    d = d || new Date(); const m = d.getMonth() + 1, day = d.getDate();
+    if (m === 12 || (m === 1 && day <= 6)) return 'christmas';
+    if (m === 1 || m === 2) return 'winter';
+    if (m === 3 || m === 4) return 'spring';
+    if (m >= 5 && m <= 8) return 'summer';
+    if ((m === 10 && day >= 15) || (m === 11 && day <= 5)) return 'halloween';
+    return 'autumn';
+  }
+  function resolveSeason(id) { return SEASONS[id] ? id : seasonFor(); }
+
+  // seasonal quiz packs: [question, correct, wrong, wrong, wrong, level (1 easier, 2 harder)]
+  QUIZ.winter = [
+    ['What is frozen water called?', 'Ice', 'Steam', 'Fog', 'Dew', 1],
+    ['Which animal has a white coat and lives in the Arctic?', 'Polar bear', 'Panda', 'Koala', 'Camel', 1],
+    ['How many sides does a snowflake usually have?', '6', '4', '5', '8', 1],
+    ['At what temperature does water freeze (°C)?', '0', '10', '-10', '32', 1],
+    ['Which month is the first in the year?', 'January', 'February', 'December', 'March', 1],
+    ['What do bears do through much of the winter?', 'Hibernate', 'Migrate', 'Moult', 'Swim', 1],
+    ['Which sport uses stones slid across ice?', 'Curling', 'Bowls', 'Darts', 'Snooker', 1],
+    ['What is the shortest day of the year called?', 'The winter solstice', 'The equinox', 'Midsummer', 'Leap day', 2],
+    ['What are the Northern Lights also called?', 'Aurora borealis', 'Aurora australis', 'Milky Way', 'Ursa Major', 2],
+    ['Which gas makes up most of the air we breathe?', 'Nitrogen', 'Oxygen', 'Carbon dioxide', 'Argon', 2],
+    ['St Brigid’s Day, on 1 February, marks the start of which season in Ireland?', 'Spring', 'Summer', 'Autumn', 'Winter', 2],
+    ['What do we call a long, hanging spike of ice?', 'Icicle', 'Glacier', 'Iceberg', 'Hailstone', 1],
+    ['Which planet is known as the “ice giant” furthest from the Sun?', 'Neptune', 'Mars', 'Venus', 'Jupiter', 2],
+    ['Roughly how much of an iceberg is below the water?', 'About 90%', 'About 10%', 'About 50%', 'None of it', 2],
+    ['Which winter sport is Eddie “the Eagle” Edwards famous for?', 'Ski jumping', 'Bobsleigh', 'Figure skating', 'Curling', 2],
+  ]
+  QUIZ.spring = [
+    ['Which bird is a famous sign of spring in Ireland?', 'Swallow', 'Penguin', 'Ostrich', 'Puffin', 1],
+    ['Which yellow flower blooms in early spring?', 'Daffodil', 'Poppy', 'Sunflower', 'Holly', 1],
+    ['A baby sheep is called a…', 'Lamb', 'Kid', 'Calf', 'Foal', 1],
+    ['A baby rabbit is called a…', 'Kit', 'Cub', 'Pup', 'Chick', 2],
+    ['On which day do people celebrate St Patrick?', '17 March', '1 March', '17 April', '25 March', 1],
+    ['Which plant is a symbol of Ireland and St Patrick?', 'Shamrock', 'Rose', 'Thistle', 'Leek', 1],
+    ['What hatches from a hen’s egg?', 'A chick', 'A duckling', 'A tadpole', 'A lamb', 1],
+    ['What does a caterpillar turn into?', 'A butterfly', 'A beetle', 'A spider', 'A bee', 1],
+    ['What do tadpoles grow into?', 'Frogs', 'Fish', 'Newts only', 'Snails', 1],
+    ['When the clocks “spring forward”, they go…', 'Forward one hour', 'Back one hour', 'Forward two hours', 'Back two hours', 1],
+    ['Which day in March has equal day and night?', 'The spring equinox', 'The solstice', 'Leap day', 'Midsummer', 2],
+    ['What process do plants use to make food from sunlight?', 'Photosynthesis', 'Respiration', 'Digestion', 'Evaporation', 2],
+    ['Which part of the flower makes pollen?', 'The stamen', 'The petal', 'The stem', 'The root', 2],
+    ['Easter Sunday always falls in which two months?', 'March or April', 'April or May', 'February or March', 'May or June', 2],
+    ['Which insect makes honey?', 'Honeybee', 'Wasp', 'Ladybird', 'Ant', 1],
+  ]
+  QUIZ.summer = [
+    ['What is the longest day of the year called?', 'The summer solstice', 'The equinox', 'Halloween', 'Leap day', 1],
+    ['Which star is closest to the Earth?', 'The Sun', 'Polaris', 'Sirius', 'Betelgeuse', 1],
+    ['What do bees collect from flowers?', 'Nectar', 'Sap', 'Seeds', 'Leaves', 1],
+    ['Which sea creature has eight arms?', 'Octopus', 'Squid', 'Starfish', 'Jellyfish', 1],
+    ['Which number factor is shown on sun cream bottles?', 'SPF', 'UVF', 'SUN', 'PSF', 1],
+    ['Which Northern Irish beach is famous for its hexagonal rock columns nearby?', 'The Giant’s Causeway', 'Portrush', 'Benone', 'Murlough', 1],
+    ['How many players are on the pitch for one team in a football match?', '11', '9', '13', '15', 1],
+    ['Which fruit is mostly water and has black seeds?', 'Watermelon', 'Banana', 'Apple', 'Mango', 1],
+    ['Which planet is closest to the Sun?', 'Mercury', 'Venus', 'Earth', 'Mars', 2],
+    ['Roughly how long does sunlight take to reach the Earth?', 'About 8 minutes', 'About 8 seconds', 'About 8 hours', 'About 8 days', 2],
+    ['In which month does the summer solstice happen in Ireland?', 'June', 'July', 'August', 'May', 2],
+    ['What is the largest ocean on Earth?', 'Pacific', 'Atlantic', 'Indian', 'Arctic', 2],
+    ['Which Wimbledon event takes place every summer?', 'Tennis', 'Golf', 'Cricket', 'Rowing', 1],
+    ['What is the largest animal that has ever lived?', 'Blue whale', 'Elephant', 'Megalodon', 'Diplodocus', 2],
+    ['Which gas do plants take in from the air?', 'Carbon dioxide', 'Oxygen', 'Helium', 'Nitrogen', 2],
+  ]
+  QUIZ.autumn = [
+    ['What colour do many leaves turn in autumn?', 'Orange', 'Blue', 'Purple', 'Pink', 1],
+    ['The seed of an oak tree is called an…', 'Acorn', 'Conker', 'Almond', 'Pine cone', 1],
+    ['Conkers come from which tree?', 'Horse chestnut', 'Oak', 'Ash', 'Willow', 1],
+    ['Which animal stores nuts for winter?', 'Squirrel', 'Fox', 'Badger', 'Owl', 1],
+    ['What is the American word for autumn?', 'Fall', 'Drop', 'Harvest', 'Leafing', 1],
+    ['When the clocks “fall back”, they go…', 'Back one hour', 'Forward one hour', 'Back two hours', 'Nowhere', 1],
+    ['Which month comes after September?', 'October', 'August', 'November', 'December', 1],
+    ['Gathering ripe crops from the fields is called the…', 'Harvest', 'Sowing', 'Ploughing', 'Grazing', 1],
+    ['Which bird flies south in a V shape for the winter?', 'Goose', 'Robin', 'Pigeon', 'Magpie', 1],
+    ['What is the autumn equinox?', 'When day and night are equal length', 'The longest day', 'The shortest day', 'A full moon', 2],
+    ['Why do leaves change colour in autumn?', 'Chlorophyll breaks down', 'They get cold paint', 'More sunlight', 'Rain washes them', 2],
+    ['What do we call trees that lose their leaves every year?', 'Deciduous', 'Evergreen', 'Coniferous', 'Perennial', 2],
+    ['What is the full moon nearest the autumn equinox called?', 'Harvest moon', 'Blue moon', 'Wolf moon', 'Snow moon', 2],
+    ['Which festival on 5 November remembers Guy Fawkes?', 'Bonfire Night', 'Halloween', 'May Day', 'Burns Night', 2],
+    ['Which fungus has a cap and a stalk?', 'Mushroom', 'Moss', 'Lichen', 'Fern', 1],
+  ]
+  QUIZ.halloween = [
+    ['What is carved into a jack-o’-lantern today?', 'A pumpkin', 'A melon', 'An apple', 'A cabbage', 1],
+    ['In Ireland, what vegetable were the first jack-o’-lanterns carved from?', 'A turnip', 'A potato', 'A carrot', 'An onion', 2],
+    ['On what date is Halloween?', '31 October', '1 November', '30 October', '31 November', 1],
+    ['What do children say when they go door to door?', 'Trick or treat!', 'Happy Halloween!', 'Boo!', 'Sweets please!', 1],
+    ['Which animal is often shown with a witch?', 'Black cat', 'Dog', 'Horse', 'Pig', 1],
+    ['Which flying animal hangs upside down to sleep?', 'Bat', 'Owl', 'Crow', 'Moth', 1],
+    ['What does a witch traditionally fly on?', 'A broomstick', 'A carpet', 'A cloud', 'A kite', 1],
+    ['Which traditional Irish fruit bread hides a ring at Halloween?', 'Barmbrack', 'Soda bread', 'Wheaten', 'Potato bread', 2],
+    ['Halloween comes from which ancient Celtic festival?', 'Samhain', 'Beltane', 'Imbolc', 'Lughnasa', 2],
+    ['Which game involves catching apples in water with your mouth?', 'Apple bobbing', 'Apple tossing', 'Apple rolling', 'Apple racing', 1],
+    ['Which writer created Count Dracula?', 'Bram Stoker', 'Mary Shelley', 'Edgar Allan Poe', 'Roald Dahl', 2],
+    ['Bram Stoker, who wrote Dracula, was born in which city?', 'Dublin', 'Belfast', 'London', 'Edinburgh', 2],
+    ['Which monster did Victor Frankenstein create, in Mary Shelley’s story?', 'A creature', 'A vampire', 'A werewolf', 'A mummy', 2],
+    ['What is a group of crows called?', 'A murder', 'A flock of fear', 'A gang', 'A pack', 2],
+    ['How many legs does a spider have?', '8', '6', '10', '4', 1],
+  ];
+  const SEASON_WORDS = {
+    christmas: { 1: WORDS[1].slice(), 2: WORDS[2].slice() },
+    winter: { 1: ['SNOW', 'ICE', 'COLD', 'FROST', 'SLED', 'SCARF', 'GLOVE', 'SKATE', 'STORM', 'POLAR', 'IGLOO', 'CHILL', 'SLEET', 'WOOLLY', 'MITTEN', 'FREEZE', 'WINTER', 'SNOWMAN'], 2: ['BLIZZARD', 'ICICLE', 'SNOWFLAKE', 'GLACIER', 'AVALANCHE', 'HIBERNATE', 'TOBOGGAN', 'SNOWDRIFT', 'JANUARY', 'FEBRUARY', 'FROSTBITE', 'EARMUFFS', 'SOLSTICE', 'SNOWBOARD'] },
+    spring: { 1: ['LAMB', 'EGG', 'NEST', 'BUD', 'RAIN', 'BUNNY', 'CHICK', 'TULIP', 'GREEN', 'BLOOM', 'SEED', 'PETAL', 'APRIL', 'MARCH', 'GRASS', 'SPRING', 'GARDEN', 'BLOSSOM'], 2: ['DAFFODIL', 'SHAMROCK', 'BLUEBELL', 'CATERPILLAR', 'BUTTERFLY', 'EQUINOX', 'TADPOLE', 'SNOWDROP', 'HATCHING', 'SUNSHINE', 'RAINBOW', 'BLACKBIRD', 'EASTER', 'PRIMROSE'] },
+    summer: { 1: ['SUN', 'SAND', 'SEA', 'BEACH', 'SHELL', 'WAVE', 'SURF', 'HOT', 'BOAT', 'CRAB', 'SWIM', 'PICNIC', 'TRAVEL', 'JULY', 'JUNE', 'SUMMER', 'HOLIDAY', 'CAMPING'], 2: ['SANDCASTLE', 'SUNSHINE', 'SUNGLASSES', 'SEASIDE', 'ICECREAM', 'SUNFLOWER', 'BARBECUE', 'HEATWAVE', 'SOLSTICE', 'FESTIVAL', 'ROCKPOOL', 'LIGHTHOUSE', 'SWIMSUIT', 'WATERMELON'] },
+    autumn: { 1: ['LEAF', 'RAKE', 'OAK', 'NUT', 'APPLE', 'ACORN', 'CONKER', 'OWL', 'FOX', 'MIST', 'WIND', 'BOOTS', 'SCARF', 'OCTOBER', 'HARVEST', 'AUTUMN', 'SCHOOL', 'PUMPKIN'], 2: ['SEPTEMBER', 'NOVEMBER', 'CHESTNUT', 'SQUIRREL', 'HEDGEHOG', 'MUSHROOM', 'DECIDUOUS', 'SCARECROW', 'BONFIRE', 'FIREWORKS', 'EQUINOX', 'MIGRATION', 'COMPOST', 'ORCHARD'] },
+    halloween: { 1: ['BAT', 'BOO', 'CAT', 'WITCH', 'GHOST', 'MASK', 'CANDY', 'SWEET', 'BROOM', 'SPELL', 'SPIDER', 'SPOOKY', 'MUMMY', 'MOON', 'CAPE', 'MAGIC', 'ZOMBIE', 'GOBLIN'], 2: ['PUMPKIN', 'CAULDRON', 'SKELETON', 'VAMPIRE', 'WEREWOLF', 'COBWEB', 'COSTUME', 'LANTERN', 'HAUNTED', 'GRAVEYARD', 'BARMBRACK', 'SAMHAIN', 'BROOMSTICK', 'POTION'] },
+  };
+  const SEASON_EMOJI = {
+    christmas: EMOJI.slice(),
+    winter: ['❄️', '⛄', '🧊', '🧣', '🧤', '🛷', '⛸️', '🎿', '🐻‍❄️', '🐧', '☕', '🌨️'],
+    spring: ['🐣', '🐰', '🥚', '🌷', '🌸', '🌼', '🐑', '🐝', '🦋', '☘️', '🌱', '🌈'],
+    summer: ['☀️', '🏖️', '🌊', '🐚', '🦀', '🍦', '🍉', '🕶️', '⛱️', '🐬', '🏄', '🩴'],
+    autumn: ['🍂', '🍁', '🌰', '🍎', '🦔', '🐿️', '🦉', '🎒', '🍄', '🌾', '🥧', '☔'],
+    halloween: ['🎃', '👻', '🦇', '🕸️', '🧙', '🍬', '🕷️', '💀', '🧪', '🔮', '🌕', '🍭'],
+  };
+  let CUR_SEASON = 'christmas';
+  // switch every seasonal pack in place (quiz, words, emoji) so all existing code picks it up
+  function setSeason(id) {
+    id = resolveSeason(id); CUR_SEASON = id;
+    const w = SEASON_WORDS[id]; WORDS[1].length = 0; Array.prototype.push.apply(WORDS[1], w[1]); WORDS[2].length = 0; Array.prototype.push.apply(WORDS[2], w[2]);
+    EMOJI.length = 0; Array.prototype.push.apply(EMOJI, SEASON_EMOJI[id]);
+    return SEASONS[id];
+  }
+  function season() { return SEASONS[CUR_SEASON]; }
+
   const JOKES = [
     ['What do you call a snowman with a six-pack?', 'An abdominal snowman!'],
     ['Why was the snowman looking through the carrots?', 'He was picking his nose!'],
@@ -278,7 +423,7 @@
   GEN.quiz = function (rng, difficulty, custom, cats) {
     let pool = [];
     const useCats = cats && cats.length ? cats : ['xmas', 'general', 'ergs'];
-    useCats.forEach(function (c) { (QUIZ[c] || []).forEach(function (q) { if (lvlOk(q[5], difficulty)) pool.push(q); }); });
+    useCats.forEach(function (c) { if (c === 'xmas') c = SEASONS[CUR_SEASON].quiz; (QUIZ[c] || []).forEach(function (q) { if (lvlOk(q[5], difficulty)) pool.push(q); }); });
     if (difficulty === 'senior') {
       const hard = pool.filter(function (q) { return q[5] === 2; });
       if (hard.length && rng() < 0.5) pool = hard;
@@ -500,6 +645,6 @@
     return { name: n, ok: n.length >= 1 && /[\p{L}]/u.test(n) && !badName(n) && !matchesExtra(n, extra) };
   }
 
-  const Content = { CHEEKY: CHEEKY, cheekyName: cheekyName, badName: badName, NAME_THEMES: NAME_THEMES, CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
+  const Content = { SEASONS: SEASONS, seasonFor: seasonFor, resolveSeason: resolveSeason, setSeason: setSeason, season: season, CHEEKY: CHEEKY, cheekyName: cheekyName, badName: badName, NAME_THEMES: NAME_THEMES, CHARACTERS: CHARACTERS, REACTIONS: REACTIONS, character: character, OPINIONS: OPINIONS, seeded: seeded, QUIZ: QUIZ, ODD: ODD, WORDS: WORDS, EMOJI: EMOJI, JOKES: JOKES, makeChallenge: makeChallenge, parseCustom: parseCustom, funName: funName, cleanName: cleanName, shuffle: shuffle, GEN: GEN, TYPE_WEIGHTS: TYPE_WEIGHTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Content; else root.Content = Content;
 })(typeof window !== 'undefined' ? window : this);

@@ -28,7 +28,23 @@
 
   function create(opts) {
     const T = root.THREE;
-    const theme = THEMES[opts.boardId] || THEMES.island;
+    const theme = Object.assign({}, THEMES[opts.boardId] || THEMES.island);
+    // ---- seasons: the same map dressed for each part of the school year ----
+    const LOOKS = {
+      christmas: { snow: true, night: true, lights: true, tree: 'pine', centre: 'xmas', props: 'gifts', figure: 'snowman', posts: 'canes', lake: 'ice', fall: 'snow', glitter: 'snow', snowLine: 0.6, wreath: true },
+      winter: { snow: true, night: true, lights: false, tree: 'pine', centre: 'pine', props: 'ice', figure: 'snowman', posts: 'ice', lake: 'ice', fall: 'snow', glitter: 'snow', snowLine: 0.55, sky: [0x020a18, 0x0c2248, 0x3d6a9a], aur: [0x6affd8, 0x6a9cff], workshop: ['#5a7fa8', 0xe6f2ff], ground: 0xdfe8f8 },
+      spring: { snow: false, day: 'dawn', lights: false, tree: 'blossom', centre: 'blossom', props: 'eggs', figure: 'bunny', posts: 'flowers', lake: 'water', fall: 'petals', glitter: 'none', snowLine: 0.82, sky: [0x5f8fd6, 0xa9c8f0, 0xffd6c2], grass: ['#79c257', '#9ad46d', '#5ea844'], dots: ['#ffffff', '#ffe066', '#ff9ec7', '#c9a2ff'], water: 0x3f8fbf, edge: 0x7a6a4f, bush: 0x5aa846, workshop: ['#f2cf62', 0x9c4a2a] },
+      summer: { snow: false, day: 'noon', lights: false, tree: 'round', centre: 'round', props: 'beach', figure: 'umbrella', posts: 'flags', lake: 'water', fall: 'pollen', glitter: 'none', snowLine: 1.3, sky: [0x2f74d0, 0x6fb0ee, 0xcfeaff], grass: ['#6dbf4b', '#86cf5e', '#58a83c'], dots: ['#ffe066', '#ffffff', '#ff7a7a'], water: 0x1f8fc9, edge: 0xc8b07a, bush: 0x4f9e3a, workshop: ['#f4a6c6', 0x3a8fd6] },
+      autumn: { snow: false, day: 'golden', lights: false, tree: 'autumn', centre: 'autumn', props: 'pumpkins', figure: 'scarecrow', posts: 'pumpkins', lake: 'water', fall: 'leaves', glitter: 'none', snowLine: 0.86, sky: [0x3b5b9a, 0xc99a7a, 0xffc078], grass: ['#9aa84a', '#b3b85a', '#7f9a3e'], dots: ['#e8792b', '#c9471f', '#f2b134'], water: 0x3a6f8a, edge: 0x6b5235, bush: 0xb8692a, workshop: ['#8b3a1e', 0x3a2a1a] },
+      halloween: { snow: false, night: true, lights: true, lightCols: [0xff8a1f, 0x9b51e0, 0x6aff4a], tree: 'dead', centre: 'dead', props: 'pumpkins', figure: 'jack', posts: 'graves', lake: 'water', fall: 'spooky', glitter: 'fireflies', snowLine: 0.92, sky: [0x07020f, 0x1d0b33, 0x5a2a5a], aur: [0x6aff4a, 0xb44dff], grass: ['#3d4a2b', '#4a5634', '#2f3a22'], dots: ['#e8792b', '#6b3a1a', '#4a2a5a'], water: 0x1d2a3a, edge: 0x3a3226, bush: 0x2e3a22, moon: 0xffb347, workshop: ['#3a2a4a', 0x1a1424], ground: null },
+    };
+    const SEASON_ID = LOOKS[opts.season] ? opts.season : 'christmas';
+    const LK = LOOKS[SEASON_ID];
+    const DAY = !!LK.day;
+    if (LK.sky) { theme.top = LK.sky[0]; theme.mid = LK.sky[1]; theme.hor = LK.sky[2]; theme.fog = LK.day ? LK.sky[2] : LK.sky[1]; }
+    if (LK.aur) { theme.aur1 = LK.aur[0]; theme.aur2 = LK.aur[1]; }
+    if (LK.water) theme.water = LK.water;
+    if (LK.edge) theme.edge = LK.edge;
     const canvas = document.createElement('canvas');
     canvas.className = 'b3d-canvas';
     canvas.setAttribute('aria-hidden', 'true');
@@ -64,7 +80,7 @@
     // ---------- night sky: gradient, twinkling stars and a slow aurora ----------
     const SKY_VERT = 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; }';
     const SKY_FRAG = [
-      'uniform vec3 cTop; uniform vec3 cMid; uniform vec3 cHor; uniform vec3 cA1; uniform vec3 cA2; uniform float uTime; uniform float uStars; varying vec3 vDir;',
+      'uniform vec3 cTop; uniform vec3 cMid; uniform vec3 cHor; uniform vec3 cA1; uniform vec3 cA2; uniform float uTime; uniform float uStars; uniform float uAur; varying vec3 vDir;',
       'float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
       'void main(){',
       '  vec3 d = normalize(vDir); float h = d.y;',
@@ -77,12 +93,12 @@
       '  float wave = sin(ang * 3.0 + uTime * 0.08 + sin(ang * 7.0 - uTime * 0.13) * 0.9) * 0.5 + 0.5;',
       '  float curtain = 0.55 + 0.45 * sin(ang * 70.0 + sin(ang * 9.0 + uTime * 0.4) * 3.0);',
       '  float a = band * pow(wave, 2.2) * curtain;',
-      '  col += mix(cA1, cA2, smoothstep(0.12, 0.5, h)) * a * 0.55;',
+      '  col += mix(cA1, cA2, smoothstep(0.12, 0.5, h)) * a * 0.55 * uAur;',
       '  gl_FragColor = vec4(col, 1.0);',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
       '}'].join('\n');
-    const skyUniforms = { cTop: { value: new T.Color(theme.top) }, cMid: { value: new T.Color(theme.mid) }, cHor: { value: new T.Color(theme.hor) }, cA1: { value: new T.Color(theme.aur1) }, cA2: { value: new T.Color(theme.aur2) }, uTime: { value: 0 }, uStars: { value: 1 } };
+    const skyUniforms = { cTop: { value: new T.Color(theme.top) }, cMid: { value: new T.Color(theme.mid) }, cHor: { value: new T.Color(theme.hor) }, cA1: { value: new T.Color(theme.aur1) }, cA2: { value: new T.Color(theme.aur2) }, uTime: { value: 0 }, uStars: { value: DAY ? 0 : 1 }, uAur: { value: DAY ? 0 : (SEASON_ID === 'christmas' || SEASON_ID === 'winter' || SEASON_ID === 'halloween' ? 1 : 0) } };
     const skyMat = new T.ShaderMaterial({ uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: T.BackSide, depthWrite: false, fog: false });
     const sky = new T.Mesh(new T.SphereGeometry(500, 48, 24), skyMat); sky.userData.keep = true; scene.add(sky);
     // the moon
@@ -94,19 +110,20 @@
       x.fillStyle = 'rgba(200,190,170,.25)'; [[110, 118, 9], [140, 136, 6], [124, 146, 5], [138, 110, 4]].forEach(function (k) { x.beginPath(); x.arc(k[0], k[1], k[2], 0, 7); x.fill(); });
       const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
       const m = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, color: 0xffffff }));
-      m.scale.set(130, 130, 1); m.position.copy(MOON_DIR).multiplyScalar(420); m.userData.keep = true; scene.add(m);
+      if (DAY) m.material.color.set(LK.day === 'golden' ? 0xffc27a : 0xfff2c8); else if (LK.moon) m.material.color.set(LK.moon);
+      m.scale.set(DAY ? 170 : 130, DAY ? 170 : 130, 1); m.position.copy(MOON_DIR).multiplyScalar(420); m.userData.keep = true; scene.add(m);
     })();
 
     // ---------- lights: cool moonlight key, warm village fill, soft sky bounce ----------
-    scene.add(new T.HemisphereLight(0x7e98e0, 0x161b30, 0.62));
-    const moon = new T.DirectionalLight(0xc4d8ff, 2.1);
+    scene.add(DAY ? new T.HemisphereLight(0xd6ebff, 0x5a6a3a, 1.25) : new T.HemisphereLight(SEASON_ID === 'halloween' ? 0x9a7ac8 : 0x7e98e0, 0x161b30, SEASON_ID === 'halloween' ? 0.95 : 0.62));
+    const moon = new T.DirectionalLight(DAY ? (LK.day === 'golden' ? 0xffcf96 : LK.day === 'dawn' ? 0xffe6d0 : 0xfff6e6) : (SEASON_ID === 'halloween' ? 0xffc48a : 0xc4d8ff), DAY ? 2.8 : 2.1);
     moon.position.set(-26, 50, 24);
     moon.castShadow = true;
     moon.shadow.mapSize.set(2048, 2048);
     const sc = moon.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 36; sc.bottom = -36; sc.near = 1; sc.far = 140;
     moon.shadow.bias = -0.0008;
     scene.add(moon);
-    const fill = new T.DirectionalLight(0xffb36b, 0.55); fill.position.set(30, 12, 26); scene.add(fill);
+    const fill = new T.DirectionalLight(DAY ? 0xbfd8ff : 0xffb36b, DAY ? 0.45 : 0.55); fill.position.set(30, 12, 26); scene.add(fill);
     const rim = new T.DirectionalLight(theme.accent, 0.6); rim.position.set(20, 14, -34); scene.add(rim);
 
     // reflections: a small night environment (sky + moon + warm village glow) baked into an env map
@@ -116,12 +133,12 @@
       envScene.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), new T.ShaderMaterial({ uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG.replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', ''), side: T.BackSide })));
       const moonDisc = new T.Mesh(new T.SphereGeometry(4, 16, 8), new T.MeshBasicMaterial({ color: new T.Color(6, 6, 5.4) })); moonDisc.position.copy(MOON_DIR).multiplyScalar(40); envScene.add(moonDisc);
       [[0, 1.2, 1], [0.9, 0.6, 0.6], [-0.8, 0.8, 0.7], [2.2, 1, 0.5], [-2.4, 0.7, 0.5]].forEach(function (k) {
-        const panel = new T.Mesh(new T.PlaneGeometry(18 * k[2], 5), new T.MeshBasicMaterial({ color: new T.Color(3.2, 1.9, 0.8), side: T.DoubleSide }));
+        const panel = new T.Mesh(new T.PlaneGeometry(18 * k[2], 5), new T.MeshBasicMaterial({ color: DAY ? new T.Color(1.4, 1.5, 1.6) : new T.Color(3.2, 1.9, 0.8), side: T.DoubleSide }));
         panel.position.set(Math.sin(k[0]) * 42, k[1] + 1, Math.cos(k[0]) * 42); panel.lookAt(0, 2, 0); envScene.add(panel);
       });
       const pm = new T.PMREMGenerator(renderer);
       envRT = pm.fromScene(envScene, 0.035); pm.dispose();
-      scene.environment = envRT.texture; scene.environmentIntensity = 0.5;
+      scene.environment = envRT.texture; scene.environmentIntensity = DAY ? 0.8 : 0.5;
     } catch (e) { envRT = null; }
 
     // ---------- post-processing: glow (bloom), miniature-style focus blur, vignette and grade ----------
@@ -226,6 +243,7 @@
     // warm pool of light on the ground (lamps, windows, doors)
     const poolMats = {};
     function pool(x, z, r, color, y, op) {
+      if (DAY) op = (op || 0.5) * (/255,1[0-9]{2},[0-9]+,1/.test(color) ? 0.25 : 0.7);
       const key = color + '|' + (op || 0.5);
       const m = poolMats[key] || (poolMats[key] = new T.MeshBasicMaterial({ map: glowTex(color), transparent: true, opacity: op || 0.5, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
       const b = new T.Mesh(new T.PlaneGeometry(1, 1), m); b.rotation.x = -Math.PI / 2; b.scale.set(r * 2, r * 2, 1); b.position.set(x, (y || 0) + 0.04, z); b.renderOrder = 2; world.add(b); return b;
@@ -248,6 +266,11 @@
       lair: ['village', 'lake', 'peak', 'cave'],
     }[opts.boardId] || ['village', 'lake', 'peak', 'workshop'];
     const ZONE_SIGN = { village: ['🏫 ERGS Village', '#0e1f4d', '#f5c542'], lake: ['⛸️ Lough Erne Ice', '#1d5a8a', '#fff'], peak: ['🏔️ Cuilcagh Peak', '#4a5068', '#fff'], workshop: ['🎅 Santa\'s Workshop', '#b3122a', '#fff'], station: ['🚂 North Pole Station', '#5a2a8a', '#fff'], cave: ['😈 Grinch\'s Cave', '#2d5a12', '#c8ff9a'] };
+    const WORKSHOP_SIGN = { christmas: "🎅 Santa's Workshop", winter: '🏔️ Snow Lodge', spring: '🐣 Easter Barn', summer: '🍦 Ice Cream Parlour', autumn: '🍎 Harvest Barn', halloween: '🏚️ Haunted House' }[SEASON_ID];
+    ZONE_SIGN.workshop[0] = WORKSHOP_SIGN;
+    if (!LK.snow) ZONE_SIGN.lake[0] = '⛵ Lough Erne';
+    if (SEASON_ID !== 'christmas') ZONE_SIGN.station[0] = '🚂 Enniskillen Station';
+    if (SEASON_ID !== 'christmas') ZONE_SIGN.cave[0] = { winter: "🧌 Troll's Cave", spring: "🦊 Fox's Den", summer: '⛈️ Storm Cave', autumn: '🌪️ Whirlwind Cave', halloween: "🧙 Witch's Cave" }[SEASON_ID];
     function zoneIdx(i) { return Math.min(3, Math.floor(i / (N / 4))); }
 
     // the winding path: a closed curve, resampled so spaces are evenly spread
@@ -291,15 +314,24 @@
     // snowy land with soft drifts and icy cliffs
     const snowTex = (function () {
       const c = noiseCanvas(512, function (x, S2) {
-        x.fillStyle = '#ffffff'; x.fillRect(0, 0, S2, S2);
         const r = seeded(5);
-        for (let i = 0; i < 260; i++) { const px = r() * S2, py = r() * S2, rad = 20 + r() * 90; const g = x.createRadialGradient(px, py, 0, px, py, rad); const blue = r() < 0.6; g.addColorStop(0, blue ? 'rgba(196,214,245,.35)' : 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+        if (LK.snow) {
+          x.fillStyle = '#ffffff'; x.fillRect(0, 0, S2, S2);
+          for (let i = 0; i < 260; i++) { const px = r() * S2, py = r() * S2, rad = 20 + r() * 90; const g = x.createRadialGradient(px, py, 0, px, py, rad); const blue = r() < 0.6; g.addColorStop(0, blue ? 'rgba(196,214,245,.35)' : 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+        } else {
+          // grass with lighter and darker patches, then flowers / fallen leaves
+          x.fillStyle = LK.grass[0]; x.fillRect(0, 0, S2, S2);
+          for (let i = 0; i < 300; i++) { const px = r() * S2, py = r() * S2, rad = 18 + r() * 80, g = x.createRadialGradient(px, py, 0, px, py, rad), cc = LK.grass[1 + (i % 2)]; g.addColorStop(0, cc); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = 0.45; x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
+          x.globalAlpha = 1;
+          for (let i = 0; i < 2600; i++) { x.strokeStyle = 'rgba(255,255,255,' + (0.04 + r() * 0.06) + ')'; const px = r() * S2, py = r() * S2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - 0.5) * 3, py - 4 - r() * 4); x.stroke(); }
+          for (let i = 0; i < 520; i++) { x.fillStyle = LK.dots[i % LK.dots.length]; const px = r() * S2, py = r() * S2, rr = 1.2 + r() * 2.2; x.beginPath(); if (LK.fall === 'leaves' || LK.fall === 'spooky') x.ellipse(px, py, rr * 1.6, rr * 0.9, r() * 3, 0, 6.28); else x.arc(px, py, rr, 0, 6.28); x.fill(); }
+        }
       });
-      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 5); return t;
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(LK.snow ? 5 : 7, LK.snow ? 5 : 7); return t;
     })();
     const cliffGeo = new T.CylinderGeometry(1, 1.07, 2.2, 128, 6);
     (function () {
-      const n = vnoise(seeded(13)), pos = cliffGeo.attributes.position, col = new Float32Array(pos.count * 3), cTop = new T.Color(0xffffff), cRock = new T.Color(theme.edge), cDeep = new T.Color(0x2a3456);
+      const n = vnoise(seeded(13)), pos = cliffGeo.attributes.position, col = new Float32Array(pos.count * 3), cTop = new T.Color(LK.snow ? 0xffffff : LK.grass[2]), cRock = new T.Color(theme.edge), cDeep = new T.Color(0x2a3456);
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), r = Math.hypot(x, z); if (r < 0.01) { col.set([1, 1, 1], i * 3); continue; }
         const a = Math.atan2(z, x), depth = (1.1 - y) / 2.2, k = 1 + (n(a * 6 + 10, y * 2) - 0.5) * 0.06 * (0.3 + depth) + (n(a * 20, y * 5) - 0.5) * 0.015;
@@ -309,26 +341,58 @@
       }
       cliffGeo.setAttribute('color', new T.BufferAttribute(col, 3)); cliffGeo.computeVertexNormals();
     })();
-    const land = new T.Mesh(cliffGeo, [std(0xffffff, { roughness: 0.95, vertexColors: true }), std(0xd9e3f6, { roughness: 0.92, map: snowTex }), std(theme.edge)]);
+    const land = new T.Mesh(cliffGeo, [std(0xffffff, { roughness: 0.95, vertexColors: true }), std(LK.snow ? (LK.ground || 0xd9e3f6) : 0xffffff, { roughness: LK.snow ? 0.92 : 1, map: snowTex }), std(theme.edge)]);
     land.scale.set(41, 1, 31); land.position.y = -1.1; land.receiveShadow = true; world.add(land);
     // glittering snow (tiny twinkling sparkles across the land)
     (function () {
-      const n = 1400, pos = new Float32Array(n * 3), ph = new Float32Array(n), r = seeded(21);
-      for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()); pos[i * 3] = Math.cos(a) * d * 40; pos[i * 3 + 1] = 0.06; pos[i * 3 + 2] = Math.sin(a) * d * 30; ph[i] = r() * 50; }
+      if (LK.glitter === 'none') return;
+      const fire = LK.glitter === 'fireflies';
+      const n = fire ? 260 : 1400, pos = new Float32Array(n * 3), ph = new Float32Array(n), r = seeded(21);
+      for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()); pos[i * 3] = Math.cos(a) * d * 40; pos[i * 3 + 1] = fire ? 0.6 + r() * 3.2 : 0.06; pos[i * 3 + 2] = Math.sin(a) * d * 30; ph[i] = r() * 50; }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('phase', new T.BufferAttribute(ph, 1));
       const m = new T.ShaderMaterial({ uniforms: { uTime: { value: 0 }, map: { value: sparkTex() } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
         vertexShader: 'attribute float phase; uniform float uTime; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float tw = pow(max(0.0, sin(uTime * 1.7 + phase)), 18.0); vA = tw; gl_PointSize = (2.0 + tw * 26.0) * (30.0 / -mv.z); gl_Position = projectionMatrix * mv; }',
-        fragmentShader: 'uniform sampler2D map; varying float vA; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(vec3(1.0, 0.98, 0.94) * 1.6, t.a * (0.15 + vA)); }' });
+        fragmentShader: 'uniform sampler2D map; varying float vA; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(' + (fire ? 'vec3(0.75, 1.0, 0.35) * 2.2' : 'vec3(1.0, 0.98, 0.94) * 1.6') + ', t.a * (' + (fire ? '0.05 + vA * 1.2' : '0.15 + vA') + ')); }' });
       const pts = new T.Points(g, m); pts.userData.keep = true; pts.frustumCulled = false; world.add(pts);
       anims.push(function (dt, t) { m.uniforms.uTime.value = t; });
     })();
     for (let i = 0; i < 34; i++) {
-      const a = rnd() * Math.PI * 2, d2 = new T.Mesh(new T.SphereGeometry(1.5 + rnd() * 2.4, 10, 6), std(0xffffff, { roughness: 1 }));
+      const a = rnd() * Math.PI * 2, d2 = new T.Mesh(new T.SphereGeometry(1.5 + rnd() * 2.4, 10, 6), std(LK.snow ? 0xffffff : LK.bush, { roughness: 1 }));
       d2.scale.y = 0.35; d2.position.set(Math.cos(a) * (38 + rnd() * 2), -0.1, Math.sin(a) * (28 + rnd() * 2)); d2.receiveShadow = true; world.add(d2);
     }
 
     // ---------- shared props ----------
     const twinkles = [];
+    // the spaces' icons follow the season (currency, prize box, villain)
+    const SE = Object.assign({}, SPACE_EMOJI);
+    if (opts.icons) { if (opts.icons.coin) SE.blue = opts.icons.coin; if (opts.icons.box) SE.gift = opts.icons.box; if (opts.icons.villain) SE.red = opts.icons.villain; }
+    const LCOLS = LK.lightCols || [0xff4d5e, 0xf5c542, 0x4c8ff0, 0x2fbf71, 0xffffff];
+    function leafyTree(scale, cols, lights) {
+      const g = new T.Group();
+      const trunk = new T.Mesh(new T.CylinderGeometry(0.3 * scale, 0.5 * scale, 2.6 * scale, 10), std(0x6b3e1f, { roughness: 0.9 }));
+      trunk.position.y = 1.3 * scale; trunk.castShadow = true; g.add(trunk);
+      const blobs = [[0, 3.4, 0, 1.6], [1.0, 3.0, 0.4, 1.15], [-0.9, 3.1, -0.3, 1.2], [0.2, 4.2, -0.6, 1.1], [-0.3, 3.0, 0.95, 1.0], [0.6, 4.0, 0.8, 0.9]];
+      blobs.forEach(function (b, i) { const m = new T.Mesh(new T.SphereGeometry(b[3] * scale, 16, 12), std(cols[i % cols.length], { roughness: 0.85 })); m.position.set(b[0] * scale, b[1] * scale, b[2] * scale); m.castShadow = true; g.add(m); });
+      for (let i = 0; i < (lights || 0); i++) { const a = rnd() * 6.28, h = 2.6 + rnd() * 2.2; const b = new T.Object3D(); b.userData.bulb = { col: LCOLS[i % LCOLS.length] }; b.position.set(Math.cos(a) * 1.6 * scale, h * scale, Math.sin(a) * 1.6 * scale); g.add(b); }
+      return g;
+    }
+    function deadTree(scale, lights) {
+      const g = new T.Group(), bark = std(0x2b2230, { roughness: 1 });
+      const trunk = new T.Mesh(new T.CylinderGeometry(0.22 * scale, 0.55 * scale, 4.4 * scale, 8), bark); trunk.position.y = 2.2 * scale; trunk.castShadow = true; g.add(trunk);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * 6.28 + rnd(), len = (1.4 + rnd() * 1.2) * scale, br = new T.Mesh(new T.CylinderGeometry(0.05 * scale, 0.16 * scale, len, 6), bark);
+        br.position.set(Math.cos(a) * len * 0.35, (2.4 + k * 0.35) * scale, Math.sin(a) * len * 0.35); br.rotation.z = Math.cos(a) * 0.9; br.rotation.x = -Math.sin(a) * 0.9; br.castShadow = true; g.add(br);
+      }
+      for (let i = 0; i < (lights || 0); i++) { const a = rnd() * 6.28, h = 2.4 + rnd() * 2.2; const b = new T.Object3D(); b.userData.bulb = { col: LCOLS[i % LCOLS.length] }; b.position.set(Math.cos(a) * 1.1 * scale, h * scale, Math.sin(a) * 1.1 * scale); g.add(b); }
+      return g;
+    }
+    function seasonTree(scale, lights) {
+      if (LK.tree === 'blossom') return leafyTree(scale, [0xffb7d5, 0xffd0e4, 0xfff0f6, 0xff9cc4], lights);
+      if (LK.tree === 'round') return leafyTree(scale, [0x3f9a3a, 0x58b04a, 0x2f8a35], lights);
+      if (LK.tree === 'autumn') return leafyTree(scale, [0xe8792b, 0xc9471f, 0xf2b134, 0xb8692a], lights);
+      if (LK.tree === 'dead') return deadTree(scale, lights);
+      return makeTree(scale, lights);
+    }
     function makeTree(scale, lights, col) {
       const g = new T.Group();
       const trunk = new T.Mesh(new T.CylinderGeometry(0.35 * scale, 0.45 * scale, 1.2 * scale, 8), std(0x6b3e1f, { roughness: 0.9 }));
@@ -336,17 +400,18 @@
       const green = std(col || 0x17613a, { roughness: 0.75 });
       [[2.6, 2.6, 1.6], [2.1, 2.2, 3.0], [1.5, 1.9, 4.2], [0.9, 1.5, 5.2]].forEach(function (l) {
         const c = new T.Mesh(new T.ConeGeometry(l[0] * scale, l[1] * scale, 18), green); c.position.y = l[2] * scale * 0.85; c.castShadow = true; g.add(c);
+        if (!LK.snow) return;
         const snowcap = new T.Mesh(new T.ConeGeometry(l[0] * scale * 0.62, l[1] * scale * 0.38, 18), std(0xffffff, { roughness: 0.9 }));
         snowcap.position.y = l[2] * scale * 0.85 + l[1] * scale * 0.33; g.add(snowcap);
       });
       if (lights) {
-        const cols = [0xff4d5e, 0xf5c542, 0x4c8ff0, 0x2fbf71, 0xffffff];
+        const cols = LCOLS;
         for (let i = 0; i < lights; i++) {
           const h = rnd(), y = (0.9 + h * 3.6) * scale, rad = (2.4 - h * 1.9) * scale * 0.92, a = rnd() * Math.PI * 2;
           const b = new T.Object3D(); b.userData.bulb = { col: cols[i % cols.length] }; b.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); g.add(b);
         }
         const topStar = new T.Mesh(starGeo(0.55 * scale, 0.24 * scale, 0.18 * scale), new T.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb800, emissiveIntensity: 3, metalness: 0.6, roughness: 0.3 }));
-        topStar.position.y = 5.75 * scale; g.add(topStar);
+        topStar.position.y = 5.75 * scale; if (LK.centre === 'xmas') g.add(topStar);
         if (lights > 20) { topStar.userData.keep = true; twinkles.push({ m: topStar, spin: true }); }
       }
       return g;
@@ -375,7 +440,7 @@
       const te = new T.CanvasTexture(e); te.colorSpace = T.SRGBColorSpace;
       t.userData = { emi: te }; return t;
     }
-    function wallMat(tex, extra) { return new T.MeshStandardMaterial(Object.assign({ map: tex, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex.userData.emi, emissiveIntensity: 1.6 }, extra || {})); }
+    function wallMat(tex, extra) { return new T.MeshStandardMaterial(Object.assign({ map: tex, roughness: 0.8, emissive: SEASON_ID === 'halloween' ? 0xd8ffb0 : 0xffffff, emissiveMap: tex.userData.emi, emissiveIntensity: DAY ? 0.35 : 1.6 }, extra || {})); }
     function stripeTex(a, b) {
       const key = 's' + a + b; if (texCache[key]) return texCache[key];
       const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
@@ -392,7 +457,7 @@
       geo.translate(0, 0, -(w + 0.4) / 2); geo.rotateY(Math.PI / 2);
       const roof = new T.Mesh(geo, mat); roof.position.y = y; roof.castShadow = true; g.add(roof);
       const hyp = Math.hypot(d / 2 + 0.25, h), ang = Math.atan2(h, d / 2 + 0.25), snowM = std(0xf7faff, { roughness: 0.85 });
-      [-1, 1].forEach(function (sd) {
+      if (LK.snow) [-1, 1].forEach(function (sd) {
         const slab = new T.Mesh(BoxG(w + 0.55, 0.22, hyp * 0.92), snowM); slab.position.set(0, y + h / 2 + 0.12, sd * (d / 4 + 0.12)); slab.rotation.x = sd * ang; g.add(slab);
         for (let k = 0; k < Math.floor(w * 1.5); k++) { const ic = new T.Mesh(new T.ConeGeometry(0.06, 0.28 + (k % 3) * 0.12, 6), std(0xdff1ff, { roughness: 0.1, metalness: 0.1 })); ic.rotation.x = Math.PI; ic.position.set(-w / 2 + 0.2 + k * (w - 0.4) / Math.max(1, Math.floor(w * 1.5) - 1), y - 0.12, sd * (d / 2 + 0.25)); g.add(ic); }
       });
@@ -406,6 +471,32 @@
       const scarf = new T.Mesh(new T.TorusGeometry(0.5 * s, 0.12 * s, 6, 14), std(0xd7263d)); scarf.rotation.x = Math.PI / 2; scarf.position.y = 2.65 * s; g.add(scarf);
       face(g, x, z, 0, 0); world.add(g); blob(x, z, 1.1 * s * 1.3, 1.1 * s * 1.3, 0, 0.5); return g;
     }
+    function seasonFigure(x, z, s) {
+      if (LK.figure === 'snowman') return snowman(x, z, s);
+      if (LK.figure === 'jack') return pumpkin(x, z, 1.4 * s + 0.4, 0, true);
+      const g = new T.Group();
+      if (LK.figure === 'bunny') {
+        const w = std(0xfafafa, { roughness: 0.9 }), pink = std(0xffb7cf);
+        const body = new T.Mesh(new T.SphereGeometry(0.8 * s, 16, 12), w); body.scale.y = 1.1; body.position.y = 0.85 * s; g.add(body);
+        const head = new T.Mesh(new T.SphereGeometry(0.55 * s, 16, 12), w); head.position.y = 2.0 * s; g.add(head);
+        [-0.2, 0.2].forEach(function (dx) { const ear = new T.Mesh(new T.CapsuleGeometry(0.13 * s, 0.75 * s, 4, 8), w); ear.position.set(dx * s, 2.75 * s, 0); ear.rotation.z = -dx * 0.6; g.add(ear); const inner = new T.Mesh(new T.CapsuleGeometry(0.06 * s, 0.6 * s, 4, 8), pink); inner.position.set(dx * s, 2.75 * s, 0.08 * s); inner.rotation.z = -dx * 0.6; g.add(inner); });
+        const nose = new T.Mesh(new T.SphereGeometry(0.08 * s, 8, 6), pink); nose.position.set(0, 2.0 * s, 0.53 * s); g.add(nose);
+      } else if (LK.figure === 'umbrella') {
+        const pole = new T.Mesh(new T.CylinderGeometry(0.05 * s, 0.05 * s, 3.6 * s, 6), std(0xffffff)); pole.position.y = 1.8 * s; g.add(pole);
+        const top = new T.Mesh(new T.ConeGeometry(1.8 * s, 0.7 * s, 12, 1, true), new T.MeshStandardMaterial({ map: stripeTex('#ff4d5e', '#ffffff'), side: T.DoubleSide, roughness: 0.6 })); top.position.y = 3.55 * s; g.add(top);
+        const towel = new T.Mesh(new T.PlaneGeometry(1.2 * s, 2.2 * s), new T.MeshStandardMaterial({ map: stripeTex('#2f80ed', '#ffe066'), roughness: 0.9 })); towel.rotation.x = -Math.PI / 2; towel.position.set(0.9 * s, 0.03, 0.3 * s); g.add(towel);
+      } else if (LK.figure === 'scarecrow') {
+        const wood = std(0x7a5230), straw = std(0xe8c35a, { roughness: 1 });
+        const pole = new T.Mesh(new T.CylinderGeometry(0.08 * s, 0.08 * s, 3.4 * s, 6), wood); pole.position.y = 1.7 * s; g.add(pole);
+        const arm = new T.Mesh(new T.CylinderGeometry(0.06 * s, 0.06 * s, 2.4 * s, 6), wood); arm.rotation.z = Math.PI / 2; arm.position.y = 2.4 * s; g.add(arm);
+        const shirt = new T.Mesh(BoxG(1.0 * s, 1.1 * s, 0.5 * s), std(0x2f6fb5)); shirt.position.y = 2.1 * s; g.add(shirt);
+        const head = new T.Mesh(new T.SphereGeometry(0.4 * s, 12, 10), straw); head.position.y = 3.05 * s; g.add(head);
+        const hat = new T.Mesh(new T.ConeGeometry(0.55 * s, 0.6 * s, 12), std(0x6b4a2a)); hat.position.y = 3.5 * s; g.add(hat);
+        const bale = new T.Mesh(new T.CylinderGeometry(0.6 * s, 0.6 * s, 0.9 * s, 14), straw); bale.rotation.z = Math.PI / 2; bale.position.set(1.1 * s, 0.6 * s, 0.3 * s); g.add(bale);
+      }
+      g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+      face(g, x, z, 0, 0); world.add(g); blob(x, z, 1.3 * s, 1.3 * s, 0, 0.5); return g;
+    }
     function house(x, z, w, col) {
       const g = new T.Group(), wall = wallMat(windowsTex(3, 2, col));
       const roofM = std([0x7a2f2a, 0x2f4a7a, 0x3b4252, 0x2d5a3a][Math.floor(rnd() * 4)], { roughness: 0.7 });
@@ -413,7 +504,7 @@
       gable(g, w, 2.6, 1.5, 2.6, roofM);
       const chim = new T.Mesh(BoxG(0.5, 1.1, 0.5), std(0x8a4a3a)); chim.position.set(w * 0.25, 3.7, -0.4); g.add(chim);
       const door = new T.Mesh(BoxG(0.7, 1.3, 0.08), std(0x5a2e12)); door.position.set(0, 0.65, 1.32); g.add(door);
-      const wreath = new T.Mesh(new T.TorusGeometry(0.2, 0.07, 6, 12), std(0x1f7a3a)); wreath.position.set(0, 1.0, 1.38); g.add(wreath);
+      if (LK.wreath) { const wreath = new T.Mesh(new T.TorusGeometry(0.2, 0.07, 6, 12), std(0x1f7a3a)); wreath.position.set(0, 1.0, 1.38); g.add(wreath); }
       face(g, x, z, 0, 0); world.add(g); claim(x, z, w * 0.75);
       blob(x, z, w * 0.75, w * 0.75, 0, 0.5); const dx = -x / Math.hypot(x, z), dz = -z / Math.hypot(x, z); pool(x + dx * 2.2, z + dz * 2.2, 2.4, 'rgba(255,170,80,1)', 0, 0.45);
       return g;
@@ -438,7 +529,7 @@
       if (p.y > 0.6) { const h = p.y; const pil = new T.Mesh(new T.CylinderGeometry(2.05, 2.6, h, 14), rockM); pil.position.set(p.x, h / 2 - 0.3, p.z); pil.castShadow = true; pil.receiveShadow = true; world.add(pil); const cap = new T.Mesh(new T.CylinderGeometry(2.15, 2.15, 0.22, 18), std(0xffffff, { roughness: 1 })); cap.position.set(p.x, h - 0.32, p.z); world.add(cap); }
       else if (zone === 'lake') { const pl = new T.Mesh(new T.CylinderGeometry(2.1, 2.1, 0.35, 12), woodM); pl.position.set(p.x, 0.05, p.z); world.add(pl); [0, 1, 2, 3].forEach(function (k) { const a = k * Math.PI / 2 + 0.4; const post = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.9, 6), woodM); post.position.set(p.x + Math.cos(a) * 1.9, -0.2, p.z + Math.sin(a) * 1.9); world.add(post); }); }
       else if (zone === 'village') { const cb = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 0.06, 20), cobbleM); cb.position.set(p.x, 0.02, p.z); cb.receiveShadow = true; world.add(cb); }
-      const icon = new T.Mesh(new T.PlaneGeometry(2.0, 2.0), new T.MeshBasicMaterial({ map: emojiTex(SPACE_EMOJI[type] || '❄️', 256), transparent: true, depthWrite: false, color: new T.Color(1.15, 1.15, 1.15) }));
+      const icon = new T.Mesh(new T.PlaneGeometry(2.0, 2.0), new T.MeshBasicMaterial({ map: emojiTex(SE[type] || '❄️', 256), transparent: true, depthWrite: false, color: new T.Color(1.15, 1.15, 1.15) }));
       icon.rotation.x = -Math.PI / 2; icon.position.y = 0.34; g.add(icon);
       g.position.set(p.x, p.y, p.z); g.userData.keep = true; world.add(g);
       tiles.push({ group: g, type: type, x: p.x, y: p.y, z: p.z, bump: 0 });
@@ -456,7 +547,7 @@
       } else {
         for (let k = 1; k <= 2; k++) {
           const q = pathAt(i + k / 3), up = q.y > 0.3;
-          const st = new T.Mesh(new T.CylinderGeometry(up ? 0.6 : 0.3, up ? 0.7 : 0.34, up ? q.y + 0.12 : 0.12, up ? 8 : 12), up ? rockM : std(0xffffff, { roughness: 0.6 }));
+          const st = new T.Mesh(new T.CylinderGeometry(up ? 0.6 : 0.3, up ? 0.7 : 0.34, up ? q.y + 0.12 : 0.12, up ? 8 : 12), up ? rockM : std(LK.snow ? 0xffffff : 0xc9c2b4, { roughness: 0.6 }));
           st.position.set(q.x, up ? q.y / 2 - 0.05 : 0.04, q.z); st.receiveShadow = true; world.add(st);
         }
       }
@@ -470,15 +561,42 @@
       signSprite(info[0], info[1], info[2], 0.8, o.x, p.y + 3.4, o.z);
     });
 
+    // ---------- seasonal props: presents / ice blocks / eggs / beach things / pumpkins ----------
+    function pumpkin(x, z, s, y, glow) {
+      const g = new T.Group(), om = glow ? std(0xff8a1f, { roughness: 0.6, emissive: 0xff6a00, emissiveIntensity: 0.55 }) : std(0xe8792b, { roughness: 0.6 });
+      for (let k = 0; k < 6; k++) { const lobe = new T.Mesh(new T.SphereGeometry(0.5 * s, 14, 10), om); lobe.scale.set(0.62, 0.82, 1); lobe.rotation.y = k * Math.PI / 6; lobe.position.y = 0.4 * s; lobe.castShadow = true; g.add(lobe); }
+      const stem = new T.Mesh(new T.CylinderGeometry(0.05 * s, 0.08 * s, 0.25 * s, 6), std(0x3f6a22)); stem.position.y = 0.85 * s; g.add(stem);
+      if (glow) { const face = new T.Mesh(new T.CircleGeometry(0.22 * s, 3), new T.MeshBasicMaterial({ color: new T.Color(3, 1.8, 0.4) })); face.position.set(0, 0.45 * s, 0.5 * s); g.add(face); }
+      g.position.set(x, y || 0, z); g.rotation.y = rnd() * 6; world.add(g);
+      if (glow) pool(x, z, 1.8 * s + 0.6, 'rgba(255,140,40,1)', y || 0, 0.5);
+      return g;
+    }
+    function seasonProp(x, z, s, y, i) {
+      y = y || 0; blob(x, z, s, s, y, 0.45);
+      if (LK.props === 'ice') { const b = new T.Mesh(BoxG(s, s * 0.8, s), phys(0xcfeaff, { roughness: 0.05, transmission: 0, clearcoat: 1, transparent: true, opacity: 0.78, envMapIntensity: 1.6 })); b.position.set(x, y + s * 0.4, z); b.rotation.y = rnd() * 3; world.add(b); return; }
+      if (LK.props === 'eggs') { const e = new T.Mesh(new T.SphereGeometry(s * 0.42, 20, 16), phys([0xff9ec7, 0x9ad8ff, 0xffe066, 0xb8f28f, 0xc9a2ff][i % 5], { roughness: 0.3 })); e.scale.y = 1.32; e.position.set(x, y + s * 0.55, z); e.castShadow = true; world.add(e); const band = new T.Mesh(new T.TorusGeometry(s * 0.41, s * 0.05, 6, 24), std(0xffffff)); band.rotation.x = Math.PI / 2; band.position.set(x, y + s * 0.55, z); world.add(band); return; }
+      if (LK.props === 'beach') { const ball = new T.Mesh(new T.SphereGeometry(s * 0.42, 20, 14), new T.MeshStandardMaterial({ map: stripeTex(['#ff4d5e', '#2f80ed', '#ffd23f'][i % 3], '#ffffff'), roughness: 0.35 })); ball.position.set(x, y + s * 0.42, z); ball.rotation.set(rnd(), rnd(), rnd()); ball.castShadow = true; world.add(ball); return; }
+      if (LK.props === 'pumpkins') { pumpkin(x, z, s * 0.9, y, SEASON_ID === 'halloween'); return; }
+      const box = new T.Mesh(BoxG(s, s * 0.8, s), phys(giftCols[i % 5], { roughness: 0.3 })); box.position.set(x, y + s * 0.4, z); box.rotation.y = rnd() * 3; box.castShadow = true; world.add(box);
+      const rib = new T.Mesh(BoxG(s * 1.02, s * 0.82, s * 0.18), std(0xf5c542, { metalness: 0.5, roughness: 0.3 })); rib.position.copy(box.position); rib.rotation.y = box.rotation.y; world.add(rib);
+    }
+    function seasonPost(x, z, k) {
+      if (LK.posts === 'canes') { const cane = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 2.4, 8), new T.MeshStandardMaterial({ map: stripeTex('#ffffff', '#d7263d'), roughness: 0.4 })); cane.position.set(x, 1.2, z); world.add(cane); const hook = new T.Mesh(new T.TorusGeometry(0.32, 0.14, 6, 12, Math.PI), std(0xd7263d)); hook.position.set(x + 0.32, 2.4, z); world.add(hook); return; }
+      if (LK.posts === 'ice') { const c = new T.Mesh(new T.ConeGeometry(0.35, 2.2, 6), phys(0xcfeaff, { roughness: 0.05, transparent: true, opacity: 0.8 })); c.position.set(x, 1.1, z); world.add(c); return; }
+      if (LK.posts === 'flowers') { for (let j = 0; j < 3; j++) { const dx = (j - 1) * 0.45; const st = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.9, 5), std(0x3f8a2a)); st.position.set(x + dx, 0.45, z); world.add(st); const fl = new T.Mesh(new T.SphereGeometry(0.2, 10, 8), std([0xff9ec7, 0xffe066, 0xffffff, 0xc9a2ff][(k + j) % 4], { emissive: 0x221111, emissiveIntensity: 0.2 })); fl.scale.y = 0.6; fl.position.set(x + dx, 0.95, z); world.add(fl); } return; }
+      if (LK.posts === 'flags') { const pole = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 2.6, 6), std(0xffffff)); pole.position.set(x, 1.3, z); world.add(pole); const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(0.9, -0.3); sh.lineTo(0, -0.6); sh.closePath(); const f = new T.Mesh(new T.ShapeGeometry(sh), std([0xff4d5e, 0x2f80ed, 0xffd23f, 0x2fbf71][k % 4], { side: T.DoubleSide })); f.position.set(x, 2.55, z); world.add(f); return; }
+      if (LK.posts === 'pumpkins') { pumpkin(x, z, 0.8, 0, SEASON_ID === 'halloween'); return; }
+      if (LK.posts === 'graves') { const st = new T.Mesh(BoxG(0.9, 1.2, 0.3), std(0x7a7f8a, { roughness: 1 })); st.position.set(x, 0.5, z); st.rotation.y = rnd() - 0.5; st.rotation.z = (rnd() - 0.5) * 0.2; st.castShadow = true; world.add(st); blob(x, z, 0.8, 0.8, 0, 0.5); return; }
+    }
+
     // ---------- centre: hill with the giant tree ----------
-    const mound = new T.Mesh(new T.CylinderGeometry(4.5, 8, 1.4, 32), std(0xf4f8ff, { roughness: 1 })); mound.position.y = 0.5; mound.receiveShadow = true; world.add(mound); claim(0, 0, 8.5);
-    const bigTree = makeTree(1.25, 70); bigTree.position.y = 1.2; world.add(bigTree);
+    const mound = new T.Mesh(new T.CylinderGeometry(4.5, 8, 1.4, 32), LK.snow ? std(0xf4f8ff, { roughness: 1 }) : std(0xffffff, { roughness: 1, map: snowTex })); mound.position.y = 0.5; mound.receiveShadow = true; world.add(mound); claim(0, 0, 8.5);
+    const bigTree = LK.centre === 'xmas' ? makeTree(1.25, 70) : seasonTree(1.35, LK.lights ? 40 : 0); bigTree.position.y = 1.2; world.add(bigTree);
     blob(0, 0, 4.5, 4.5, 1.2, 0.6); pool(0, 0, 9, 'rgba(255,200,120,1)', 1.2, 0.35);
     const giftCols = [0xd7263d, 0x2463c9, 0x1f9d55, 0x9b51e0, 0xf2862e];
     for (let i = 0; i < 9; i++) {
       const a = i / 9 * Math.PI * 2 + 0.3, r = 3.4 + rnd() * 0.8, s = 0.7 + rnd() * 0.6;
-      const box = new T.Mesh(BoxG(s, s * 0.8, s), phys(giftCols[i % 5], { roughness: 0.3 })); box.position.set(Math.cos(a) * r, 1.2 + s * 0.4, Math.sin(a) * r); box.rotation.y = rnd() * 3; box.castShadow = true; world.add(box);
-      const rib = new T.Mesh(BoxG(s * 1.02, s * 0.82, s * 0.18), std(0xf5c542, { metalness: 0.5, roughness: 0.3 })); rib.position.copy(box.position); rib.rotation.y = box.rotation.y; world.add(rib);
+      seasonProp(Math.cos(a) * r, Math.sin(a) * r, s, 1.2, i);
     }
 
     // ---------- area builders ----------
@@ -564,14 +682,14 @@
       let rad = 0; for (let i = N / 4; i < N / 2; i++) { const p = pathAt(i); rad = Math.max(rad, Math.hypot(p.x - c.x, p.z - c.z)); }
       rad += 3.2;
       const iceTex = (function () { const c = noiseCanvas(512, function (x, S2) { x.fillStyle = '#ffffff'; x.fillRect(0, 0, S2, S2); const r = seeded(31); x.strokeStyle = 'rgba(160,200,240,.55)'; x.lineWidth = 1.5; for (let i = 0; i < 60; i++) { let px = r() * S2, py = r() * S2; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (r() - 0.5) * 70; py += (r() - 0.5) * 70; x.lineTo(px, py); } x.stroke(); } for (let i = 0; i < 40; i++) { const px = r() * S2, py = r() * S2, rad = 30 + r() * 80, g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(120,180,240,.25)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); } }); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
-      const ice = new T.Mesh(new T.CircleGeometry(1, 72), phys(0xbfe0ff, { map: iceTex, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.8, emissive: 0x0a2a4a, emissiveIntensity: 0.2 }));
+      const ice = new T.Mesh(new T.CircleGeometry(1, 72), LK.lake !== 'ice' ? new T.MeshStandardMaterial({ color: theme.water, roughness: 0.06, metalness: 0.1, normalMap: waterNormal, normalScale: new T.Vector2(0.4, 0.4), envMapIntensity: 1.5 }) : phys(0xbfe0ff, { map: iceTex, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.8, emissive: 0x0a2a4a, emissiveIntensity: 0.2 }));
       ice.rotation.x = -Math.PI / 2; ice.scale.set(rad, rad * 0.8, 1); ice.position.set(c.x, 0.035, c.z); ice.receiveShadow = true; world.add(ice);
-      const bank = new T.Mesh(new T.TorusGeometry(1, 0.06, 6, 56), std(0xffffff, { roughness: 1 })); bank.rotation.x = Math.PI / 2; bank.scale.set(rad, rad * 0.8, 3); bank.position.set(c.x, 0.05, c.z); world.add(bank);
+      const bank = new T.Mesh(new T.TorusGeometry(1, LK.snow ? 0.06 : 0.035, 6, 56), std(LK.snow ? 0xffffff : new T.Color(LK.grass[2]).multiplyScalar(0.8).getHex(), { roughness: 1 })); bank.rotation.x = Math.PI / 2; bank.scale.set(rad, rad * 0.8, 3); bank.position.set(c.x, 0.05, c.z); world.add(bank);
       claim(c.x, c.z, rad * 0.85);
       // skating penguins
       for (let k = 0; k < 3; k++) {
         const g = new T.Group();
-        const body = new T.Mesh(new T.SphereGeometry(0.45, 12, 8), std(0x1b2340)); body.scale.y = 1.35; body.position.y = 0.6; g.add(body);
+        const body = new T.Mesh(new T.SphereGeometry(0.45, 12, 8), std(LK.lake === 'ice' ? 0x1b2340 : SEASON_ID === 'halloween' ? 0x222226 : 0xfafafa)); body.scale.y = 1.35; body.position.y = 0.6; g.add(body);
         const belly = new T.Mesh(new T.SphereGeometry(0.36, 12, 8), std(0xffffff)); belly.scale.y = 1.3; belly.position.set(0, 0.55, 0.15); g.add(belly);
         const beak = new T.Mesh(new T.ConeGeometry(0.08, 0.25, 6), std(0xff9a1a)); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.95, 0.45); g.add(beak);
         const sc = new T.Mesh(new T.TorusGeometry(0.33, 0.07, 6, 12), std(giftCols[k])); sc.rotation.x = Math.PI / 2; sc.position.y = 0.95; g.add(sc);
@@ -625,7 +743,7 @@
           const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i), hn = (py + m[2] / 2) / m[2], a = Math.atan2(pz, px);
           const k = 1 + (nz(a * 3 + 4, hn * 4) - 0.5) * 0.55 * (1 - hn * 0.6) + (nz(a * 9, hn * 9) - 0.5) * 0.18;
           pos.setX(i, px * k); pos.setZ(i, pz * k); pos.setY(i, py + (nz(a * 5, hn * 3) - 0.5) * m[2] * 0.06 * (1 - hn));
-          const snowLine = 0.6 + (nz(a * 7 + 3, 2) - 0.5) * 0.28, c = cRock.clone().lerp(cRock2, nz(a * 11, hn * 6));
+          const snowLine = LK.snowLine + (nz(a * 7 + 3, 2) - 0.5) * 0.28, c = cRock.clone().lerp(cRock2, nz(a * 11, hn * 6));
           if (hn > snowLine) c.lerp(cSnow, Math.min(1, (hn - snowLine) * 6));
           colA.set([c.r, c.g, c.b], i * 3);
         }
@@ -662,9 +780,9 @@
         const mouth = new T.Mesh(new T.CircleGeometry(1.9, 20, 0, Math.PI), new T.MeshStandardMaterial({ color: 0x0b1a05, emissive: 0x5aff2a, emissiveIntensity: 0.7 })); mouth.position.set(0, 0.05, 4.85); g.add(mouth);
         const eyes = new T.Mesh(BoxG(1.6, 0.25, 0.1), new T.MeshStandardMaterial({ color: 0xff3030, emissive: 0xff2020, emissiveIntensity: 1.5 })); eyes.position.set(0, 1.2, 4.86); g.add(eyes);
       } else {
-        const wallM = wallMat(windowsTex(5, 2, '#b3122a')), roofM = std(0xffffff, { roughness: 1 });
+        const wallM = wallMat(windowsTex(5, 2, LK.workshop ? LK.workshop[0] : '#b3122a')), roofM = std(0xffffff, { roughness: 1 });
         const body = new T.Mesh(BoxG(8, 3.6, 4), [wallM, wallM, roofM, roofM, wallM, wallM]); body.position.y = 1.8; body.castShadow = true; body.receiveShadow = true; g.add(body);
-        gable(g, 8, 4, 2.2, 3.6, std(0x1f6a3a, { roughness: 0.6 }));
+        gable(g, 8, 4, 2.2, 3.6, std(LK.workshop ? LK.workshop[1] : 0x1f6a3a, { roughness: 0.6 }));
         const chim = new T.Mesh(BoxG(0.8, 2, 0.8), std(0x8a4a3a)); chim.position.set(2.5, 5, -0.6); g.add(chim);
         const door = new T.Mesh(BoxG(1.6, 2.2, 0.1), std(0xf5c542, { metalness: 0.4 })); door.position.set(0, 1.1, 2.03); g.add(door);
       }
@@ -675,15 +793,14 @@
         const p = pathAt(i + 0.5), o = outward(p, 1.12);
         if (!free(o.x, o.z, 0.3)) continue;
         if (kind === 'cave') { const pool = new T.Mesh(new T.CircleGeometry(0.9, 16), new T.MeshStandardMaterial({ color: 0x2a8a10, emissive: 0x5aff2a, emissiveIntensity: 0.6 })); pool.rotation.x = -Math.PI / 2; pool.position.set(o.x, 0.04, o.z); world.add(pool); }
-        else { const cane = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 2.4, 8), new T.MeshStandardMaterial({ map: stripeTex('#ffffff', '#d7263d'), roughness: 0.4 })); cane.position.set(o.x, 1.2, o.z); world.add(cane); const hook = new T.Mesh(new T.TorusGeometry(0.32, 0.14, 6, 12, Math.PI), std(0xd7263d)); hook.position.set(o.x + 0.32, 2.4, o.z); world.add(hook); }
+        else seasonPost(o.x, o.z, i);
       }
       // giant presents
       for (let k = 0; k < 4; k++) {
         const q = outward(c, 0.62 + rnd() * 0.25), x = q.x + (rnd() - 0.5) * 6, z = q.z + (rnd() - 0.5) * 6, s = 1 + rnd() * 0.9;
         if (!free(x, z, s)) continue;
-        blob(x, z, s, s, 0, 0.5);
-        const box = new T.Mesh(BoxG(s, s, s), phys(kind === 'cave' ? 0x3a5a1a : giftCols[k % 5], { roughness: 0.35 })); box.position.set(x, s / 2, z); box.rotation.y = rnd() * 3; box.castShadow = true; world.add(box);
-        const rib = new T.Mesh(BoxG(s * 1.03, s * 1.03, s * 0.2), std(0xf5c542, { metalness: 0.5, roughness: 0.3 })); rib.position.copy(box.position); rib.rotation.y = box.rotation.y; world.add(rib);
+        if (kind === 'cave') { blob(x, z, s, s, 0, 0.5); const box = new T.Mesh(BoxG(s, s, s), phys(0x3a5a1a, { roughness: 0.35 })); box.position.set(x, s / 2, z); box.rotation.y = rnd() * 3; box.castShadow = true; world.add(box); }
+        else seasonProp(x, z, s * 1.2, 0, k);
         claim(x, z, s);
       }
       // the toy train on its own loop of track (not in the Grinch's cave)
@@ -725,8 +842,8 @@
       if (!free(x, z, 1.4)) continue;
       made++; claim(x, z, 1.4);
       if (theme.decor === 'grinch' && made % 3 === 0) { const t = makeTree(0.55, 0, 0x3a5a1a); t.position.set(x, 0, z); world.add(t); blob(x, z, 1.7, 1.7, 0, 0.5); }
-      else if (made % 5 === 1) snowman(x, z, 0.6);
-      else { const sc2 = 0.4 + rnd() * 0.3; const t = makeTree(sc2, made % 4 === 0 ? 8 : 0); t.position.set(x, 0, z); t.rotation.y = rnd() * 3; world.add(t); blob(x, z, 3 * sc2 + 0.4, 3 * sc2 + 0.4, 0, 0.55); }
+      else if (made % 5 === 1) seasonFigure(x, z, 0.6);
+      else { const sc2 = 0.4 + rnd() * 0.3; const t = seasonTree(sc2, LK.lights && made % 4 === 0 ? 8 : 0); t.position.set(x, 0, z); t.rotation.y = rnd() * 3; world.add(t); blob(x, z, 3 * sc2 + 0.4, 3 * sc2 + 0.4, 0, 0.55); }
     }
 
     // ---------- bake all the static scenery into a handful of draw calls ----------
@@ -790,8 +907,11 @@
     const snowPos = new Float32Array(SNOW * 3), snowVel = new Float32Array(SNOW);
     for (let i = 0; i < SNOW; i++) { snowPos[i * 3] = (rnd() - 0.5) * 110; snowPos[i * 3 + 1] = rnd() * 44; snowPos[i * 3 + 2] = (rnd() - 0.5) * 84; snowVel[i] = 1.2 + rnd() * 2.2; }
     const snowGeo = new T.BufferGeometry(); snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
-    const snowMat = new T.PointsMaterial({ color: 0xffffff, size: 0.28, map: glowTex('rgba(255,255,255,1)'), transparent: true, depthWrite: false, opacity: 0.9 });
+    const FALL = { snow: [0xffffff, 0.28, 1], petals: [0xffbcd8, 0.42, 0.45], leaves: [0xe8792b, 0.5, 0.5], spooky: [0xff8a1f, 0.5, 0.5], pollen: [0xfff2a8, 0.16, 0.12] }[LK.fall] || [0xffffff, 0.28, 1];
+    const snowMat = new T.PointsMaterial({ color: FALL[0], size: FALL[1], map: LK.fall === 'snow' || LK.fall === 'pollen' ? glowTex('rgba(255,255,255,1)') : sparkTex(), transparent: true, depthWrite: false, opacity: 0.9 });
+    for (let i = 0; i < SNOW; i++) snowVel[i] *= FALL[2];
     const snow = new T.Points(snowGeo, snowMat); scene.add(snow);
+    if (LK.fall === 'pollen') snowGeo.setDrawRange(0, 260);
 
     // ---------- the Star ----------
     const star = new T.Group();

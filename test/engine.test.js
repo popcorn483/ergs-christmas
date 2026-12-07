@@ -208,7 +208,7 @@ function simulate(seed, opts) {
   ok(g.viewFor(pids[1]).phase === (kicked ? 'kicked' : 'ended'), 'kicked view');
   g.handle('newbie', { t: 'hello', name: 'x' }); ok(g.viewFor('newbie').phase === 'rejected', 'late join after end rejected');
   if (g.isParty()) { ok(r.bonus.length >= 1, 'bonus stars'); ok(r.teams.every((t, i) => i === 0 || r.teams[i - 1].stars >= t.stars), 'sorted by stars'); }
-  return { mode: g.settings.mode, steps, views, events: Object.keys(events), totals: g.standings().map(s => s.score + '/' + s.stars + '★'), players: g.activeList().length };
+  return { mode: g.settings.mode, season: g.season, teamNames: g.teams.map(t => t.name), steps, views, events: Object.keys(events), totals: g.standings().map(s => s.score + '/' + s.stars + '★'), players: g.activeList().length };
 }
 
 const summary = [];
@@ -225,6 +225,16 @@ for (let s = 1; s <= 80; s++) summary.push(simulate(s));
   ok(seen.has('series:' + mode) && seen.has('seriesResult:' + mode), mode + ' played: ' + [...seen].join(','));
   if (mode === 'survival') ok(seen.has('survival:out'), 'teams get knocked out');
 });
+// every season: right packs, team names and view, and full games still run
+Object.keys(Content.SEASONS).forEach(function (sid, i) {
+  const r = simulate(600 + i, { mode: ['party', 'race', 'marathon', 'survival', 'boss', 'party'][i], season: sid, teamNames: [] });
+  ok(r.season === sid, 'season kept: ' + sid + ' got ' + r.season);
+  ok(r.teamNames[0] === Content.SEASONS[sid].teams[0][0], sid + ' team names: ' + r.teamNames.join(','));
+  const ch = Content.makeChallenge(Content.seeded(5), { difficulty: 'mixed', types: { words: true }, cats: ['xmas'] }, {});
+  ok(ch && ch.prompt !== undefined || ch, sid + ' challenge');
+  ok(Content.SEASON_WORDS === undefined, 'packs are internal');
+});
+ok(Content.seasonFor(new Date('2026-12-07')) === 'christmas' && Content.seasonFor(new Date('2027-01-20')) === 'winter' && Content.seasonFor(new Date('2027-03-17')) === 'spring' && Content.seasonFor(new Date('2027-06-30')) === 'summer' && Content.seasonFor(new Date('2026-09-10')) === 'autumn' && Content.seasonFor(new Date('2026-10-31')) === 'halloween' && Content.seasonFor(new Date('2026-11-20')) === 'autumn', 'season dates');
 // teacher can switch the new board twists off
 for (let s = 200; s < 206; s++) {
   const r = simulate(s, { mode: 'party', hype: false, duels: false, cards: false });

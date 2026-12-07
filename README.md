@@ -4,6 +4,36 @@
 
 One web page runs everything: the teacher's big screen and every pupil's phone, tablet or PC. There are five game modes (Party Board, Sleigh Race, Minigame Marathon, Last Team Standing and Boss Battle) and 24 team minigames.
 
+## Install it as an app
+
+Snowball Showdown can be installed like an app on PCs, Chromebooks, tablets and phones. It gets its own icon and window, and opens instantly, even offline.
+
+- **On a PC or Chromebook (Chrome or Edge):** press **📲 Install app** on the home screen or the teacher set-up, or use the install icon in the address bar.
+- **On Android:** press **📲 Install app**, or choose **Add to Home screen** from the browser menu.
+- **On iPhone or iPad (Safari):** tap the **Share** button, then **Add to Home Screen**.
+- The installed app has shortcuts for **Host a game** and **Join a game** (right-click or long-press the icon).
+- Updates arrive by themselves the next time it's opened online.
+- Joining a game still needs the internet, because pupils' devices connect to yours through it.
+- On C2k machines, installing may be blocked by the network's settings. The web link always works.
+
+## Seasons — use it all year round
+
+The game re-themes itself for the time of year:
+
+| Season | When (Auto) | Title | Currency · prizes · villain | 3D map |
+|---|---|---|---|---|
+| 🎄 Christmas | 1 Dec – 6 Jan | Snowball Showdown | ❄️ snowflakes · 🎁 presents · 😈 Grinch | Snowy night, lights, aurora |
+| ❄️ Winter | 7 Jan – Feb | Winter Showdown | ❄️ snowflakes · 🧊 ice blocks · 🧌 Frost Troll | Snowy night, no Christmas decorations |
+| 🐣 Spring & Easter | Mar – Apr | Springtime Showdown | 🥚 eggs · 🧺 baskets · 🦊 Sly Fox | Dawn, blossom trees, petals, bunnies, eggs |
+| ☀️ Summer | May – Aug | Summer Showdown | 🐚 shells · 🎈 balloons · ⛈️ Storm Cloud | Sunny day, beach umbrellas, beach balls |
+| 🍂 Autumn | Sep – mid Oct, Nov | Autumn Showdown | 🌰 acorns · 🎒 satchels · 🌪️ Whirlwind | Golden light, orange trees, falling leaves, scarecrows |
+| 🎃 Halloween | 15 Oct – 5 Nov | Spooky Showdown | 🍬 sweets · 🎃 pumpkins · 👻 Ghost | Purple night, jack-o'-lanterns, dead trees, fireflies, bats |
+
+- **Season theme** in set-up is **✨ Auto** by default. You can also pick a season yourself, for example Christmas in late November.
+- Each season changes the game's wording, team names, colours, falling particles, the "this season" quiz questions, the word challenges and Word Scramble, the picture puzzles, the minigame names and the 3D map.
+  - For example, in summer Snowball Fight becomes Water Balloon Fight, and at Halloween Santa Says becomes Witch Says.
+- If you set your own school colours, they're kept in every season.
+
 ## Running a game
 
 1. Open the link on the classroom PC, click **"I'm the teacher — host a game"** and pick your settings.
@@ -87,6 +117,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   - 📣 **Cheer & Jinx**: while a captain rolls, everyone plays. Their team mashes CHEER and every other team mashes JINX, pushing the roll up or down by as much as 2.
   - ⚔️ **Snowball Duels**: land on another team and both teams have a 6-second throw-off. The winners grab 10% of the losers' snowflakes. In Kind mode the winners just get a bonus.
   - 🃏 **Round cards**: a surprise twist every round from round 2 (see below).
+- **Season theme:** ✨ Auto (by today's date), or Christmas, Winter, Spring, Summer, Autumn or Halloween. See *Seasons* above.
 - **Year groups:** Years 8–10, Mixed or Years 11–14 sets the challenge difficulty.
 - **🤝 Kind mode** turns off stealing and the Grinch.
 - **🏷️ Name the teams** with your forms or houses.
@@ -211,6 +242,8 @@ The setup screen shows which connection type is in use.
 
 - The game logic was checked in more than 120 complete simulated games (all five modes, every board, item, space, perk, round card and minigame), with about 8.8 million automated checks.
 - In a browser, full games were played with up to 10 simulated pupils on phones and PCs, with no console errors. This covered every minigame, characters, reactions, drag-and-drop, removing pupils, locking, late joining, pause, and refresh-and-resume for both pupils and teacher.
+- Each of the six seasons was checked on the teacher's screen and a phone: no left-over Christmas words, and the 3D map rendered for each.
+- The app was checked as installable (Chrome reports no installability problems) and opens offline.
 - All five modes were played start to finish in a browser with six pupils on phone and PC screens, including picking the next game, knock-outs, the boss fight and Play again. Each of the 24 minigames was checked on a phone-sized screen.
 - The board twists (Cheer & Jinx, duels, every round card and the Star Thief) were played through in a browser on both the 3D and 2D boards, with phone-sized pupil screens.
 - The 3D board was rendered on all four boards in a software-graphics browser (about 25 frames a second even without a graphics card), through earning, dice rolls, moves and landings, with the 2D fallback checked too.
