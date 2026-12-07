@@ -27,8 +27,8 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1530">
-<meta name="description" content="Snowball Showdown — the ERGS Christmas team game">
-<title>Snowball Showdown · ERGS</title>
+<meta name="description" content="ERGS Showdown — the Enniskillen Royal Grammar School team party game for every season">
+<title>ERGS Showdown</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -51,7 +51,7 @@ window.ERGS_SCHOOL_NAME = window.ERGS_SCHOOL_NAME || 'Enniskillen Royal Grammar 
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
-<div id="app"><noscript><p style="padding:20px">Snowball Showdown needs JavaScript turned on.</p></noscript></div>
+<div id="app"><noscript><p style="padding:20px">ERGS Showdown needs JavaScript turned on.</p></noscript></div>
 <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
 <div id="liveA" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script>
@@ -104,8 +104,8 @@ def write_pwa(out, html):
     three_v = hashlib.md5((out / 'vendor' / 'three.min.js').read_bytes()).hexdigest()[:10]
     version = hashlib.md5(html.encode() + three_v.encode()).hexdigest()[:10]
     manifest = {
-        'id': './', 'name': 'Snowball Showdown — ERGS', 'short_name': 'Showdown',
-        'description': 'The ERGS team party game: join with a code, play minigames and race round the board.',
+        'id': './', 'name': 'ERGS Showdown', 'short_name': 'ERGS Showdown',
+        'description': 'The Enniskillen Royal Grammar School team party game for every season: join with a code, play minigames and race round the 3D board.',
         'start_url': './', 'scope': './', 'display': 'standalone', 'display_override': ['window-controls-overlay', 'standalone'],
         'orientation': 'any', 'background_color': '#0b1838', 'theme_color': '#0a1530', 'lang': 'en-GB', 'dir': 'ltr',
         'categories': ['education', 'games', 'kids'],

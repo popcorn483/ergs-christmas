@@ -1,12 +1,12 @@
-# Snowball Showdown: the ERGS Christmas team party game
+# ERGS Showdown: the Enniskillen Royal Grammar School team party game
 
-🎮 **Play:** https://popcorn483.github.io/ergs-christmas/
+🎮 **Play:** https://popcorn483.github.io/ergs-showdown/
 
-One web page runs everything: the teacher's big screen and every pupil's phone, tablet or PC. There are five game modes (Party Board, Sleigh Race, Minigame Marathon, Last Team Standing and Boss Battle) and 24 team minigames.
+One web page runs everything: the teacher's big screen and every pupil's phone, tablet or PC. There are five game modes (Party Board, Sleigh Race, Minigame Marathon, Last Team Standing and Boss Battle) and 30 team minigames.
 
 ## Install it as an app
 
-Snowball Showdown can be installed like an app on PCs, Chromebooks, tablets and phones. It gets its own icon and window, and opens instantly, even offline.
+ERGS Showdown can be installed like an app on PCs, Chromebooks, tablets and phones. It gets its own icon and window, and opens instantly, even offline.
 
 - **On a PC or Chromebook (Chrome or Edge):** press **📲 Install app** on the home screen or the teacher set-up, or use the install icon in the address bar.
 - **On Android:** press **📲 Install app**, or choose **Add to Home screen** from the browser menu.
@@ -18,7 +18,7 @@ Snowball Showdown can be installed like an app on PCs, Chromebooks, tablets and 
 
 ## Seasons — use it all year round
 
-The game re-themes itself for the time of year:
+ERGS Showdown re-themes itself for the time of year. Each season has its own edition: at Christmas it's **Snowball Showdown**, at Halloween **Spooky Showdown**, and so on.
 
 | Season | When (Auto) | Title | Currency · prizes · villain | 3D map |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   - 💀 **Last Team Standing:** each team has 1–5 lives. Come last in a minigame and you lose one. Knocked-out teams keep playing for the player awards.
   - 👹 **Boss Battle:** the whole class teams up against the Grinch King. Every pupil who plays well knocks off some of his health. Beat him before the games run out. Teams are ranked by the damage they did.
   - In the three minigame modes you choose 5–20 games. An "Up next" screen spins between games, and you can **🎮 Pick the next game** yourself or **⏭ Start next game now**.
-- **🎮 Minigames in the mix:** untick any of the 24 minigames you don't want. This applies to every mode.
+- **🎮 Minigames in the mix:** untick any of the 30 minigames you don't want. This applies to every mode.
 - **Game length**
 
   | Length | Rounds | Time |
@@ -137,7 +137,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
    - 🎉 Party: a random bonus.
    - 🦹 Star Thief: pay a little over half a star's price to steal a ⭐ from the team with the most stars.
    - ⚔️ Land on another team and a **Snowball Duel** starts. Both teams mash THROW for 6 seconds, and the best average wins.
-3. **Team game.** A roulette picks one of the 24 minigames.
+3. **Team game.** A roulette picks one of the 30 minigames.
 
 ### Round cards
 
@@ -173,7 +173,7 @@ Each character has a small perk, so pupils play differently every time:
 | 🐿️ Nutmeg the Squirrel | More jackpots |
 | 🤖 Bolt the Toy Robot | No coal, fewer Grinches |
 
-## The 24 team minigames
+## The 30 team minigames
 
 | Game | How it works |
 |---|---|
@@ -201,6 +201,12 @@ Each character has a small perk, so pupils play differently every time:
 | ⬆️ Higher or Lower | Guess the next card; streaks score more |
 | 🔢 Number Hunt | Tap 1 to 16 in order, fast |
 | 🎹 Carol Keys | Play Jingle Bells on four keys as the bells reach the line |
+| 🛷 Sleigh Surfers | Endless runner like Subway Surfers: swipe between three lanes, jump, grab coins, dodge blocks |
+| 🧩 Present Blast | Block puzzle like Block Blast: place pieces on an 8×8 grid and clear full rows and columns for combos |
+| 🐦 Flappy Robin | Tap to flap through the gaps between chimneys |
+| 🦌 Crossy Reindeer | Hop forward across busy lanes like Crossy Road. Each new row scores |
+| 🔢 Snowball 2048 | Swipe to slide and merge matching numbers |
+| 🔪 Bauble Slice | Swipe to slice everything that flies up, like Fruit Ninja, but never the bombs |
 
 Everyone in a game plays the same sequence, so it's fair, and teams win on their average score. You can launch any game, or a 🌨️ Blizzard, from **🎮 Launch a team game**.
 
@@ -244,7 +250,7 @@ The setup screen shows which connection type is in use.
 - In a browser, full games were played with up to 10 simulated pupils on phones and PCs, with no console errors. This covered every minigame, characters, reactions, drag-and-drop, removing pupils, locking, late joining, pause, and refresh-and-resume for both pupils and teacher.
 - Each of the six seasons was checked on the teacher's screen and a phone: no left-over Christmas words, and the 3D map rendered for each.
 - The app was checked as installable (Chrome reports no installability problems) and opens offline.
-- All five modes were played start to finish in a browser with six pupils on phone and PC screens, including picking the next game, knock-outs, the boss fight and Play again. Each of the 24 minigames was checked on a phone-sized screen.
+- All five modes were played start to finish in a browser with six pupils on phone and PC screens, including picking the next game, knock-outs, the boss fight and Play again. Each of the 30 minigames was checked on a phone-sized screen.
 - The board twists (Cheer & Jinx, duels, every round card and the Star Thief) were played through in a browser on both the 3D and 2D boards, with phone-sized pupil screens.
 - The 3D board was rendered on all four boards in a software-graphics browser (about 25 frames a second even without a graphics card), through earning, dice rolls, moves and landings, with the 2D fallback checked too.
 - The PeerJS and Firebase connection code was tested against stand-in versions of those services, including dropped connections.

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Snowball Showdown — ERGS Christmas
+   ERGS Showdown — the ERGS team party game
    Visual language: midnight navy + gold, glossy "candy" controls, frosted glass
    ========================================================================== */
 :root {
@@ -635,3 +635,22 @@ input[type=color] { width: 54px; height: 40px; padding: 2px; border-radius: 10px
 .pshell { overflow-x: clip; }
 .toast.floating { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; max-width: min(92vw, 520px); }
 [data-install][hidden] { display: none !important; }
+
+.kicker { font-weight: 900; letter-spacing: .22em; font-size: .78rem; color: var(--gold-l, #ffe39a); opacity: .9; margin-bottom: 2px; }
+
+/* ---------- arcade minigames ---------- */
+.arcade { display: block; border-radius: 22px; background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(30,50,110,.35)); border: 2px solid var(--line2); touch-action: none; max-width: 100%; }
+.bgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; width: min(92vw, 380px); padding: 6px; border-radius: 16px; background: rgba(0,0,0,.35); border: 2px solid var(--line2); }
+.bcell { aspect-ratio: 1; border-radius: 6px; border: 0; padding: 0; background: rgba(255,255,255,.07); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); touch-action: manipulation; }
+.bcell.pv { outline: 3px solid #7dffb0; outline-offset: -3px; }
+.bcell.pvbad { outline: 3px solid #ff6b7a; outline-offset: -3px; }
+.bhand { display: flex; gap: 10px; justify-content: center; width: 100%; }
+.bpiece { min-width: 84px; min-height: 84px; display: grid; place-items: center; border-radius: 16px; border: 2px solid var(--line2); background: rgba(255,255,255,.05); padding: 8px; touch-action: manipulation; }
+.bpiece.sel { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245,197,66,.35); }
+.bpiece.used { opacity: .2; }
+.bpiece span { display: grid; gap: 2px; }
+.bpiece i { width: 16px; height: 16px; border-radius: 4px; display: block; box-shadow: inset 0 -2px 0 rgba(0,0,0,.2); }
+.mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(88vw, 340px); padding: 8px; border-radius: 18px; background: rgba(0,0,0,.35); border: 2px solid var(--line2); touch-action: none; }
+.mtile { aspect-ratio: 1; border-radius: 12px; background: rgba(255,255,255,.07); display: grid; place-items: center; font-family: var(--display); font-weight: 900; font-size: clamp(1.2rem, 7vw, 2rem); color: #142046; transition: transform .1s; }
+.mtile.v2 { background: #eef3ff; } .mtile.v4 { background: #d9e6ff; } .mtile.v8 { background: #ffd28a; } .mtile.v16 { background: #ffb36b; } .mtile.v32 { background: #ff8f6b; color: #fff; }
+.mtile.v64 { background: #ff5a6e; color: #fff; } .mtile.v128 { background: #f5c542; } .mtile.v256 { background: #ffe066; } .mtile.v512 { background: #7dffb0; } .mtile.v1024 { background: #4c8ff0; color: #fff; } .mtile.v2048 { background: #b36bff; color: #fff; box-shadow: 0 0 18px #b36bff; }

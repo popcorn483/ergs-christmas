@@ -221,7 +221,6 @@
     if (S.id === 'christmas') { RESKIN.re = null; RESKIN.map = null; return; }
     const pairs = [];
     Object.keys(S.names).forEach(function (k) { pairs.push([k, S.names[k]]); });
-    pairs.push(['Snowball Showdown', S.title.join(' ')]);
     pairs.push(['Grinch King', S.boss], ["Grinch's", S.villain[1] + "'s"], ['Grinch', S.villain[1]], ['😈', S.villain[0]]);
     pairs.push(['Santa Says', S.caller[1] + ' Says'], ['Santa', S.caller[1]], ['🎅', S.caller[0]]);
     const vowel = /^[aeiou]/i;
@@ -342,7 +341,7 @@
         if (Install.prompt) {
           const p = Install.prompt; Install.prompt = null;
           p.prompt();
-          (p.userChoice || Promise.resolve({})).then(function (r) { if (r && r.outcome === 'accepted') { Install.done = true; toastMsg('📲 Installing Snowball Showdown…', 'good'); } refreshInstall(); });
+          (p.userChoice || Promise.resolve({})).then(function (r) { if (r && r.outcome === 'accepted') { Install.done = true; toastMsg('📲 Installing ERGS Showdown…', 'good'); } refreshInstall(); });
         } else if (isIOS()) {
           alertBox('To install on an iPhone or iPad: tap the Share button (the square with an arrow) in Safari, then choose “Add to Home Screen”.');
         } else if (isAndroid()) {
@@ -357,7 +356,7 @@
   }
   function toastMsg(text, kind) { const t = document.createElement('div'); t.className = 'toast ' + (kind || '') + ' floating'; t.setAttribute('role', 'status'); t.textContent = text; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); Install.prompt = e; refreshInstall(); });
-  window.addEventListener('appinstalled', function () { Install.prompt = null; Install.done = true; refreshInstall(); toastMsg('✅ Snowball Showdown is installed — find it with your other apps.', 'good'); });
+  window.addEventListener('appinstalled', function () { Install.prompt = null; Install.done = true; refreshInstall(); toastMsg('✅ ERGS Showdown is installed — find it with your other apps.', 'good'); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !/[?&]nosw\b/.test(location.search)) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ }); });
   }
@@ -367,12 +366,13 @@
     const params = new URLSearchParams(location.search);
     const code = params.get('code') || '';
     const name = load('ergsxmas-name', '');
-    document.title = 'Snowball Showdown · ERGS';
+    document.title = 'ERGS Showdown';
     app.innerHTML =
       '<main class="home"><div class="home-inner">' +
       '<div class="hero">' + CREST + '' +
+      '<div class="kicker" data-noreskin>ERGS SHOWDOWN · ' + esc(SEASON.name.toUpperCase()) + ' EDITION</div>' +
       '<h1 class="title-big">' + seasonTitleHtml() + '</h1>' +
-      '<div class="muted" style="font-weight:700">' + esc(SCHOOL) + ' · Christmas ' + YEAR + '</div></div>' +
+      '<div class="muted" style="font-weight:700">' + esc(SCHOOL) + ' · ' + YEAR + '</div></div>' +
       '<form class="card" id="joinForm" style="display:grid;gap:14px" autocomplete="off">' +
       '<h2 style="font-size:1.4em">Join a game</h2>' +
       (err ? '<div class="toast bad" role="alert">' + esc(err) + '</div>' : '') +
@@ -1471,6 +1471,213 @@
         });
         requestAnimationFrame(loop);
       })();
+    } else if (e.type === 'runner' || e.type === 'flappy' || e.type === 'crossy' || e.type === 'slice') {
+      // ---------- canvas arcade games (Subway Surfers / Flappy Bird / Crossy Road / Fruit Ninja style) ----------
+      const S = SEASON, EMO = {
+        runner: { christmas: '🛷', winter: '🏂', spring: '🐰', summer: '🏄', autumn: '🛴', halloween: '🧹' }[S.id] || '🛷',
+        flappy: { christmas: '🐦', winter: '🐦', spring: '🐥', summer: '🕊️', autumn: '🦉', halloween: '🦇' }[S.id] || '🐦',
+        crossy: { christmas: '🦌', winter: '🐕', spring: '🐑', summer: '🦀', autumn: '🦔', halloween: '🐈' }[S.id] || '🦌' };
+      const hint = { runner: 'Swipe ⬅️ ➡️ to change lane, ⬆️ to jump. Collect ' + S.coin[0] + ', dodge the blocks!', flappy: 'Tap (or Space) to fly up. Fly through the gaps!', crossy: 'Hop ⬆️ forward and ⬅️ ➡️ sideways. Don’t get run over!', slice: 'Swipe through the ' + S.box[0] + ' to slice them. Avoid the 💣!' }[e.type];
+      m.innerHTML = head + '<p class="muted" style="margin:0">' + hint + '</p><canvas class="arcade gt" id="arc" aria-label="' + esc(info.name) + ' game area"></canvas>' +
+        (e.type === 'runner' || e.type === 'crossy' ? '<div class="row" style="justify-content:center;gap:12px;width:100%"><button type="button" class="btn big gt" data-d="l" aria-label="Left">⬅️</button><button type="button" class="btn big gt" data-d="u" aria-label="' + (e.type === 'runner' ? 'Jump' : 'Forward') + '">⬆️</button><button type="button" class="btn big gt" data-d="r" aria-label="Right">➡️</button></div>' : '') +
+        (e.type === 'flappy' ? '<button type="button" class="tapbtn gt" id="flapbtn" style="width:min(50vw,200px);height:min(50vw,200px)">FLAP!</button>' : '') + '</div>';
+      const cv = $('#arc', m), ctx = cv.getContext('2d'), DPR = Math.min(2, window.devicePixelRatio || 1);
+      const W = Math.min(m.clientWidth || 360, 440) - 4, H = Math.round(Math.min(window.innerHeight * 0.5, W * 1.25));
+      cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.scale(DPR, DPR);
+      const css = getComputedStyle(document.documentElement), GOLD = (css.getPropertyValue('--gold') || '#f5c542').trim();
+      function emoji(ch, x, y, size) { ctx.font = Math.round(size) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, x, y); }
+      let act = null, last = 0;
+      // swipe / tap input on the canvas
+      let sx = 0, sy = 0, st = 0, trail = [];
+      cv.addEventListener('pointerdown', function (ev) { ev.preventDefault(); const r = cv.getBoundingClientRect(); sx = ev.clientX - r.left; sy = ev.clientY - r.top; st = nowMs(); trail = [[sx, sy, st]]; try { cv.setPointerCapture(ev.pointerId); } catch (er) { /* ignore */ } if (act && act.down) act.down(sx, sy); });
+      cv.addEventListener('pointermove', function (ev) { if (!trail.length) return; const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; trail.push([x, y, nowMs()]); if (trail.length > 12) trail.shift(); if (act && act.move) act.move(x, y); });
+      cv.addEventListener('pointerup', function (ev) {
+        const r = cv.getBoundingClientRect(), dx = ev.clientX - r.left - sx, dy = ev.clientY - r.top - sy; trail = [];
+        if (!act) return;
+        if (Math.abs(dx) < 22 && Math.abs(dy) < 22) { if (act.dir) act.dir('tap'); return; }
+        if (act.dir) act.dir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy < 0 ? 'u' : 'd'));
+      });
+      $all('[data-d]', m).forEach(function (b) { tapBind(b, function () { if (act && act.dir) act.dir(b.dataset.d); }); });
+      onKeys(function (k) { const d = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', ' ': e.type === 'runner' ? 'u' : 'tap', arrowdown: 'd', s: 'd' }[k]; if (d && act && act.dir) { act.dir(d); return true; } });
+
+      if (e.type === 'runner') {
+        // three lanes in perspective; things come towards you
+        const items = []; let tt = 700;
+        while (tt < live) { const lane = Math.floor(rng() * 3), r = rng(); items.push({ t: tt, lane: lane, kind: r < 0.42 ? 'coin' : r < 0.72 ? 'low' : 'block', hit: false }); if (r < 0.42) for (let k = 1; k < 4; k++) items.push({ t: tt + k * 140, lane: lane, kind: 'coin', hit: false }); tt += 520 - Math.min(220, tt / 120) + Math.floor(rng() * 260); }
+        let lane = 1, x = 1, jumpAt = -9999, hurt = -9999;
+        const AHEAD = 1600;
+        function laneX(l, depth) { const spread = W * (0.13 + 0.17 * depth); return W / 2 + (l - 1) * spread; }
+        act = { dir: function (d) { if (!alive()) return; if (d === 'l') lane = Math.max(0, lane - 1); else if (d === 'r') lane = Math.min(2, lane + 1); else if (d === 'u' || d === 'tap') { if (T() - jumpAt > 650) { jumpAt = T(); Sfx.play('tick'); } } } };
+        (function loop() {
+          if (!alive()) return; const now = T(); tick();
+          x += (lane - x) * 0.25;
+          const jumping = now - jumpAt < 600, jy = jumping ? Math.sin((now - jumpAt) / 600 * Math.PI) * H * 0.16 : 0;
+          // track
+          const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,.04)'); g.addColorStop(1, 'rgba(255,255,255,.14)');
+          ctx.clearRect(0, 0, W, H); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(W * 0.36, 0); ctx.lineTo(W * 0.64, 0); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2;
+          [0.5, 1.5].forEach(function (b) { ctx.beginPath(); ctx.moveTo(W / 2 + (b - 1) * W * 0.13, 0); ctx.lineTo(W / 2 + (b - 1) * W * 0.3 * 1.7, H); ctx.stroke(); });
+          for (let k = 0; k < 8; k++) { const d = ((now / 300 + k / 8) % 1); ctx.fillStyle = 'rgba(255,255,255,' + (0.05 + d * 0.1) + ')'; ctx.fillRect(0, d * d * H, W, 2 + d * 4); }
+          // items (far = top)
+          for (let i = items.length - 1; i >= 0; i--) {
+            const it = items[i], dt = it.t - now; if (dt > AHEAD || it.hit) continue;
+            const depth = 1 - dt / AHEAD; if (depth > 1.08) continue;
+            const yy = depth * depth * (H * 0.86), sz = 14 + depth * 34, px = laneX(it.lane, depth);
+            if (depth > 0.9 && depth < 1.02 && it.lane === lane) {
+              if (it.kind === 'coin') { it.hit = true; add(1); Sfx.play('present'); continue; }
+              if ((it.kind === 'low' && jy < H * 0.05) || it.kind === 'block') { if (now - hurt > 900) { hurt = now; add(-4); pop('Ouch! −4', false); Sfx.play('wrong'); } it.hit = true; continue; }
+            }
+            if (it.kind === 'coin') emoji(S.coin[0], px, yy, sz * 0.8);
+            else if (it.kind === 'low') { ctx.fillStyle = '#d7263d'; ctx.fillRect(px - sz * 0.9, yy - sz * 0.15, sz * 1.8, sz * 0.3); ctx.fillStyle = '#fff'; ctx.fillRect(px - sz * 0.9, yy - sz * 0.05, sz * 1.8, sz * 0.08); }
+            else { ctx.fillStyle = 'rgba(30,40,80,.9)'; ctx.fillRect(px - sz * 0.8, yy - sz * 1.1, sz * 1.6, sz * 1.2); ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.strokeRect(px - sz * 0.8, yy - sz * 1.1, sz * 1.6, sz * 1.2); emoji(S.villain[0], px, yy - sz * 0.5, sz * 0.7); }
+          }
+          // player
+          const px = laneX(x, 1), py = H * 0.86 - jy;
+          ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(laneX(x, 1), H * 0.9, 22 - jy * 0.05, 7, 0, 0, 6.28); ctx.fill();
+          ctx.globalAlpha = now - hurt < 900 && Math.floor(now / 100) % 2 ? 0.35 : 1; emoji(EMO.runner, px, py, 46); ctx.globalAlpha = 1;
+          requestAnimationFrame(loop);
+        })();
+      } else if (e.type === 'flappy') {
+        const pipes = []; let tt = 1400;
+        while (tt < live + 1000) { pipes.push({ t: tt, gap: 0.25 + rng() * 0.5, passed: false }); tt += 1500 - Math.min(400, tt / 60); }
+        let y = H / 2, vy = 0, hurt = -9999; const BX = W * 0.28, GAP = H * 0.3, SPEED = W / 2200;
+        function flap() { if (!alive()) return; vy = -H * 0.0016; Sfx.play('tick'); }
+        act = { dir: function () { flap(); }, down: function () { flap(); } };
+        const fb = $('#flapbtn', m); if (fb) tapBind(fb, flap);
+        (function loop(ts) {
+          if (!alive()) return; const now = T(); tick();
+          const dt = Math.min(40, (ts || 16) - (last || ts || 16)); last = ts;
+          vy += H * 0.0000045 * dt; y += vy * dt; if (y > H - 14) { y = H - 14; vy = 0; } if (y < 14) { y = 14; vy = 0; }
+          ctx.clearRect(0, 0, W, H);
+          const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, 'rgba(255,255,255,.05)'); sky.addColorStop(1, 'rgba(255,255,255,.15)'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+          pipes.forEach(function (p) {
+            const px = W + 40 - (now - p.t + 1400) * SPEED; if (px < -60 || px > W + 60) return;
+            const gy = p.gap * H, top = gy - GAP / 2, bot = gy + GAP / 2;
+            ctx.fillStyle = '#8b3a2a'; ctx.fillRect(px - 26, 0, 52, top); ctx.fillRect(px - 26, bot, 52, H - bot);
+            ctx.fillStyle = '#f2f6ff'; ctx.fillRect(px - 30, top - 14, 60, 14); ctx.fillRect(px - 30, bot, 60, 14);
+            if (!p.passed && px < BX) { p.passed = true; add(1); Sfx.play('correct'); }
+            if (Math.abs(px - BX) < 34 && (y < top + 6 || y > bot - 6) && now - hurt > 1000) { hurt = now; add(-2); pop('Bump! −2', false); Sfx.play('wrong'); vy = 0; y = gy; }
+          });
+          ctx.save(); ctx.translate(BX, y); ctx.rotate(Math.max(-0.5, Math.min(0.9, vy * 1.2))); ctx.globalAlpha = now - hurt < 1000 && Math.floor(now / 100) % 2 ? 0.35 : 1; emoji(EMO.flappy, 0, 0, 38); ctx.restore(); ctx.globalAlpha = 1;
+          requestAnimationFrame(loop);
+        })();
+      } else if (e.type === 'crossy') {
+        // rows of traffic; each new row reached scores
+        const ROWS = 60, COLS = 7, cw = W / COLS, rh = cw;
+        const rows = []; for (let r = 0; r < ROWS; r++) { const safe = r % 4 === 0; rows.push({ safe: safe, dir: rng() < 0.5 ? 1 : -1, speed: 0.6 + rng() * 1.4, gap: 2 + Math.floor(rng() * 3), off: rng() * COLS, emo: safe ? '' : ['🛷', '🚗', '🚌', '🚜'][Math.floor(rng() * 4)] }); }
+        let pr = 0, pc = 3, best = 0, hop = -9999;
+        act = { dir: function (d) {
+          if (!alive()) return;
+          if (d === 'u' || d === 'tap') pr = Math.min(ROWS - 1, pr + 1); else if (d === 'd') pr = Math.max(0, pr - 1); else if (d === 'l') pc = Math.max(0, pc - 1); else if (d === 'r') pc = Math.min(COLS - 1, pc + 1);
+          hop = T(); if (pr > best) { add(pr - best); best = pr; }
+        } };
+        let hurt = -9999;
+        function carAt(row, now) { const R = rows[row]; if (R.safe) return null; const per = R.gap + 1, pos = (R.off + R.dir * now / 1000 * R.speed) % per; return (pos + per) % per; }
+        (function loop() {
+          if (!alive()) return; const now = T(); tick();
+          ctx.clearRect(0, 0, W, H);
+          const camRow = pr - 2, visRows = Math.ceil(H / rh) + 1;
+          for (let k = 0; k < visRows; k++) {
+            const r = camRow + k; if (r < 0 || r >= ROWS) continue; const R = rows[r], yy = H - (k + 1) * rh;
+            ctx.fillStyle = R.safe ? 'rgba(120,200,120,.22)' : 'rgba(20,24,40,.55)'; ctx.fillRect(0, yy, W, rh);
+            if (!R.safe) {
+              ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(0, yy + rh / 2); ctx.lineTo(W, yy + rh / 2); ctx.stroke(); ctx.setLineDash([]);
+              const per = R.gap + 1;
+              for (let c = -per; c < COLS + per; c += per) { const pos = carAt(r, now) + c; const cx = pos * cw; ctx.save(); ctx.translate(cx + cw / 2, yy + rh / 2); if (R.dir < 0) ctx.scale(-1, 1); emoji(R.emo, 0, 0, rh * 0.75); ctx.restore(); }
+              // hit test
+              if (r === pr) { for (let c = -per; c < COLS + per; c += per) { const pos = carAt(r, now) + c; if (Math.abs(pos - pc) < 0.7 && now - hurt > 900) { hurt = now; pr = Math.max(0, Math.floor((pr - 1) / 4) * 4); pop('Splat! Back to safety', false); Sfx.play('wrong'); } } }
+            } else if (r % 8 === 0) { emoji('🌲', cw * 0.5, yy + rh / 2, rh * 0.7); emoji('🌲', W - cw * 0.5, yy + rh / 2, rh * 0.7); }
+          }
+          const py = H - (pr - camRow + 1) * rh + rh / 2, hopY = Math.max(0, 1 - (now - hop) / 160) * 10;
+          ctx.globalAlpha = now - hurt < 900 && Math.floor(now / 100) % 2 ? 0.35 : 1; emoji(EMO.crossy, pc * cw + cw / 2, py - hopY, rh * 0.8); ctx.globalAlpha = 1;
+          requestAnimationFrame(loop);
+        })();
+      } else if (e.type === 'slice') {
+        const thr = []; let tt = 500;
+        while (tt < live - 400) { const n = 1 + Math.floor(rng() * 3); for (let k = 0; k < n; k++) thr.push({ t: tt + k * 120, x: 0.15 + rng() * 0.7, vx: (rng() - 0.5) * 0.25, h: 0.65 + rng() * 0.3, bomb: rng() < 0.16, cut: false, emo: rng() }); tt += 650 + Math.floor(rng() * 450); }
+        const FLY = 1900, sl = [];
+        function posOf(o, now) { const f = (now - o.t) / FLY; return { f: f, x: (o.x + o.vx * f) * W, y: H + 30 - Math.sin(f * Math.PI) * o.h * (H + 30) }; }
+        function cut(x, y) { const now = T(); thr.forEach(function (o) { if (o.cut) return; const p = posOf(o, now); if (p.f < 0 || p.f > 1) return; if ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < 34 * 34) { o.cut = true; o.cutAt = now; if (o.bomb) { add(-3); pop('💣 Boom! −3', false); Sfx.play('wrong'); } else { add(1); Sfx.play('splat'); } } }); }
+        act = { move: function (x, y) { if (alive()) { sl.push([x, y, T()]); cut(x, y); } }, down: function (x, y) { if (alive()) cut(x, y); } };
+        const BOX = [S.box[0], S.coin[0], '🍬', '⭐'];
+        (function loop() {
+          if (!alive()) return; const now = T(); tick();
+          ctx.clearRect(0, 0, W, H);
+          thr.forEach(function (o) {
+            const p = posOf(o, now); if (p.f < 0 || p.f > 1) return;
+            if (o.cut) { const k = (now - o.cutAt) / 400; if (k > 1) return; ctx.globalAlpha = 1 - k; emoji(o.bomb ? '💥' : '✨', p.x, p.y, 40 + k * 20); ctx.globalAlpha = 1; return; }
+            emoji(o.bomb ? '💣' : BOX[Math.floor(o.emo * BOX.length)], p.x, p.y, 40);
+          });
+          while (sl.length && now - sl[0][2] > 160) sl.shift();
+          if (sl.length > 1) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sl[0][0], sl[0][1]); for (let i = 1; i < sl.length; i++) ctx.lineTo(sl[i][0], sl[i][1]); ctx.stroke(); }
+          requestAnimationFrame(loop);
+        })();
+      }
+    } else if (e.type === 'blast') {
+      // ---------- Block Blast style: place pieces, clear full rows and columns ----------
+      const N = 8, grid = Array.from({ length: N * N }, function () { return 0; });
+      const SHAPES = [[[0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [0, 2]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 1]], [[1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [0, 1], [0, 2], [1, 2]], [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]]];
+      const COLS = ['#ff5a6e', '#4c8ff0', '#2fbf71', '#f5c542', '#b36bff', '#ff9f43'];
+      let hand = [], sel = 0, combo = 0;
+      function deal() { hand = [0, 1, 2].map(function () { return { s: SHAPES[Math.floor(rng() * SHAPES.length)], c: 1 + Math.floor(rng() * COLS.length), used: false }; }); sel = 0; }
+      function fits(sh, ox, oy) { return sh.every(function (p) { const x = ox + p[0], y = oy + p[1]; return x >= 0 && y >= 0 && x < N && y < N && !grid[y * N + x]; }); }
+      function anyFits() { return hand.some(function (h) { if (h.used) return false; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(h.s, x, y)) return true; return false; }); }
+      function place(ox, oy) {
+        if (!alive()) return; const h = hand[sel]; if (!h || h.used) return;
+        if (!fits(h.s, ox, oy)) { pop('Doesn’t fit there', false); Sfx.play('wrong'); return; }
+        h.s.forEach(function (p) { grid[(oy + p[1]) * N + ox + p[0]] = h.c; }); h.used = true; add(h.s.length > 3 ? 1 : 0);
+        const rowsF = [], colsF = [];
+        for (let y = 0; y < N; y++) { let full = true; for (let x = 0; x < N; x++) if (!grid[y * N + x]) full = false; if (full) rowsF.push(y); }
+        for (let x = 0; x < N; x++) { let full = true; for (let y = 0; y < N; y++) if (!grid[y * N + x]) full = false; if (full) colsF.push(x); }
+        const lines = rowsF.length + colsF.length;
+        rowsF.forEach(function (y) { for (let x = 0; x < N; x++) grid[y * N + x] = 0; }); colsF.forEach(function (x) { for (let y = 0; y < N; y++) grid[y * N + x] = 0; });
+        if (lines) { combo++; const pts = lines * 3 + (lines > 1 ? lines * 2 : 0) + (combo > 1 ? combo : 0); add(pts); pop((lines > 1 ? lines + ' LINES! ' : 'Line! ') + '+' + pts + (combo > 1 ? ' 🔥' + combo : ''), true); Sfx.play('correct'); } else { combo = 0; Sfx.play('tap'); }
+        if (hand.every(function (x) { return x.used; })) deal(); else { sel = hand.findIndex(function (x) { return !x.used; }); }
+        if (!anyFits()) { pop('No room — fresh board!', false); for (let i = 0; i < grid.length; i++) grid[i] = 0; deal(); }
+        draw();
+      }
+      function draw() {
+        const g2 = $('#bgrid', m); if (!g2) return;
+        g2.innerHTML = grid.map(function (c, i) { return '<button type="button" class="bcell gt" data-i="' + i + '" style="' + (c ? 'background:' + COLS[c - 1] : '') + '" aria-label="Row ' + (Math.floor(i / N) + 1) + ' column ' + (i % N + 1) + '"></button>'; }).join('');
+        $all('.bcell', g2).forEach(function (b) { const i = +b.dataset.i; tapBind(b, function () { place(i % N, Math.floor(i / N)); }); b.addEventListener('pointerenter', function () { preview(i % N, Math.floor(i / N)); }); });
+        $('#bhand', m).innerHTML = hand.map(function (h, k) {
+          const w = Math.max.apply(null, h.s.map(function (p) { return p[0]; })) + 1, hh = Math.max.apply(null, h.s.map(function (p) { return p[1]; })) + 1;
+          let cells = ''; for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) { const on = h.s.some(function (p) { return p[0] === x && p[1] === y; }); cells += '<i style="' + (on ? 'background:' + COLS[h.c - 1] : 'visibility:hidden') + '"></i>'; }
+          return '<button type="button" class="bpiece gt' + (k === sel ? ' sel' : '') + (h.used ? ' used' : '') + '" data-k="' + k + '"' + (h.used ? ' disabled' : '') + ' aria-label="Piece ' + (k + 1) + '"><span style="grid-template-columns:repeat(' + w + ',1fr)">' + cells + '</span></button>';
+        }).join('');
+        $all('.bpiece', m).forEach(function (b) { tapBind(b, function () { if (!hand[+b.dataset.k].used) { sel = +b.dataset.k; draw(); } }); });
+      }
+      function preview(ox, oy) { const h = hand[sel]; $all('.bcell', m).forEach(function (b) { b.classList.remove('pv', 'pvbad'); }); if (!h || h.used) return; const ok = fits(h.s, ox, oy); h.s.forEach(function (p) { const x = ox + p[0], y = oy + p[1]; if (x < N && y < N) { const b = $('.bcell[data-i="' + (y * N + x) + '"]', m); if (b) b.classList.add(ok ? 'pv' : 'pvbad'); } }); }
+      m.innerHTML = head + '<p class="muted" style="margin:0">Pick a piece, then tap where its top-left goes. Fill whole rows or columns to clear them!</p><div class="bgrid" id="bgrid"></div><div class="bhand" id="bhand"></div><p class="help">Keys: 1 2 3 pick a piece</p></div>';
+      onKeys(function (k) { const n = '123'.indexOf(k); if (n !== -1 && hand[n] && !hand[n].used) { sel = n; draw(); return true; } });
+      deal(); draw(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
+    } else if (e.type === 'merge') {
+      // ---------- 2048: slide and merge ----------
+      const N = 4; let b = Array.from({ length: 16 }, function () { return 0; }), merged = 0;
+      function spawn() { const free = []; b.forEach(function (v, i) { if (!v) free.push(i); }); if (!free.length) return; b[free[Math.floor(rng() * free.length)]] = rng() < 0.9 ? 2 : 4; }
+      function slide(d) {
+        if (!alive()) return; let moved = false, gained = 0;
+        for (let k = 0; k < N; k++) {
+          const idx = []; for (let j = 0; j < N; j++) idx.push(d === 'l' ? k * N + j : d === 'r' ? k * N + (N - 1 - j) : d === 'u' ? j * N + k : (N - 1 - j) * N + k);
+          const vals = idx.map(function (i) { return b[i]; }).filter(Boolean), out = [];
+          for (let i = 0; i < vals.length; i++) { if (vals[i] === vals[i + 1]) { out.push(vals[i] * 2); gained += vals[i] * 2; i++; } else out.push(vals[i]); }
+          idx.forEach(function (i, j) { const nv = out[j] || 0; if (b[i] !== nv) moved = true; b[i] = nv; });
+        }
+        if (!moved) return;
+        if (gained) { merged += gained; const pts = Math.max(1, Math.round(Math.log2(gained))); add(pts); Sfx.play(gained >= 64 ? 'correct' : 'tap'); if (gained >= 128) pop('+' + gained + '!', true); }
+        spawn();
+        if (!b.some(function (v) { return !v; }) && !canMove()) { pop('Stuck — fresh board!', false); b = b.map(function () { return 0; }); spawn(); spawn(); }
+        draw();
+      }
+      function canMove() { for (let i = 0; i < 16; i++) { const x = i % N, y = Math.floor(i / N); if (x < N - 1 && b[i] === b[i + 1]) return true; if (y < N - 1 && b[i] === b[i + N]) return true; } return false; }
+      function draw() { $('#mgrid', m).innerHTML = b.map(function (v) { return '<div class="mtile v' + Math.min(v, 2048) + '">' + (v ? '<span>' + v + '</span>' : '') + '</div>'; }).join(''); }
+      m.innerHTML = head + '<p class="muted" style="margin:0">Swipe (or use the arrows) — matching ' + SEASON.coin[0] + ' numbers merge!</p><div class="mgrid gt" id="mgrid"></div><div class="row" style="justify-content:center;gap:8px"><button type="button" class="btn gt" data-m="l">⬅️</button><button type="button" class="btn gt" data-m="u">⬆️</button><button type="button" class="btn gt" data-m="d">⬇️</button><button type="button" class="btn gt" data-m="r">➡️</button></div></div>';
+      const mg = $('#mgrid', m); let msx = 0, msy = 0;
+      mg.addEventListener('pointerdown', function (ev) { ev.preventDefault(); msx = ev.clientX; msy = ev.clientY; });
+      mg.addEventListener('pointerup', function (ev) { const dx = ev.clientX - msx, dy = ev.clientY - msy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; slide(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')); });
+      $all('[data-m]', m).forEach(function (bt) { tapBind(bt, function () { slide(bt.dataset.m); }); });
+      onKeys(function (k) { const d = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' }[k]; if (d) { slide(d); return true; } });
+      spawn(); spawn(); draw(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
     }
   }
 
@@ -1555,7 +1762,7 @@
     function seg(id, opts, cur) { return '<div class="seg" id="' + id + '" role="group">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
     function chk(id, on, label) { return '<label class="check"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> <span>' + label + '</span></label>'; }
     app.innerHTML = '<main class="setup">' +
-      '<div class="row">' + CREST + '<div class="grow"><h1 style="font-size:2em">Snowball Showdown — teacher set-up</h1><div class="muted">' + esc(SCHOOL) + '</div></div>' + installBtnHtml() + '<button class="btn small" id="backHome" type="button">← Pupil screen</button></div>' +
+      '<div class="row">' + CREST + '<div class="grow"><h1 style="font-size:2em">ERGS Showdown — teacher set-up</h1><div class="muted">' + esc(SCHOOL) + '</div></div>' + installBtnHtml() + '<button class="btn small" id="backHome" type="button">← Pupil screen</button></div>' +
       (msg ? '<div class="toast bad" role="alert">' + esc(msg) + '</div>' : '') + resumeHtml +
       '<div class="setup-grid"><section class="card"><h2 style="margin-bottom:14px">The game</h2>' +
       '<div class="field"><span>Season theme</span>' + seg('s-season', [['auto', '✨ Auto — ' + C.SEASONS[C.seasonFor()].emoji + ' ' + C.SEASONS[C.seasonFor()].name + ' right now']].concat(Object.keys(C.SEASONS).map(function (k) { const z = C.SEASONS[k]; return [k, z.emoji + ' ' + z.name]; })), s.season || 'auto') +
@@ -1819,7 +2026,7 @@
 
   function hTop(extra) {
     const g = H.game;
-    return '<header class="htop"><div class="brand">' + CREST + '<div><h1>' + seasonTitleHtml('style="color:var(--gold)"') + '</h1><div class="sub">' + esc(SCHOOL) + ' · Christmas ' + YEAR + '</div></div></div><div class="grow"></div>' + (extra || '') +
+    return '<header class="htop"><div class="brand">' + CREST + '<div><h1>' + seasonTitleHtml('style="color:var(--gold)"') + '</h1><div class="sub">' + esc(SCHOOL) + ' · ERGS Showdown ' + YEAR + '</div></div></div><div class="grow"></div>' + (extra || '') +
       (g.phase !== 'lobby' && g.phase !== 'ended' ? '<div class="joinchip">Join with code<b>' + esc(H.code) + '</b></div>' : '') +
       '<button class="iconbtn" id="hsound" type="button" aria-label="Sound on or off" aria-pressed="' + Sfx.on + '">' + (Sfx.on ? '🔊' : '🔇') + '</button></header>';
   }

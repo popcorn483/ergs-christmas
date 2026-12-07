@@ -55,10 +55,16 @@
     odd: { name: 'Spot the Odd One!', emoji: '🔍', blurb: 'One picture is different. Find it fast — the grids keep growing!', live: 20000, scored: 40 },
     hilo: { name: 'Higher or Lower!', emoji: '⬆️', blurb: 'Will the next card be higher or lower? Streaks score more!', live: 20000, scored: 40 },
     hunt: { name: 'Number Hunt!', emoji: '🔢', blurb: 'Tap the numbers 1 to 16 in order as fast as you can!', live: 25000, scored: 60 },
+    runner: { name: 'Sleigh Surfers!', emoji: '🛷', blurb: 'Swipe left and right to switch lanes, up to jump. Grab the coins, dodge the blocks!', live: 25000, scored: 80 },
+    blast: { name: 'Present Blast!', emoji: '🧩', blurb: 'Fit the pieces on the grid. Fill whole rows or columns to blast them away!', live: 35000, scored: 120 },
+    flappy: { name: 'Flappy Robin!', emoji: '🐦', blurb: 'Tap to flap. Fly through the gaps between the chimneys!', live: 25000, scored: 30 },
+    crossy: { name: 'Crossy Reindeer!', emoji: '🦌', blurb: 'Hop forward across the busy lanes. How far can you get?', live: 25000, scored: 60 },
+    merge: { name: 'Snowball 2048!', emoji: '🔢', blurb: 'Swipe to slide the tiles. Matching numbers merge into bigger ones!', live: 30000, scored: 80 },
+    slice: { name: 'Bauble Slice!', emoji: '🔪', blurb: 'Swipe through everything that flies up — but never slice the bombs!', live: 22000, scored: 60 },
     keys: { name: 'Carol Keys!', emoji: '🎹', blurb: 'Play Jingle Bells! Tap each key as its bell reaches the line.', live: 22000, scored: 80 },
     blizzard: { name: 'Blizzard Bonus!', emoji: '🌨️', blurb: 'All presents are worth DOUBLE for 40 seconds!', live: 0 },
   };
-  const TEAM_GAMES = ['snowball', 'build', 'freeze', 'bauble', 'drop', 'grinch', 'rhythm', 'whack', 'catch', 'santa', 'lights', 'blitz', 'reflex', 'minds', 'toss', 'stroop', 'pairs', 'dodge', 'stack', 'scramble', 'odd', 'hilo', 'hunt', 'keys'];
+  const TEAM_GAMES = ['snowball', 'build', 'freeze', 'bauble', 'drop', 'grinch', 'rhythm', 'whack', 'catch', 'santa', 'lights', 'blitz', 'reflex', 'minds', 'toss', 'stroop', 'pairs', 'dodge', 'stack', 'scramble', 'odd', 'hilo', 'hunt', 'keys', 'runner', 'blast', 'flappy', 'crossy', 'merge', 'slice'];
   const MINDS_Q = 3;
   const ITEMS = {
     double: { emoji: '🎲', name: 'Double Dice', desc: 'Roll two dice' },
@@ -1315,7 +1321,7 @@
         this.startGap(true);
       } else if (this.isParty()) {
         this.resetParty(); this.initBoard(); this.round = 1;
-        this.addFeed('🎲 Welcome to the ERGS Christmas Party Board!', null, 'event');
+        this.addFeed('🎲 Welcome to the ERGS Showdown Party Board!', null, 'event');
         this.startEarn();
       } else {
         this.endsAt = now + this.settings.durationMin * 60000;

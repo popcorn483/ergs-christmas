@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Snowball Showdown — ERGS",
-  "short_name": "Showdown",
-  "description": "The ERGS team party game: join with a code, play minigames and race round the board.",
+  "name": "ERGS Showdown",
+  "short_name": "ERGS Showdown",
+  "description": "The Enniskillen Royal Grammar School team party game for every season: join with a code, play minigames and race round the 3D board.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

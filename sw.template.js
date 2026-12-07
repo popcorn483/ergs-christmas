@@ -1,4 +1,4 @@
-/* Snowball Showdown — offline cache (service worker).
+/* ERGS Showdown — offline cache (service worker).
    The game files are cached so the app opens instantly (and offline). Joining a game still needs
    the internet, because pupils' devices connect to the teacher's through it. */
 'use strict';
