@@ -5915,7 +5915,9 @@ module.exports = QRCode;
   const Install = { prompt: null };
   function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
   function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
-  function canInstall() { return !isStandalone() && (!!Install.prompt || isIOS()); }
+  function isAndroid() { return /android/i.test(navigator.userAgent); }
+  function isEdge() { return /edg\//i.test(navigator.userAgent); }
+  function canInstall() { return !isStandalone() && !Install.done && 'serviceWorker' in navigator; }
   function installBtnHtml() { return '<button class="btn small" type="button" data-install' + (canInstall() ? '' : ' hidden') + '>📲 Install app</button>'; }
   function refreshInstall() { $all('[data-install]').forEach(function (b) { b.hidden = !canInstall(); }); }
   function bindInstall(root) {
@@ -5924,16 +5926,22 @@ module.exports = QRCode;
         if (Install.prompt) {
           const p = Install.prompt; Install.prompt = null;
           p.prompt();
-          (p.userChoice || Promise.resolve({})).then(function (r) { if (r && r.outcome === 'accepted') toastMsg('📲 Installing Snowball Showdown…', 'good'); refreshInstall(); });
+          (p.userChoice || Promise.resolve({})).then(function (r) { if (r && r.outcome === 'accepted') { Install.done = true; toastMsg('📲 Installing Snowball Showdown…', 'good'); } refreshInstall(); });
         } else if (isIOS()) {
           alertBox('To install on an iPhone or iPad: tap the Share button (the square with an arrow) in Safari, then choose “Add to Home Screen”.');
+        } else if (isAndroid()) {
+          alertBox('To install: open your browser menu (⋮) and choose “Install app” or “Add to Home screen”.');
+        } else if (isEdge()) {
+          alertBox('To install in Edge: click the app icon at the right of the address bar, or open the menu (…) → Apps → “Install this site as an app”.');
+        } else {
+          alertBox('To install in Chrome: click the install icon at the right of the address bar, or open the menu (⋮) → “Cast, save and share” → “Install page as app…”.');
         }
       };
     });
   }
   function toastMsg(text, kind) { const t = document.createElement('div'); t.className = 'toast ' + (kind || '') + ' floating'; t.setAttribute('role', 'status'); t.textContent = text; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); Install.prompt = e; refreshInstall(); });
-  window.addEventListener('appinstalled', function () { Install.prompt = null; refreshInstall(); toastMsg('✅ Snowball Showdown is installed — find it with your other apps.', 'good'); });
+  window.addEventListener('appinstalled', function () { Install.prompt = null; Install.done = true; refreshInstall(); toastMsg('✅ Snowball Showdown is installed — find it with your other apps.', 'good'); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !/[?&]nosw\b/.test(location.search)) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ }); });
   }
@@ -7258,7 +7266,7 @@ module.exports = QRCode;
       events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
     };
   }
-  function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
+  function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, text.length > 90 ? 9000 : 3500); }
   function engineSettings(st) {
     const custom = C.parseCustom(st.customText || '').questions;
     return { season: st.season || 'auto', colors: st.colors, graphics: st.graphics || '3d', board: st.board, reactions: st.reactions, hype: st.hype, duels: st.duels, cards: st.cards, games: st.games, lives: st.lives, gameList: st.gameList, teamNames: st.teamNames, mode: st.mode, rounds: st.rounds, earnSec: st.earnSec, eventFreq: st.eventFreq, teams: st.teams, durationMin: st.durationMin, difficulty: st.difficulty, raids: st.raids, events: st.events, teamChoice: st.teamChoice, nameMode: st.nameMode, extraBlock: st.extraBlock || [], types: st.types, cats: st.cats, custom: custom };
