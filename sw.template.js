@@ -3,7 +3,7 @@
    the internet, because pupils' devices connect to the teacher's through it. */
 'use strict';
 const VERSION = 'showdown-__VERSION__';
-const CORE = ['./', './index.html', './manifest.webmanifest', './vendor/three.min.js?v=__THREE_V__',
+const CORE = ['./', './index.html', './manifest.webmanifest', './vendor/three.min.js?v=__THREE_V__', './vendor/peerjs.js?v=__PEER_V__',
   './icons/icon-32.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png'];
 // connection libraries from their CDNs: cached for speed, refreshed in the background
 const CDN = [/^https:\/\/cdn\.jsdelivr\.net\/npm\/peerjs@/, /^https:\/\/www\.gstatic\.com\/firebasejs\//];

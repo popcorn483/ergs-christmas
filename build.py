@@ -83,7 +83,7 @@ def main():
         '/*QR*/': qr_bundle(),
         '/*CONTENT*/': (SRC / 'content.js').read_text(),
         '/*ENGINE*/': (SRC / 'engine.js').read_text(),
-        '/*NET*/': (SRC / 'net.js').read_text(),
+        '/*NET*/': (SRC / 'net.js').read_text().replace('__PEER_V__', __import__('hashlib').md5((ROOT / 'dist' / 'vendor' / 'peerjs.js').read_bytes()).hexdigest()[:10]),
         '/*BOARD3D*/': (SRC / 'board3d.js').read_text(),
         '/*APP*/': (SRC / 'app.js').read_text().replace('__THREE_V__', __import__('hashlib').md5((ROOT / 'dist' / 'vendor' / 'three.min.js').read_bytes()).hexdigest()[:10]),
     }
@@ -121,7 +121,7 @@ def write_pwa(out, html):
         ],
     }
     (out / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
-    sw = (ROOT / 'sw.template.js').read_text().replace('__VERSION__', version).replace('__THREE_V__', three_v)
+    sw = (ROOT / 'sw.template.js').read_text().replace('__VERSION__', version).replace('__THREE_V__', three_v).replace('__PEER_V__', hashlib.md5((out / 'vendor' / 'peerjs.js').read_bytes()).hexdigest()[:10])
     (out / 'sw.js').write_text(sw)
     print('pwa: manifest, icons and sw.js (cache', version + ')')
 

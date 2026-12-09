@@ -1914,8 +1914,8 @@
       const peerOk = ok('peer') && ok('peer-lib');
       let advice;
       if (peerOk) advice = 'Everything the game needs is reachable now. Press <b>Open the game room</b> again. If it still fails, the filter may be blocking the live link (WebSockets) even though the site answers — ask C2k/IT to allow <b>0.peerjs.com</b>, or set up school network mode (Firebase) from the teacher guide.';
-      else if (!ok('peer')) advice = 'This computer can’t reach the game link server. Ask your C2k/IT contact to allow <b>0.peerjs.com</b> and one of the download sites above, or set up school network mode (Firebase) from the teacher guide. Until then, you can host from a laptop or phone on another connection (such as a mobile hotspot).';
-      else advice = 'None of the download sites are reachable. Ask your C2k/IT contact to allow <b>cdn.jsdelivr.net</b> (or cdnjs.cloudflare.com), or host from a device on another connection.';
+      else if (!ok('peer')) advice = 'This computer can’t reach the game link server. Ask your C2k/IT contact to allow <b>0.peerjs.com</b>, or set up school network mode (Firebase) from the teacher guide. Until then, you can host from a laptop or phone on another connection (such as a mobile hotspot).';
+      else advice = 'The game’s own files didn’t load. Check this computer is online, then press <b>Ctrl+F5</b> to reload.';
       box.innerHTML = '<b>🔌 Connection check</b><ul style="margin:6px 0 8px;padding-left:20px">' + list.map(function (c) { return '<li>' + (c.ok ? '✅ ' : '❌ ') + esc(c.name) + (c.ok ? '' : ' — blocked') + '</li>'; }).join('') + '</ul><div class="muted">' + advice + '</div>';
     });
   }

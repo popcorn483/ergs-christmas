@@ -248,10 +248,10 @@ The setup screen shows which connection type is in use.
 
 If **Open the game room** fails, the set-up screen shows a **🔌 Connection check** listing which services this computer can reach:
 
-- **Game link server (0.peerjs.com)** connects pupils' devices to yours.
-- **Download sites** (cdn.jsdelivr.net, unpkg.com, cdnjs.cloudflare.com) supply the connection code. The game tries each in turn, so only one needs to work.
+- **Connection code** is built into the game itself, so the web filter can't block it.
+- **Game link server (0.peerjs.com)** connects pupils' devices to yours. It's a live service, so it can't be built in.
 
-Anything marked ❌ is being blocked by the school's web filter. Ask your C2k or IT contact to allow **0.peerjs.com** and **cdn.jsdelivr.net**, or set up school network mode (Firebase) above. In the meantime you can host from a laptop or phone on another connection, such as a mobile hotspot, and put that screen on the projector.
+If the link server is marked ❌, the school's web filter is blocking it. Ask your C2k or IT contact to allow **0.peerjs.com**, or set up school network mode (Firebase) above. In the meantime you can host from a laptop or phone on another connection, such as a mobile hotspot, and put that screen on the projector.
 
 ## Testing
 

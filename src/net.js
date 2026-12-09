@@ -4,8 +4,9 @@
    peer     – PeerJS / WebRTC (zero set-up default)                                                        */
 (function (root) {
   'use strict';
-  // Each library has back-up download sites, because school web filters often block one CDN but not another.
-  const PEER_SRC = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
+  // PeerJS is built into the game (vendor/peerjs.js) so school web filters can't block it; the CDNs are only back-ups.
+  // Firebase still comes from Google, with back-up download sites.
+  const PEER_SRC = ['vendor/peerjs.js?v=__PEER_V__', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
   const FB_APP = ['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js', 'https://unpkg.com/firebase@10.12.2/firebase-app-compat.js'];
   const FB_DB = ['https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js', 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js', 'https://unpkg.com/firebase@10.12.2/firebase-database-compat.js'];
   const OPEN_TIMEOUT = 20000;
@@ -26,7 +27,7 @@
     srcs = [].concat(srcs);
     let i = 0;
     function next() {
-      if (i >= srcs.length) return Promise.reject(new Error('NET_BLOCKED: the connection library could not be downloaded. The school web filter may be blocking ' + srcs.map(function (u) { return new URL(u).hostname; }).join(', ') + '.'));
+      if (i >= srcs.length) return Promise.reject(new Error('NET_BLOCKED: the connection code could not be loaded. Check this computer is online, then press Ctrl+F5.'));
       return loadOne(srcs[i++]).catch(next);
     }
     return next();
@@ -49,9 +50,7 @@
     const fb = root.ERGS_FIREBASE_CONFIG && root.ERGS_FIREBASE_CONFIG.databaseURL;
     const list = [
       { name: 'Game link server (0.peerjs.com)', url: 'https://0.peerjs.com/peerjs/id?ts=' + Date.now(), need: 'peer' },
-      { name: 'Download site: cdn.jsdelivr.net', url: PEER_SRC[0], need: 'peer-lib' },
-      { name: 'Download site: unpkg.com', url: PEER_SRC[1], need: 'peer-lib' },
-      { name: 'Download site: cdnjs.cloudflare.com', url: PEER_SRC[2], need: 'peer-lib' },
+      { name: 'Connection code (built into the game)', url: PEER_SRC[0], need: 'peer-lib' },
       { name: 'Google Firebase scripts (gstatic.com)', url: FB_APP[0], need: 'fb-lib' },
     ];
     if (fb) list.push({ name: 'Your Firebase database', url: String(fb).replace(/\/$/, '') + '/.json?shallow=true', need: 'fb' });
