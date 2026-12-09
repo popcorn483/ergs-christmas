@@ -358,7 +358,7 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); Install.prompt = e; refreshInstall(); });
   window.addEventListener('appinstalled', function () { Install.prompt = null; Install.done = true; refreshInstall(); toastMsg('✅ ERGS Showdown is installed — find it with your other apps.', 'good'); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !/[?&]nosw\b/.test(location.search)) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ }); });
+    window.addEventListener('load', function () { try { navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ }); } catch (e) { /* blocked by policy: offline cache is optional */ } });
   }
   function renderHome(err) {
     teardownPlayer();
@@ -1763,7 +1763,7 @@
     function chk(id, on, label) { return '<label class="check"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> <span>' + label + '</span></label>'; }
     app.innerHTML = '<main class="setup">' +
       '<div class="row">' + CREST + '<div class="grow"><h1 style="font-size:2em">ERGS Showdown — teacher set-up</h1><div class="muted">' + esc(SCHOOL) + '</div></div>' + installBtnHtml() + '<button class="btn small" id="backHome" type="button">← Pupil screen</button></div>' +
-      (msg ? '<div class="toast bad" role="alert">' + esc(msg) + '</div>' : '') + resumeHtml +
+      (msg ? '<div class="toast bad" role="alert">' + esc(String(msg).replace(/^NET_BLOCKED: (.)/, function (m0, c) { return c.toUpperCase(); })) + '</div>' + (/NET_BLOCKED|Could not (start|open)/.test(msg) ? '<div class="card" id="netcheck"><b>🔌 Connection check</b><div class="muted">Checking what this computer can reach…</div></div>' : '') : '') + resumeHtml +
       '<div class="setup-grid"><section class="card"><h2 style="margin-bottom:14px">The game</h2>' +
       '<div class="field"><span>Season theme</span>' + seg('s-season', [['auto', '✨ Auto — ' + C.SEASONS[C.seasonFor()].emoji + ' ' + C.SEASONS[C.seasonFor()].name + ' right now']].concat(Object.keys(C.SEASONS).map(function (k) { const z = C.SEASONS[k]; return [k, z.emoji + ' ' + z.name]; })), s.season || 'auto') +
         '<div class="help">Changes the names, colours, quiz questions, words and the 3D map. Auto picks the season from today\'s date: Christmas (Dec), Winter (Jan–Feb), Spring & Easter (Mar–Apr), Summer (May–Aug), Autumn (Sep–Nov) and Halloween (late Oct).</div></div>' +
@@ -1841,6 +1841,7 @@
     useSeason(curSeason);
     { const tc = themeFor(s.colors, curSeason); $('#s-accent').value = tc.accent; $('#s-base').value = tc.base; applyTheme(tc); }
     ['#s-accent', '#s-base'].forEach(function (id) { $(id).addEventListener('input', function () { applyTheme({ accent: $('#s-accent').value, base: $('#s-base').value }); }); });
+    if ($('#netcheck')) runNetCheck($('#netcheck'));
     $('#s-crest').addEventListener('change', function (e) { const f = e.target.files && e.target.files[0]; crestFromFile(f, function (err) { $('#crestMsg').textContent = err || '✓ Crest saved'; }); e.target.value = ''; });
     $('#s-crestreset').onclick = function () { try { localStorage.removeItem('ergs.crest'); } catch (e) { /* ignore */ } useCrest(''); $('#crestMsg').textContent = 'Default crest restored'; };
     $('#s-colreset').onclick = function () { const c2 = C.SEASONS[curSeason].colors; $('#s-accent').value = c2.accent; $('#s-base').value = c2.base; applyTheme(c2); };
@@ -1904,6 +1905,19 @@
     if (H.wake) { try { H.wake.release(); } catch (e) { /* ignore */ } }
     Snow.setIntensity(1);
     H = null;
+  }
+
+  function runNetCheck(box) {
+    if (!Net.check) return;
+    Net.check().then(function (list) {
+      const ok = function (n) { return list.filter(function (c) { return c.need === n && c.ok; }).length; };
+      const peerOk = ok('peer') && ok('peer-lib');
+      let advice;
+      if (peerOk) advice = 'Everything the game needs is reachable now. Press <b>Open the game room</b> again. If it still fails, the filter may be blocking the live link (WebSockets) even though the site answers — ask C2k/IT to allow <b>0.peerjs.com</b>, or set up school network mode (Firebase) from the teacher guide.';
+      else if (!ok('peer')) advice = 'This computer can’t reach the game link server. Ask your C2k/IT contact to allow <b>0.peerjs.com</b> and one of the download sites above, or set up school network mode (Firebase) from the teacher guide. Until then, you can host from a laptop or phone on another connection (such as a mobile hotspot).';
+      else advice = 'None of the download sites are reachable. Ask your C2k/IT contact to allow <b>cdn.jsdelivr.net</b> (or cdnjs.cloudflare.com), or host from a device on another connection.';
+      box.innerHTML = '<b>🔌 Connection check</b><ul style="margin:6px 0 8px;padding-left:20px">' + list.map(function (c) { return '<li>' + (c.ok ? '✅ ' : '❌ ') + esc(c.name) + (c.ok ? '' : ' — blocked') + '</li>'; }).join('') + '</ul><div class="muted">' + advice + '</div>';
+    });
   }
 
   function startHost(st, saved, attempt) {

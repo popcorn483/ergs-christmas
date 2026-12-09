@@ -244,6 +244,15 @@ If the school network blocks it, switch on **school network mode** with a free F
 
 The setup screen shows which connection type is in use.
 
+### If the game room won't open on a school computer
+
+If **Open the game room** fails, the set-up screen shows a **🔌 Connection check** listing which services this computer can reach:
+
+- **Game link server (0.peerjs.com)** connects pupils' devices to yours.
+- **Download sites** (cdn.jsdelivr.net, unpkg.com, cdnjs.cloudflare.com) supply the connection code. The game tries each in turn, so only one needs to work.
+
+Anything marked ❌ is being blocked by the school's web filter. Ask your C2k or IT contact to allow **0.peerjs.com** and **cdn.jsdelivr.net**, or set up school network mode (Firebase) above. In the meantime you can host from a laptop or phone on another connection, such as a mobile hotspot, and put that screen on the projector.
+
 ## Testing
 
 - The game logic was checked in more than 120 complete simulated games (all five modes, every board, item, space, perk, round card and minigame), with about 8.8 million automated checks.

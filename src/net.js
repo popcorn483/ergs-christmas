@@ -4,19 +4,58 @@
    peer     – PeerJS / WebRTC (zero set-up default)                                                        */
 (function (root) {
   'use strict';
-  const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-  const FB_APP = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
-  const FB_DB = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
+  // Each library has back-up download sites, because school web filters often block one CDN but not another.
+  const PEER_SRC = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
+  const FB_APP = ['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js', 'https://unpkg.com/firebase@10.12.2/firebase-app-compat.js'];
+  const FB_DB = ['https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js', 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js', 'https://unpkg.com/firebase@10.12.2/firebase-database-compat.js'];
+  const OPEN_TIMEOUT = 20000;
   const PREFIX = 'ergsxmas-';
 
-  function loadScript(src) {
+  function loadOne(src) {
     return new Promise(function (res, rej) {
       const s = document.createElement('script');
       s.src = src; s.async = true;
-      s.onload = function () { res(); };
-      s.onerror = function () { rej(new Error('Could not load ' + src + ' — is the internet blocked?')); };
+      const t = setTimeout(function () { s.onload = s.onerror = null; s.remove(); rej(new Error('timeout')); }, 12000);
+      s.onload = function () { clearTimeout(t); res(); };
+      s.onerror = function () { clearTimeout(t); s.remove(); rej(new Error('blocked')); };
       document.head.appendChild(s);
     });
+  }
+  // Try each download site in turn.
+  function loadScript(srcs) {
+    srcs = [].concat(srcs);
+    let i = 0;
+    function next() {
+      if (i >= srcs.length) return Promise.reject(new Error('NET_BLOCKED: the connection library could not be downloaded. The school web filter may be blocking ' + srcs.map(function (u) { return new URL(u).hostname; }).join(', ') + '.'));
+      return loadOne(srcs[i++]).catch(next);
+    }
+    return next();
+  }
+  function withTimeout(p, ms, msg) {
+    return new Promise(function (res, rej) {
+      const t = setTimeout(function () { rej(new Error(msg)); }, ms);
+      p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+    });
+  }
+
+  // Connection check: which of the services the game needs can this computer reach?
+  function probe(url) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    return fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function () { clearTimeout(t); return true; }, function () { clearTimeout(t); return false; });
+  }
+  function check() {
+    const fb = root.ERGS_FIREBASE_CONFIG && root.ERGS_FIREBASE_CONFIG.databaseURL;
+    const list = [
+      { name: 'Game link server (0.peerjs.com)', url: 'https://0.peerjs.com/peerjs/id?ts=' + Date.now(), need: 'peer' },
+      { name: 'Download site: cdn.jsdelivr.net', url: PEER_SRC[0], need: 'peer-lib' },
+      { name: 'Download site: unpkg.com', url: PEER_SRC[1], need: 'peer-lib' },
+      { name: 'Download site: cdnjs.cloudflare.com', url: PEER_SRC[2], need: 'peer-lib' },
+      { name: 'Google Firebase scripts (gstatic.com)', url: FB_APP[0], need: 'fb-lib' },
+    ];
+    if (fb) list.push({ name: 'Your Firebase database', url: String(fb).replace(/\/$/, '') + '/.json?shallow=true', need: 'fb' });
+    return Promise.all(list.map(function (c) { return probe(c.url).then(function (ok) { c.ok = ok; return c; }); }));
   }
 
   function mode() {
@@ -52,6 +91,9 @@
   const PeerNet = {
     ensure: function () { return (typeof root.Peer === 'function') ? Promise.resolve() : loadScript(PEER_SRC); },
     host: function (code, h) {
+      return withTimeout(PeerNet.hostInner(code, h), OPEN_TIMEOUT, 'NET_BLOCKED: the game link server (0.peerjs.com) did not answer within 20 seconds. The school web filter may be blocking it.');
+    },
+    hostInner: function (code, h) {
       return PeerNet.ensure().then(function () {
         return new Promise(function (resolve, reject) {
           const conns = {};
@@ -189,6 +231,7 @@
   const Net = {
     mode: mode,
     host: function (code, h) { return impl[mode()].host(code, h); },
+    check: check,
     join: function (code, pid, h) { return impl[mode()].join(code, pid, h); },
   };
   root.Net = Net;
