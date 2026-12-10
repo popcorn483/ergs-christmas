@@ -218,16 +218,21 @@
   const RESKIN = { re: null, map: null, id: null };
   function capWord(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
   function buildReskin(S) {
-    if (S.id === 'christmas') { RESKIN.re = null; RESKIN.map = null; return; }
+    // every season (Christmas included): Mr Butler is the villain, Mr Glass the hero, plus Digital Technology wording
     const pairs = [];
     Object.keys(S.names).forEach(function (k) { pairs.push([k, S.names[k]]); });
+    const titled = /^(Mr|Mrs|Ms|Miss|Dr) /.test(S.villain[1]), surname = S.villain[1].replace(/^(Mr|Mrs|Ms|Miss|Dr) /, '');
+    pairs.push(['Elf shield', 'Firewall'], ['Elf Shield', 'Firewall'], ['Grinched', surname + 'ed'], ['Grinches', titled ? surname + 's' : S.villain[1] + 's'], ['Whack-a-Grinch', 'Whack-a-' + surname]);
+    if (titled) pairs.push(['the Grinch King', S.boss], ['The Grinch King', S.boss], ["The Grinch's", S.villain[1] + "'s"], ["the Grinch's", S.villain[1] + "'s"], ['The Grinch', S.villain[1]], ['the Grinch', S.villain[1]]);
     pairs.push(['Grinch King', S.boss], ["Grinch's", S.villain[1] + "'s"], ['Grinch', S.villain[1]], ['😈', S.villain[0]]);
     pairs.push(['Santa Says', S.caller[1] + ' Says'], ['Santa', S.caller[1]], ['🎅', S.caller[0]]);
     const vowel = /^[aeiou]/i;
     if (S.coin[2] !== 'snowflakes') pairs.push(['Snowflakes', capWord(S.coin[2])], ['snowflakes', S.coin[2]], ['Snowflake', capWord(S.coin[1])], ['snowflake', S.coin[1]], ['❄️', S.coin[0]]);
-    pairs.push(['a present', (vowel.test(S.box[1]) ? 'an ' : 'a ') + S.box[1]], ['A present', (vowel.test(S.box[1]) ? 'An ' : 'A ') + S.box[1]],
-      ['Presents', capWord(S.box[2])], ['presents', S.box[2]], ['Present', capWord(S.box[1])], ['present', S.box[1]], ['🎁', S.box[0]]);
-    pairs.push(['Merry Christmas', 'Happy ' + S.name], ['Christmas', S.name], ['christmas', S.name.toLowerCase()], ['festive', 'seasonal'], ['🎄', S.emoji]);
+    if (S.id !== 'christmas') {
+      pairs.push(['a present', (vowel.test(S.box[1]) ? 'an ' : 'a ') + S.box[1]], ['A present', (vowel.test(S.box[1]) ? 'An ' : 'A ') + S.box[1]],
+        ['Presents', capWord(S.box[2])], ['presents', S.box[2]], ['Present', capWord(S.box[1])], ['present', S.box[1]], ['🎁', S.box[0]]);
+      pairs.push(['Merry Christmas', 'Happy ' + S.name], ['Christmas', S.name], ['christmas', S.name.toLowerCase()], ['festive', 'seasonal'], ['🎄', S.emoji]);
+    }
     const map = {}; pairs.forEach(function (p) { if (!(p[0] in map)) map[p[0]] = p[1]; });
     Object.keys(map).forEach(function (k) { if (/^[A-Za-z].*[a-z]$/.test(k) && !/s$/.test(k) && !((k + 's') in map) && /[a-z]$/.test(map[k])) map[k + 's'] = map[k] + 's'; });
     const keys = Object.keys(map).sort(function (a, b) { return b.length - a.length; });
@@ -372,7 +377,7 @@
       '<div class="hero">' + CREST + '' +
       '<div class="kicker" data-noreskin>ERGS SHOWDOWN · ' + esc(SEASON.name.toUpperCase()) + ' EDITION</div>' +
       '<h1 class="title-big">' + seasonTitleHtml() + '</h1>' +
-      '<div class="muted" style="font-weight:700">' + esc(SCHOOL) + ' · ' + YEAR + '</div></div>' +
+      '<div class="muted" style="font-weight:700">' + esc(SCHOOL) + ' · ' + YEAR + '</div><div class="muted" style="font-size:.9em;margin-top:2px">A Digital Technology Department production. Mr Butler has been warned.</div></div>' +
       '<form class="card" id="joinForm" style="display:grid;gap:14px" autocomplete="off">' +
       '<h2 style="font-size:1.4em">Join a game</h2>' +
       (err ? '<div class="toast bad" role="alert">' + esc(err) + '</div>' : '') +
@@ -1402,7 +1407,7 @@
         if (t.c === word[got]) { t.used = true; got++; Sfx.play('tick'); if (got === word.length) { const pts = Math.max(2, Math.ceil(word.length / 2)); add(pts); pop(word + '! +' + pts, true); Sfx.play('correct'); next(); return; } draw(); }
         else { pop('Not that one!', false); Sfx.play('wrong'); const b = $('.ltile[data-k="' + k + '"]', m); if (b && !reducedMotion()) { b.classList.add('nope'); setTimeout(function () { b.classList.remove('nope'); }, 300); } }
       }
-      m.innerHTML = head + '<p class="muted" style="margin:0">Unscramble the Christmas word — tap the letters in order</p><div class="swd" id="swd"></div><div class="stiles" id="stiles"></div><button type="button" class="btn small gt" id="skipw">Skip word</button></div>';
+      m.innerHTML = head + '<p class="muted" style="margin:0">Unscramble the Christmas or computing word — tap the letters in order</p><div class="swd" id="swd"></div><div class="stiles" id="stiles"></div><button type="button" class="btn small gt" id="skipw">Skip word</button></div>';
       tapBind($('#skipw', m), function () { if (alive()) { pop('Skipped: ' + word, false); next(); } });
       onKeys(function (key) { if (key.length === 1 && /[a-z]/.test(key)) { const k = tiles.findIndex(function (t) { return !t.used && t.c === key.toUpperCase() && key.toUpperCase() === word[got]; }); const k2 = k !== -1 ? k : tiles.findIndex(function (t) { return !t.used && t.c === key.toUpperCase(); }); if (k2 !== -1) press(k2); return true; } });
       next(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
@@ -1742,7 +1747,7 @@
   // =====================================================================
   let H = null;
   const LENGTHS = { quick: [4, 30], standard: [8, 40], epic: [12, 45], marathon: [16, 50] };
-  const DEFAULT_SETTINGS = { length: 'standard', board: 'random', reactions: true, teamNames: [], mode: 'party', rounds: 8, earnSec: 40, eventFreq: 'lots', teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, teamChoice: false, safeNames: false, types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs'], customText: '' };
+  const DEFAULT_SETTINGS = { length: 'standard', board: 'random', reactions: true, teamNames: [], mode: 'party', rounds: 8, earnSec: 40, eventFreq: 'lots', teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, teamChoice: false, safeNames: false, types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs', 'dt'], customText: '' };
 
   function renderSetup(msg) {
     hostCrest();
@@ -1750,6 +1755,7 @@
     if (H) teardownHost();
     const s = Object.assign({}, DEFAULT_SETTINGS, load('ergsxmas-settings', {}));
     s.types = Object.assign({}, DEFAULT_SETTINGS.types, s.types || {});
+    if (!s.dtTopic) { s.dtTopic = true; if (Array.isArray(s.cats) && s.cats.indexOf('dt') === -1) s.cats = s.cats.concat('dt'); } // Digital Technology questions on for everyone once
     const saved = load('ergsxmas-host', null);
     let resumeHtml = '';
     try {
@@ -1800,7 +1806,7 @@
       '</section><section class="card"><h2 style="margin-bottom:14px">Challenges</h2>' +
       '<p class="help" style="margin-top:0">Pupils beat a quick challenge to earn each present. Mix and match:</p>' +
       chk('t-maths', s.types.maths, '🔢 Quick maths') + chk('t-words', s.types.words, '🔤 Word scrambles & odd one out') + chk('t-brain', s.types.brain, '🧠 Memory flash & quick count') + chk('t-reflex', s.types.reflex, '🛷 Reflex: Sleigh Stop') + chk('t-quiz', s.types.quiz, '❓ Quiz questions') +
-      '<div class="field" style="margin-top:8px"><span>Quiz topics</span><div class="row">' + chk('c-xmas', s.cats.indexOf('xmas') !== -1, 'Christmas') + chk('c-general', s.cats.indexOf('general') !== -1, 'General knowledge') + chk('c-ergs', s.cats.indexOf('ergs') !== -1, 'ERGS & Fermanagh') + '</div></div>' +
+      '<div class="field" style="margin-top:8px"><span>Quiz topics</span><div class="row">' + chk('c-xmas', s.cats.indexOf('xmas') !== -1, 'Christmas') + chk('c-general', s.cats.indexOf('general') !== -1, 'General knowledge') + chk('c-ergs', s.cats.indexOf('ergs') !== -1, 'ERGS & Fermanagh') + chk('c-dt', s.cats.indexOf('dt') !== -1, '💻 Digital Technology') + '</div></div>' +
       '<details><summary style="font-weight:800;cursor:pointer;min-height:36px">➕ Add your own quiz questions (optional)</summary>' +
       '<p class="help">One per line: <code>Question | right answer | wrong | wrong | wrong</code>. These are saved on this computer for next year.</p>' +
       '<textarea id="s-custom" rows="6" placeholder="Which ERGS teacher has run the most Christmas jumper days? | Mr Smith | Mrs Jones | Dr Brown">' + esc(s.customText || '') + '</textarea><div id="customMsg" class="help" role="status"></div></details>' +
@@ -1875,7 +1881,7 @@
   function readSetup() {
     const types = { quiz: $('#t-quiz').checked, maths: $('#t-maths').checked, words: $('#t-words').checked, brain: $('#t-brain').checked, reflex: $('#t-reflex').checked };
     if (!Object.keys(types).some(function (k) { return types[k]; })) { announce('Pick at least one challenge type', true); $('#t-maths').focus(); alertBox('Please tick at least one type of challenge.'); return null; }
-    const cats = ['xmas', 'general', 'ergs'].filter(function (c) { return $('#c-' + c).checked; });
+    const cats = ['xmas', 'general', 'ergs', 'dt'].filter(function (c) { return $('#c-' + c).checked; });
     const len = segVal('s-len') || 'standard';
     const preset = LENGTHS[len];
     const mode = segVal('s-mode') || 'party', isSeries = !!(E.MODES[mode] && E.MODES[mode].series);
@@ -1887,7 +1893,7 @@
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
       mode: mode, games: games, lives: +segVal('s-lives') || 3, gameList: picked.length === E.TEAM_GAMES.length ? [] : picked,
       rounds: isSeries ? games : preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
-      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
+      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs', 'dt'], customText: $('#s-custom').value,
     };
   }
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, text.length > 90 ? 9000 : 3500); }
@@ -2331,7 +2337,7 @@
     let html = '<div class="ss-head"><h2 class="display">' + sv.emoji + ' ' + esc(sv.name) + '</h2><span class="badge" style="font-size:1.1em">Game ' + gameNo + ' of ' + sv.games + '</span></div>';
     if (kind === 'boss') {
       const pct = Math.round(sv.hp / sv.maxHp * 100);
-      html += '<div class="boss"><div class="boss-face' + (pct < 35 ? ' hurt' : '') + '" aria-hidden="true">👹</div><div class="grow"><div class="boss-name">THE GRINCH KING</div><div class="hpbar"><div class="hpfill" style="width:' + pct + '%"></div><span>' + sv.hp + ' / ' + sv.maxHp + ' HP</span></div>' +
+      html += '<div class="boss"><div class="boss-face' + (pct < 35 ? ' hurt' : '') + '" aria-hidden="true">👹</div><div class="grow"><div class="boss-name">' + esc(String(SEASON.boss).toUpperCase()) + '</div><div class="hpbar"><div class="hpfill" style="width:' + pct + '%"></div><span>' + sv.hp + ' / ' + sv.maxHp + ' HP</span></div>' +
         '<div class="muted">Every pupil who plays well hurts him. Beat him in ' + (sv.games - sv.game) + ' more game' + (sv.games - sv.game === 1 ? '' : 's') + '!</div></div></div>';
     }
     if (sv.stage === 'gap' && sv.next) {

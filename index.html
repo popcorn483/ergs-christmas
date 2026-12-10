@@ -2075,6 +2075,8 @@ module.exports = QRCode;
       ['Which famous scientist developed the theory of relativity?', 'Albert Einstein', 'Isaac Newton', 'Stephen Hawking', 'Galileo', 1],
     ],
     ergs: [
+      ['In this game, who keeps stealing everyone\'s snowflakes?', 'Mr Butler', 'Mr Glass', 'The school photocopier', 'Nobody, everyone is lovely', 1],
+      ['In this game, who is the hero who saves the day?', 'Mr Glass', 'Mr Butler', 'The Wi-Fi', 'Your little brother', 1],
       ['Enniskillen Royal Grammar School was formed by joining Portora Royal School and which other school?', 'Collegiate Grammar School', 'St Michael\'s College', 'Mount Lourdes', 'Royal School Dungannon', 1],
       ['Portora Royal School was founded by a Royal Charter from which king?', 'James I', 'Henry VIII', 'Charles II', 'William III', 2],
       ['In which century was Portora Royal School founded?', '17th century (1600s)', '15th century (1400s)', '19th century (1800s)', '20th century (1900s)', 2],
@@ -2099,6 +2101,11 @@ module.exports = QRCode;
 
   // Odd one out: [items, oddIndex, level]
   const ODD = [
+    [['AND', 'OR', 'NOT', 'BUT'], 3, 1],
+    [['Router', 'Switch', 'Modem', 'Stapler'], 3, 1],
+    [['Chrome', 'Edge', 'Firefox', 'Word'], 3, 1],
+    [['Integer', 'String', 'Boolean', 'Biscuit'], 3, 1],
+    [['Bit', 'Nibble', 'Byte', 'Nugget'], 3, 1],
     [['Mercury', 'Venus', 'The Sun', 'Mars'], 2, 1],
     [['Whale', 'Dolphin', 'Shark', 'Seal'], 2, 1],
     [['2', '3', '5', '9'], 3, 1],
@@ -2135,21 +2142,21 @@ module.exports = QRCode;
   // ================= SEASONS: the same game, re-themed for each part of the school year =================
   // Each season changes names, currency, colours, particles, quiz/word packs and the 3D map's look.
   const SEASONS = {
-    christmas: { id: 'christmas', name: 'Christmas', emoji: '🎄', title: ['Snowball', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🎁', 'present', 'presents'], villain: ['😈', 'Grinch'], boss: 'Grinch King', caller: ['🎅', 'Santa'], particles: 'snow', colors: { accent: '#f5c542', base: '#0b1838' },
-      teams: [['Holly', '🎁'], ['Ivy', '🎄'], ['Frost', '❄️'], ['Ember', '🔥'], ['Starlight', '⭐'], ['Plum', '🔔']], quiz: 'xmas', names: {} },
-    winter: { id: 'winter', name: 'Winter', emoji: '❄️', title: ['Winter', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🧊', 'ice block', 'ice blocks'], villain: ['🧌', 'Frost Troll'], boss: 'Troll King', caller: ['⛄', 'Snowman'], particles: 'snow', colors: { accent: '#9ad8ff', base: '#0a1a33' },
+    christmas: { id: 'christmas', name: 'Christmas', emoji: '🎄', title: ['Snowball', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🎁', 'present', 'presents'], villain: ['😈', 'Mr Butler'], boss: 'Mega Butler', caller: ['🎅', 'Mr Glass'], particles: 'snow', colors: { accent: '#f5c542', base: '#0b1838' },
+      teams: [['Holly', '🎁'], ['Ivy', '🎄'], ['Frost', '❄️'], ['Ember', '🔥'], ['Starlight', '⭐'], ['Plum', '🔔']], quiz: 'xmas', names: { 'Elf Shop': 'Tech Shop', "Santa's Workshop": "Mr Glass's Workshop", 'Santa Claus': 'Santa Claus', 'Secret Santa': 'Secret Santa' } },
+    winter: { id: 'winter', name: 'Winter', emoji: '❄️', title: ['Winter', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🧊', 'ice block', 'ice blocks'], villain: ['🥶', 'Mr Butler'], boss: 'Abominable Mr Butler', caller: ['⛄', 'Mr Glass'], particles: 'snow', colors: { accent: '#9ad8ff', base: '#0a1a33' },
       teams: [['Blizzard', '🌨️'], ['Glacier', '🧊'], ['Icicle', '❄️'], ['Aurora', '🌌'], ['Polar', '🐻‍❄️'], ['Frostbite', '🥶']], quiz: 'winter',
       names: { 'Crossy Reindeer': 'Crossy Husky', 'Bauble Slice': 'Icicle Slice', 'Sleigh Surfers': 'Snowboard Surfers', 'Christmas tree': 'pine tree', 'Hot Bauble': 'Hot Snowball', 'Fairy Light Memory': 'Aurora Memory', 'Jingle Bell Rhythm': 'Sleigh Bell Rhythm', 'Carol Keys': 'Winter Keys', 'Elf Shop': 'Ski Shop', 'Gift Rain': 'Snow Rain', "Santa's Workshop": 'Snow Lodge', 'Reindeer Reflex': 'Husky Reflex', 'Reindeer Express': 'Husky Express' } },
-    spring: { id: 'spring', name: 'Spring', emoji: '🐣', title: ['Springtime', 'Showdown'], coin: ['🥚', 'egg', 'eggs'], box: ['🧺', 'basket', 'baskets'], villain: ['🦊', 'Sly Fox'], boss: 'Fox King', caller: ['🐰', 'Bunny'], particles: 'petals', colors: { accent: '#ffd23f', base: '#17402f' },
+    spring: { id: 'spring', name: 'Spring', emoji: '🐣', title: ['Springtime', 'Showdown'], coin: ['🥚', 'egg', 'eggs'], box: ['🧺', 'basket', 'baskets'], villain: ['🦊', 'Mr Butler'], boss: 'The Easter Butler', caller: ['🐰', 'Mr Glass'], particles: 'petals', colors: { accent: '#ffd23f', base: '#17402f' },
       teams: [['Daffodil', '🌼'], ['Bluebell', '🔔'], ['Tulip', '🌷'], ['Clover', '☘️'], ['Blossom', '🌸'], ['Lamb', '🐑']], quiz: 'spring',
       names: { 'Sleigh Surfers': 'Bunny Runners', 'Flappy Robin': 'Flappy Chick', 'Crossy Reindeer': 'Crossy Lamb', 'Snowball 2048': 'Egg 2048', 'Bauble Slice': 'Fruit Slice', 'Snowball Fight': 'Paint Splat Fight', 'Snowball Toss': 'Egg Toss', 'Snowman Build-Off': 'Nest Build-Off', 'Hot Bauble': 'Hot Egg', 'Fairy Light Memory': 'Flower Memory', 'Jingle Bell Rhythm': 'Bluebell Rhythm', 'Carol Keys': 'Spring Keys', 'Sock Pairs': 'Egg Pairs', 'Icicle Dodge': 'Raindrop Dodge', 'Cookie Stack': 'Hot Cross Bun Stack', 'Reindeer Reflex': 'Lamb Reflex', 'Elf Shop': 'Garden Shop', 'Snow Globe': 'Flower Swap', 'Sleigh': 'Wheelbarrow', 'Golden Sleigh': 'Golden Wheelbarrow', 'Reindeer Express': 'Hot-air Balloon', 'Blizzard': 'April Shower', 'Gift Rain': 'Egg Rain', 'Sleigh Race': 'Wheelbarrow Race', "Santa's Workshop": 'Easter Barn', 'Snowflake': 'Egg', 'Christmas tree': 'cherry tree' } },
-    summer: { id: 'summer', name: 'Summer', emoji: '☀️', title: ['Summer', 'Showdown'], coin: ['🐚', 'shell', 'shells'], box: ['🎈', 'balloon', 'balloons'], villain: ['⛈️', 'Storm Cloud'], boss: 'Storm King', caller: ['🦜', 'Captain'], particles: 'sun', colors: { accent: '#ffcc33', base: '#0b3d6b' },
+    summer: { id: 'summer', name: 'Summer', emoji: '☀️', title: ['Summer', 'Showdown'], coin: ['🐚', 'shell', 'shells'], box: ['🎈', 'balloon', 'balloons'], villain: ['⛈️', 'Mr Butler'], boss: 'Mr Butler in Sandals', caller: ['🦜', 'Mr Glass'], particles: 'sun', colors: { accent: '#ffcc33', base: '#0b3d6b' },
       teams: [['Sunshine', '☀️'], ['Seaside', '🌊'], ['Coral', '🐠'], ['Sandcastle', '🏰'], ['Lagoon', '🐬'], ['Surf', '🏄']], quiz: 'summer',
       names: { 'Sleigh Surfers': 'Beach Surfers', 'Flappy Robin': 'Flappy Gull', 'Crossy Reindeer': 'Crossy Crab', 'Snowball 2048': 'Shell 2048', 'Bauble Slice': 'Fruit Slice', 'Snowball Fight': 'Water Balloon Fight', 'Snowball Toss': 'Beach Ball Toss', 'Snowman Build-Off': 'Sandcastle Build-Off', 'Hot Bauble': 'Hot Potato', 'Fairy Light Memory': 'Firefly Memory', 'Jingle Bell Rhythm': 'Steel Drum Rhythm', 'Carol Keys': 'Summer Keys', 'Sock Pairs': 'Flip-flop Pairs', 'Icicle Dodge': 'Wave Dodge', 'Cookie Stack': 'Ice Cream Stack', 'Reindeer Reflex': 'Dolphin Reflex', 'Elf Shop': 'Beach Shop', 'Snow Globe': 'Beach Swap', 'Sleigh': 'Surfboard', 'Golden Sleigh': 'Golden Surfboard', 'Reindeer Express': 'Seaplane', 'Blizzard': 'Heatwave', 'Gift Rain': 'Shell Rain', 'Sleigh Race': 'Boat Race', "Santa's Workshop": 'Ice Cream Parlour', 'Snowflake': 'Shell', 'Christmas tree': 'oak tree' } },
-    autumn: { id: 'autumn', name: 'Autumn', emoji: '🍂', title: ['Autumn', 'Showdown'], coin: ['🌰', 'acorn', 'acorns'], box: ['🎒', 'satchel', 'satchels'], villain: ['🌪️', 'Whirlwind'], boss: 'Whirlwind King', caller: ['🧑‍🏫', 'Teacher'], particles: 'leaves', colors: { accent: '#f2a541', base: '#2b1a10' },
+    autumn: { id: 'autumn', name: 'Autumn', emoji: '🍂', title: ['Autumn', 'Showdown'], coin: ['🌰', 'acorn', 'acorns'], box: ['🎒', 'satchel', 'satchels'], villain: ['🌪️', 'Mr Butler'], boss: 'Lord Butler of the Leaves', caller: ['🧑‍🏫', 'Mr Glass'], particles: 'leaves', colors: { accent: '#f2a541', base: '#2b1a10' },
       teams: [['Maple', '🍁'], ['Oak', '🌳'], ['Conker', '🌰'], ['Harvest', '🌾'], ['Bonfire', '🔥'], ['Hazel', '🍂']], quiz: 'autumn',
       names: { 'Sleigh Surfers': 'Scooter Surfers', 'Flappy Robin': 'Flappy Owl', 'Crossy Reindeer': 'Crossy Hedgehog', 'Snowball 2048': 'Conker 2048', 'Bauble Slice': 'Apple Slice', 'Snowball Fight': 'Leaf Pile Fight', 'Snowball Toss': 'Conker Toss', 'Snowman Build-Off': 'Scarecrow Build-Off', 'Hot Bauble': 'Hot Chestnut', 'Fairy Light Memory': 'Lantern Memory', 'Jingle Bell Rhythm': 'School Bell Rhythm', 'Carol Keys': 'Harvest Keys', 'Sock Pairs': 'Glove Pairs', 'Icicle Dodge': 'Acorn Dodge', 'Cookie Stack': 'Pancake Stack', 'Reindeer Reflex': 'Squirrel Reflex', 'Elf Shop': 'Tuck Shop', 'Snow Globe': 'Leaf Swap', 'Sleigh': 'Tractor', 'Golden Sleigh': 'Golden Tractor', 'Reindeer Express': 'School Bus', 'Blizzard': 'Gale', 'Gift Rain': 'Acorn Rain', 'Sleigh Race': 'Tractor Race', "Santa's Workshop": 'Harvest Barn', 'Snowflake': 'Acorn', 'Christmas tree': 'oak tree' } },
-    halloween: { id: 'halloween', name: 'Halloween', emoji: '🎃', title: ['Spooky', 'Showdown'], coin: ['🍬', 'sweet', 'sweets'], box: ['🎃', 'pumpkin', 'pumpkins'], villain: ['👻', 'Ghost'], boss: 'Ghost King', caller: ['🧙', 'Witch'], particles: 'spooky', colors: { accent: '#ff8a1f', base: '#1a0f2e' },
+    halloween: { id: 'halloween', name: 'Halloween', emoji: '🎃', title: ['Spooky', 'Showdown'], coin: ['🍬', 'sweet', 'sweets'], box: ['🎃', 'pumpkin', 'pumpkins'], villain: ['👻', 'Mr Butler'], boss: 'Count Butler', caller: ['🧙', 'Mr Glass'], particles: 'spooky', colors: { accent: '#ff8a1f', base: '#1a0f2e' },
       teams: [['Pumpkin', '🎃'], ['Cauldron', '🧪'], ['Cobweb', '🕸️'], ['Bat', '🦇'], ['Potion', '🔮'], ['Moonlight', '🌕']], quiz: 'halloween',
       names: { 'Sleigh Surfers': 'Broomstick Surfers', 'Flappy Robin': 'Flappy Bat', 'Crossy Reindeer': 'Crossy Cat', 'Snowball 2048': 'Spooky 2048', 'Bauble Slice': 'Pumpkin Slice', 'Snowball Fight': 'Pumpkin Fight', 'Snowball Toss': 'Spider Toss', 'Snowman Build-Off': 'Jack-o’-lantern Build-Off', 'Hot Bauble': 'Hot Potion', 'Fairy Light Memory': 'Spooky Lights', 'Jingle Bell Rhythm': 'Monster Mash Rhythm', 'Carol Keys': 'Spooky Organ', 'Sock Pairs': 'Mask Pairs', 'Icicle Dodge': 'Bat Dodge', 'Cookie Stack': 'Toffee Apple Stack', 'Reindeer Reflex': 'Black Cat Reflex', 'Elf Shop': 'Potion Shop', 'Snow Globe': 'Crystal Ball', 'Sleigh': 'Broomstick', 'Golden Sleigh': 'Golden Broomstick', 'Reindeer Express': 'Witch’s Broom', 'Blizzard': 'Fog', 'Gift Rain': 'Sweet Rain', 'Sleigh Race': 'Broomstick Race', "Santa's Workshop": 'Haunted House', 'Snowflake': 'Sweet', 'Christmas tree': 'spooky tree' } },
   };
@@ -2166,6 +2173,57 @@ module.exports = QRCode;
   function resolveSeason(id) { return SEASONS[id] ? id : seasonFor(); }
 
   // seasonal quiz packs: [question, correct, wrong, wrong, wrong, level (1 easier, 2 harder)]
+  // Digital Technology (CCEA GCSE, with added Mr Butler)
+  QUIZ.dt = [
+    ['What does CPU stand for?', 'Central Processing Unit', 'Computer Personal Unit', 'Central Program Utility', 'Core Power Unit', 1],
+    ['How many bits are in a byte?', '8', '4', '16', '10', 1],
+    ['What is the binary number 1010 in denary?', '10', '5', '12', '1010', 1],
+    ['What is the binary number 1111 in denary?', '15', '16', '4', '1111', 1],
+    ['What is hexadecimal F in denary?', '15', '16', '14', 'F is not a number, Mr Butler', 2],
+    ['What is hexadecimal 1F in denary?', '31', '25', '16', '115', 2],
+    ['What is the largest number you can store in 8 bits (unsigned)?', '255', '256', '128', '8', 2],
+    ['Which of these is volatile memory (it forgets everything when the power goes off)?', 'RAM', 'ROM', 'An SSD', 'A USB stick', 1],
+    ['What does RAM stand for?', 'Random Access Memory', 'Read And Modify', 'Really Awesome Memory', 'Rapid Access Machine', 1],
+    ['Mr Butler\'s laptop has 16 GB of RAM. How many MB is that (using 1024)?', '16,384 MB', '1,600 MB', '160 MB', '16,000,000 MB', 2],
+    ['Which unit is the biggest?', 'Terabyte', 'Gigabyte', 'Megabyte', 'Kilobyte', 1],
+    ['Which of these helps a CPU process instructions faster?', 'A higher clock speed', 'A bigger monitor', 'A louder speaker', 'A shinier case', 1],
+    ['How many colours can a pixel show if it uses 2 bits?', '4', '2', '8', '16', 2],
+    ['Which of these is an input device?', 'Microphone', 'Speaker', 'Monitor', 'Printer', 1],
+    ['Which of these is system software?', 'An operating system', 'A spreadsheet', 'A photo editor', 'A photo of Mr Glass', 2],
+    ['In Python, which symbol starts a comment?', '#', '//', '<!--', '%', 1],
+    ['Mr Glass runs print("Hi" * 3) in Python. What appears?', 'HiHiHi', 'Hi 3', 'Hi*3', 'An error', 2],
+    ['In Python, what does len("ERGS") give?', '4', '3', '5', '"ERGS"', 1],
+    ['In Python, what is 7 // 2?', '3', '3.5', '4', '1', 2],
+    ['In Python, what is 7 % 2?', '1', '3', '3.5', '0', 2],
+    ['In Python, for i in range(5) repeats how many times?', '5', '4', '6', 'Until Mr Butler says stop', 1],
+    ['Which data type would store the text "Mr Butler"?', 'String', 'Integer', 'Boolean', 'Float', 1],
+    ['Which data type can only be True or False?', 'Boolean', 'String', 'Integer', 'Real', 1],
+    ['What is a variable?', 'A named place in memory holding a value that can change', 'A type of loop', 'A broken computer', 'A spreadsheet chart', 1],
+    ['What is an algorithm?', 'A step-by-step set of instructions to solve a problem', 'A type of hard drive', 'A dance Mr Butler does', 'A network cable', 1],
+    ['In a flowchart, which shape shows a decision?', 'Diamond', 'Rectangle', 'Oval', 'Parallelogram', 1],
+    ['A missing bracket in Python causes which kind of error?', 'Syntax error', 'Logic error', 'Runtime error', 'Mr Butler error', 2],
+    ['What does debugging mean?', 'Finding and fixing errors in a program', 'Removing insects from the keyboard', 'Deleting all your code', 'Blaming Mr Glass', 1],
+    ['Mr Butler types "abc" into a box asking for his age. What kind of test data is that?', 'Erroneous (invalid) data', 'Boundary data', 'Normal data', 'Honest data', 1],
+    ['For a range of 1–100, testing with 1 and 100 uses which kind of test data?', 'Boundary (extreme) data', 'Erroneous data', 'Normal data', 'Lucky data', 2],
+    ['Which search only works on a sorted list?', 'Binary search', 'Linear search', 'Google search', 'A search party', 2],
+    ['What does a linear search do?', 'Checks each item in turn until it finds a match', 'Halves the list each time', 'Sorts the list first', 'Asks Mr Glass', 1],
+    ['Which logic gate outputs 1 only when BOTH inputs are 1?', 'AND', 'OR', 'NOT', 'XOR', 1],
+    ['A NOT gate is given a 1. What comes out?', '0', '1', '2', 'Mr Butler', 1],
+    ['Which logic gate outputs 1 when at least one input is 1?', 'OR', 'AND', 'NOT', 'NAND', 2],
+    ['What does LAN stand for?', 'Local Area Network', 'Large Access Network', 'Linked Application Node', 'Long Area Network', 1],
+    ['Which network layout connects every device to one central switch?', 'Star', 'Bus', 'Ring', 'Spaghetti', 1],
+    ['What does an IP address do?', 'Identifies a device on a network', 'Stores your passwords', 'Speeds up the CPU', 'Prints documents', 1],
+    ['What does URL stand for?', 'Uniform Resource Locator', 'Universal Remote Link', 'Unified Router Line', 'User Relay Location', 2],
+    ['What does HTML stand for?', 'HyperText Markup Language', 'High Tech Modern Language', 'Hyperlink Text Mode Library', 'Home Tool Markup Language', 1],
+    ['What is "the cloud" in computing?', 'Storage and services you reach over the internet', 'A weather app', 'A type of Wi-Fi router', 'Where Mr Butler keeps the detention list', 1],
+    ['What does a firewall do?', 'Monitors and filters network traffic', 'Cools down the CPU', 'Stops Mr Butler\'s laptop catching fire', 'Speeds up the Wi-Fi', 1],
+    ['What is phishing?', 'Tricking people into handing over details, often with fake emails', 'Fishing on Lough Erne with a laptop', 'A type of processor', 'Compressing images', 1],
+    ['Which of these is the strongest password?', 'T!g3r_Erne#2026', 'password', '123456', 'mrbutler', 1],
+    ['What is two-factor authentication?', 'Proving who you are two ways, e.g. a password and a code on your phone', 'Logging in twice', 'Two people sharing one password', 'Typing with two fingers', 1],
+    ['Which UK law makes it illegal to get into a computer without permission?', 'Computer Misuse Act 1990', 'Data Protection Act 2018', 'Copyright, Designs and Patents Act 1988', 'The Highway Code', 2],
+    ['Which UK law controls how your personal data is stored and used?', 'Data Protection Act 2018', 'Computer Misuse Act 1990', 'Copyright, Designs and Patents Act 1988', 'The Homework Act', 2],
+    ['Mr Glass leaves his PC unlocked and Mr Butler sets the wallpaper to a sprout. What should Mr Glass have done?', 'Locked his screen (Windows key + L)', 'Saved his work', 'Bought a bigger monitor', 'Hidden the sprouts', 1],
+  ];
   QUIZ.winter = [
     ['What is frozen water called?', 'Ice', 'Steam', 'Fog', 'Dew', 1],
     ['Which animal has a white coat and lives in the Arctic?', 'Polar bear', 'Panda', 'Koala', 'Camel', 1],
@@ -2269,15 +2327,30 @@ module.exports = QRCode;
   };
   let CUR_SEASON = 'christmas';
   // switch every seasonal pack in place (quiz, words, emoji) so all existing code picks it up
+  // computing words join every season's word challenges and Word Scramble
+  const DT_WORDS = { 1: ['BYTE', 'CODE', 'DATA', 'LOOP', 'PIXEL', 'MOUSE', 'CLOUD', 'ROBOT', 'LAPTOP', 'PYTHON', 'BINARY', 'SCREEN', 'ROUTER', 'VIRUS'],
+    2: ['ALGORITHM', 'KEYBOARD', 'VARIABLE', 'FIREWALL', 'DATABASE', 'NETWORK', 'COMPUTER', 'SOFTWARE', 'HARDWARE', 'PASSWORD', 'PROCESSOR', 'DEBUGGING', 'SPREADSHEET', 'ENCRYPTION'] };
   function setSeason(id) {
     id = resolveSeason(id); CUR_SEASON = id;
-    const w = SEASON_WORDS[id]; WORDS[1].length = 0; Array.prototype.push.apply(WORDS[1], w[1]); WORDS[2].length = 0; Array.prototype.push.apply(WORDS[2], w[2]);
+    const w = SEASON_WORDS[id]; WORDS[1].length = 0; Array.prototype.push.apply(WORDS[1], w[1].concat(DT_WORDS[1])); WORDS[2].length = 0; Array.prototype.push.apply(WORDS[2], w[2].concat(DT_WORDS[2]));
     EMOJI.length = 0; Array.prototype.push.apply(EMOJI, SEASON_EMOJI[id]);
     return SEASONS[id];
   }
   function season() { return SEASONS[CUR_SEASON]; }
 
   const JOKES = [
+    ['Why do programmers prefer dark mode?', 'Because light attracts bugs!'],
+    ['Why was the computer cold?', 'It left its Windows open!'],
+    ['What do you call a computer that sings?', 'A Dell!'],
+    ['Why did the PowerPoint cross the road?', 'To get to the other slide!'],
+    ['What is Mr Glass\'s favourite snack?', 'Micro-chips!'],
+    ['Why was Mr Butler\'s laptop so tired?', 'It had 147 tabs open!'],
+    ['Why did Mr Butler bring a ladder to Digital Technology?', 'He heard the work was going to the cloud!'],
+    ['What is a computer\'s favourite beat?', 'An algo-rhythm!'],
+    ['What did the spider do on the computer?', 'Made a website!'],
+    ['Why did the robot go on holiday?', 'To recharge its batteries!'],
+    ['How many programmers does it take to change a light bulb?', 'None. That\'s a hardware problem!'],
+    ['Why did Mr Butler\'s code fail?', 'Mr Glass told him it was a feature, not a bug!'],
     ['What do you call a snowman with a six-pack?', 'An abdominal snowman!'],
     ['Why was the snowman looking through the carrots?', 'He was picking his nose!'],
     ['What do elves learn at school?', 'The elf-abet!'],
@@ -2302,6 +2375,11 @@ module.exports = QRCode;
 
   // Great Minds: opinion questions — no right answer, teams try to agree
   const OPINIONS = [
+    ['Who would win a coding contest?', ['Mr Butler', 'Mr Glass', 'A very clever toaster', 'Me, obviously']],
+    ['Best programming language?', ['Python', 'Scratch', 'HTML (we know…)', 'Pure binary']],
+    ['Worst thing to happen in a DT lesson?', ['Forgot to save', 'Wi-Fi drops', 'Mr Butler sees your screen', 'It works first time?!']],
+    ['Mr Butler\'s jumper should say…', ['Ctrl + Alt + Delight', 'Turn it off and on again', 'Naughty list admin', '404: Fun not found']],
+    ['Best excuse for no homework?', ['The cloud ate it', 'My dog ate the USB', 'Mr Glass said it was fine', 'Wi-Fi was down']],
     ['Best part of Christmas dinner?', ['Turkey', 'Roast potatoes', 'Pigs in blankets', 'Sprouts']],
     ['Best Christmas dessert?', ['Christmas pudding', 'Mince pies', 'Yule log', 'Trifle']],
     ['Best way to spend Christmas Day afternoon?', ['Film on the sofa', 'Board games', 'A walk in the cold', 'A nap']],
@@ -2524,7 +2602,7 @@ module.exports = QRCode;
     return pick(rng, ADJ) + ' ' + pick(rng, NOUN);
   }
   // Teacher's "cheeky" names for pupils who try to be funny — playful, never humiliating
-  const CHEEKY = ['Sir Behaves-a-Lot', 'Lady Behaves-a-Lot', 'Captain Sensible', 'Little Angel', 'Model Pupil', 'Best Behaviour', 'Good as Gold',
+  const CHEEKY = ['Ctrl Alt Delight', 'Saved My Work', 'Bug-Free Coder', 'Python Prodigy', 'Fully Backed Up', 'Firewall Friend', 'Strong Password', 'Commented Code', 'Mr Glass Fan', 'Perfect Indent', 'Sir Behaves-a-Lot', 'Lady Behaves-a-Lot', 'Captain Sensible', 'Little Angel', 'Model Pupil', 'Best Behaviour', 'Good as Gold',
     'Halo Polisher', 'Teacher\'s Helper', 'Very Sensible Elf', 'Apology Penguin', 'Reformed Grinch', 'Grinch-in-Training', 'Nice List Hopeful',
     'Naughty List Escapee', 'Lump of Coal', 'Soggy Sprout', 'Brussels Sprout', 'Elf on the Shelf', 'Santa Is Watching', 'Polite Pudding',
     'Tinsel Tidier', 'Homework Hero', 'Quiet as a Mouse', 'Sensible Snowman', 'Angelic Elf', 'Mr Manners', 'Ms Manners', 'Golden Halo', 'Sorry Snowman'];
@@ -2654,7 +2732,7 @@ module.exports = QRCode;
     rhythm: { name: 'Jingle Bell Rhythm!', emoji: '🔔', blurb: 'Tap just as each bell reaches the line. Best team average wins!', live: 20000, scored: 60 },
     whack: { name: 'Whack-a-Grinch!', emoji: '🔨', blurb: 'Bop the Grinches 😈 but NOT the snowmen ⛄!', live: 20000, scored: 90 },
     catch: { name: 'Snowflake Catch!', emoji: '❄️', blurb: 'Tap the falling snowflakes. Avoid the coal!', live: 20000, scored: 90 },
-    santa: { name: 'Santa Says!', emoji: '🎅', blurb: 'Only tap when it says SANTA SAYS. Don\'t get tricked!', live: 21000, scored: 20 },
+    santa: { name: 'Santa Says!', emoji: '🎅', blurb: 'Only tap when it says “Santa Says”. Don\'t get tricked!', live: 21000, scored: 20 },
     lights: { name: 'Fairy Light Memory!', emoji: '💡', blurb: 'Watch the lights flash, then copy the pattern. How long can you go?', live: 32000, scored: 30 },
     blitz: { name: 'Brain Blitz!', emoji: '🧠', blurb: 'Answer as many quick-fire puzzles as you can!', live: 25000, scored: 40 },
     reflex: { name: 'Reindeer Reflex!', emoji: '🦌', blurb: 'Tap the instant the reindeer appears. Five rounds!', live: 22000, scored: 500 },
@@ -2664,7 +2742,7 @@ module.exports = QRCode;
     pairs: { name: 'Sock Pairs!', emoji: '🧦', blurb: 'Flip the cards and find the matching pairs!', live: 30000, scored: 40 },
     dodge: { name: 'Icicle Dodge!', emoji: '🐧', blurb: 'Steer the penguin: dodge the icicles, catch the fish!', live: 22000, scored: 60 },
     stack: { name: 'Cookie Stack!', emoji: '🍪', blurb: 'Drop each cookie right on top of the stack. Perfect drops score double!', live: 20000, scored: 40 },
-    scramble: { name: 'Word Scramble!', emoji: '🔤', blurb: 'Unscramble the Christmas words by tapping the letters in order!', live: 25000, scored: 30 },
+    scramble: { name: 'Word Scramble!', emoji: '🔤', blurb: 'Unscramble the Christmas and computing words by tapping the letters in order!', live: 25000, scored: 30 },
     odd: { name: 'Spot the Odd One!', emoji: '🔍', blurb: 'One picture is different. Find it fast — the grids keep growing!', live: 20000, scored: 40 },
     hilo: { name: 'Higher or Lower!', emoji: '⬆️', blurb: 'Will the next card be higher or lower? Streaks score more!', live: 20000, scored: 40 },
     hunt: { name: 'Number Hunt!', emoji: '🔢', blurb: 'Tap the numbers 1 to 16 in order as fast as you can!', live: 25000, scored: 60 },
@@ -2740,7 +2818,7 @@ module.exports = QRCode;
     this.now = opts.now || function () { return Date.now(); };
     this.settings = Object.assign({
       mode: 'party', rounds: 8, earnSec: 40, teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, eventFreq: 'lots', teamChoice: false, safeNames: false,
-      types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs'], custom: [],
+      types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs', 'dt'], custom: [],
     }, settings || {});
     this.settings.teams = Math.max(2, Math.min(6, this.settings.teams | 0));
     this.settings.rounds = Math.max(1, Math.min(30, this.settings.rounds | 0));
@@ -2869,7 +2947,7 @@ module.exports = QRCode;
       result.bossHit = dmg;
       lines.push({ text: '💥 The school hit the Grinch King for ' + dmg + '! (' + sr.hp + ' / ' + sr.maxHp + ' HP left)' });
       this.addFeed('💥 ' + dmg + ' damage to the Grinch King!', null, 'event');
-      if (!sr.hp) { sr.won = true; this.addFeed('🎉 THE GRINCH KING IS DEFEATED!', null, 'jackpot'); }
+      if (!sr.hp) { sr.won = true; this.addFeed('🎉 The Grinch King is DEFEATED!', null, 'jackpot'); }
     }
     lines.forEach(function (l) { result.lines.push(l); });
   };
@@ -2889,6 +2967,11 @@ module.exports = QRCode;
   P.isLastChance = function () { return this.isParty() && this.settings.rounds >= 5 && this.round > this.settings.rounds - 3; };
 
   P.rand = function (n) { return Math.floor(this.rng() * n); };
+  // Mr Butler's excuses when he confiscates your stuff
+  const QUIPS = ['“Phones away, please.”', '“You’ll get them back at the end of the lesson.”', '“That’s going in my drawer.”', '“Did you save your work? No? Mine now.”',
+    '“Have you tried turning it off and on again?”', '“It’s for your own digital wellbeing.”', '“Ctrl+X… Ctrl+V into my pocket.”', '“Your password was ‘password’.”',
+    '“Consider it a cloud backup.”', '“Mr Glass said I could.”', '“Show your working next time.”', '“Read the question!”'];
+  P.quip = function () { return QUIPS[this.rand(QUIPS.length)]; };
   P.touchAll = function () { this.allDirty = true; this.hostDirty = true; };
   P.touch = function (pid) { this.dirty[pid] = true; this.hostDirty = true; };
   P.list = function () { const self = this; return this.order.map(function (id) { return self.players[id]; }).filter(Boolean); };
@@ -3170,7 +3253,7 @@ module.exports = QRCode;
         break;
       }
       case 'grinch': {
-        amount = Math.round(p.stash * (p.char === 'frosty' ? 0.07 : 0.15)); p.stash -= amount; p.lost += amount; text = amount ? 'The Grinch stole ' + amount + '!' : 'The Grinch found nothing to steal. Phew!';
+        amount = Math.round(p.stash * (p.char === 'frosty' ? 0.07 : 0.15)); p.stash -= amount; p.lost += amount; text = amount ? 'The Grinch confiscated ' + amount + '! ' + this.quip() : 'The Grinch found nothing to confiscate. Phew!';
         this.addFeed('😈 The Grinch got ' + p.name + (amount ? ' (−' + amount + ')' : ''), p.team, 'bad');
         break;
       }
@@ -3691,9 +3774,9 @@ module.exports = QRCode;
       if (this.settings.raids) {
         const pct = this.cardOn('grinchy') ? 0.2 : 0.1;
         members.forEach(function (p) { const l = Math.round(p.stash * (p.char === 'frosty' ? pct / 2 : pct)); p.stash -= l; p.lost += l; });
-        lines.push('😈 Grinch space! −' + Math.round(pct * 100) + '% each');
+        lines.push('😈 Grinch space! −' + Math.round(pct * 100) + '% each. ' + this.quip());
         members.forEach(function (p) { self.toast(p, '😈 Grinch space! Your team lost ' + Math.round(pct * 100) + '%', 'bad'); });
-      } else lines.push('😴 Grinch space… but he\'s asleep!');
+      } else lines.push('😴 Grinch space… but he\'s busy marking coursework!');
     } else if (sp === 'lucky') {
       let r = this.rand(100);
       if (r < 8) { this.stats(tid).stars++; members.forEach(function (p) { self.toast(p, '⭐ FREE STAR for your team!', 'good'); }); lines.push('❓ LUCKY! A FREE STAR! ⭐'); this.addFeed('❓⭐ Team ' + team.name + ' found a FREE STAR!', tid, 'jackpot'); }
@@ -4695,8 +4778,8 @@ module.exports = QRCode;
       lough: ['village', 'lake', 'peak', 'workshop'],
       lair: ['village', 'lake', 'peak', 'cave'],
     }[opts.boardId] || ['village', 'lake', 'peak', 'workshop'];
-    const ZONE_SIGN = { village: ['🏫 ERGS Village', '#0e1f4d', '#f5c542'], lake: ['⛸️ Lough Erne Ice', '#1d5a8a', '#fff'], peak: ['🏔️ Cuilcagh Peak', '#4a5068', '#fff'], workshop: ['🎅 Santa\'s Workshop', '#b3122a', '#fff'], station: ['🚂 North Pole Station', '#5a2a8a', '#fff'], cave: ['😈 Grinch\'s Cave', '#2d5a12', '#c8ff9a'] };
-    const WORKSHOP_SIGN = { christmas: "🎅 Santa's Workshop", winter: '🏔️ Snow Lodge', spring: '🐣 Easter Barn', summer: '🍦 Ice Cream Parlour', autumn: '🍎 Harvest Barn', halloween: '🏚️ Haunted House' }[SEASON_ID];
+    const ZONE_SIGN = { village: ['🏫 ERGS Village', '#0e1f4d', '#f5c542'], lake: ['⛸️ Lough Erne Ice', '#1d5a8a', '#fff'], peak: ['🏔️ Cuilcagh Peak', '#4a5068', '#fff'], workshop: ['🎅 Mr Glass\'s Workshop', '#b3122a', '#fff'], station: ['🚂 North Pole Station', '#5a2a8a', '#fff'], cave: ['😈 Mr Butler\'s Office', '#2d5a12', '#c8ff9a'] };
+    const WORKSHOP_SIGN = { christmas: "🎅 Mr Glass's Workshop", winter: '🏔️ Snow Lodge', spring: '🐣 Easter Barn', summer: '🍦 Ice Cream Parlour', autumn: '🍎 Harvest Barn', halloween: '🏚️ Haunted House' }[SEASON_ID];
     ZONE_SIGN.workshop[0] = WORKSHOP_SIGN;
     if (!LK.snow) ZONE_SIGN.lake[0] = '⛵ Lough Erne';
     if (SEASON_ID !== 'christmas') ZONE_SIGN.station[0] = '🚂 Enniskillen Station';
@@ -5526,7 +5609,7 @@ module.exports = QRCode;
           burst2(tile, colHex, 36, 1);
           if (turn.star === 'bought') { burst2(tile, 'rgba(255,210,70,1)', 80, 1.8); floatText('⭐ STAR!', tile.x, tile.z + 0,  '#c99a12'); }
           if (turn.star === 'stolen') { burst2(tile, 'rgba(180,140,255,1)', 80, 1.8); floatText('🦹 STAR STOLEN!', tile.x, tile.z, '#4a4c7a'); }
-          if (turn.space === 'red') floatText('😈 Grinch!', tile.x, tile.z, '#d0263c');
+          if (turn.space === 'red') floatText('😈 Mr Butler!', tile.x, tile.z, '#d0263c');
         }
         if (turn && turn.sub === 'hype') { const tile = tiles[turn.from] || tiles[0]; floatText('📣 CHEER vs JINX 🧊', tile.x, tile.z, '#142046'); }
         if (turn && turn.sub === 'duel' && turn.duel) { const tile = tiles[st.pos[turn.team]] || tiles[0]; floatText('⚔️ SNOWBALL DUEL!', tile.x, tile.z, '#d0263c'); burst2(tile, 'rgba(255,255,255,1)', 50, 1.2); }
@@ -5874,16 +5957,21 @@ module.exports = QRCode;
   const RESKIN = { re: null, map: null, id: null };
   function capWord(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
   function buildReskin(S) {
-    if (S.id === 'christmas') { RESKIN.re = null; RESKIN.map = null; return; }
+    // every season (Christmas included): Mr Butler is the villain, Mr Glass the hero, plus Digital Technology wording
     const pairs = [];
     Object.keys(S.names).forEach(function (k) { pairs.push([k, S.names[k]]); });
+    const titled = /^(Mr|Mrs|Ms|Miss|Dr) /.test(S.villain[1]), surname = S.villain[1].replace(/^(Mr|Mrs|Ms|Miss|Dr) /, '');
+    pairs.push(['Elf shield', 'Firewall'], ['Elf Shield', 'Firewall'], ['Grinched', surname + 'ed'], ['Grinches', titled ? surname + 's' : S.villain[1] + 's'], ['Whack-a-Grinch', 'Whack-a-' + surname]);
+    if (titled) pairs.push(['the Grinch King', S.boss], ['The Grinch King', S.boss], ["The Grinch's", S.villain[1] + "'s"], ["the Grinch's", S.villain[1] + "'s"], ['The Grinch', S.villain[1]], ['the Grinch', S.villain[1]]);
     pairs.push(['Grinch King', S.boss], ["Grinch's", S.villain[1] + "'s"], ['Grinch', S.villain[1]], ['😈', S.villain[0]]);
     pairs.push(['Santa Says', S.caller[1] + ' Says'], ['Santa', S.caller[1]], ['🎅', S.caller[0]]);
     const vowel = /^[aeiou]/i;
     if (S.coin[2] !== 'snowflakes') pairs.push(['Snowflakes', capWord(S.coin[2])], ['snowflakes', S.coin[2]], ['Snowflake', capWord(S.coin[1])], ['snowflake', S.coin[1]], ['❄️', S.coin[0]]);
-    pairs.push(['a present', (vowel.test(S.box[1]) ? 'an ' : 'a ') + S.box[1]], ['A present', (vowel.test(S.box[1]) ? 'An ' : 'A ') + S.box[1]],
-      ['Presents', capWord(S.box[2])], ['presents', S.box[2]], ['Present', capWord(S.box[1])], ['present', S.box[1]], ['🎁', S.box[0]]);
-    pairs.push(['Merry Christmas', 'Happy ' + S.name], ['Christmas', S.name], ['christmas', S.name.toLowerCase()], ['festive', 'seasonal'], ['🎄', S.emoji]);
+    if (S.id !== 'christmas') {
+      pairs.push(['a present', (vowel.test(S.box[1]) ? 'an ' : 'a ') + S.box[1]], ['A present', (vowel.test(S.box[1]) ? 'An ' : 'A ') + S.box[1]],
+        ['Presents', capWord(S.box[2])], ['presents', S.box[2]], ['Present', capWord(S.box[1])], ['present', S.box[1]], ['🎁', S.box[0]]);
+      pairs.push(['Merry Christmas', 'Happy ' + S.name], ['Christmas', S.name], ['christmas', S.name.toLowerCase()], ['festive', 'seasonal'], ['🎄', S.emoji]);
+    }
     const map = {}; pairs.forEach(function (p) { if (!(p[0] in map)) map[p[0]] = p[1]; });
     Object.keys(map).forEach(function (k) { if (/^[A-Za-z].*[a-z]$/.test(k) && !/s$/.test(k) && !((k + 's') in map) && /[a-z]$/.test(map[k])) map[k + 's'] = map[k] + 's'; });
     const keys = Object.keys(map).sort(function (a, b) { return b.length - a.length; });
@@ -6028,7 +6116,7 @@ module.exports = QRCode;
       '<div class="hero">' + CREST + '' +
       '<div class="kicker" data-noreskin>ERGS SHOWDOWN · ' + esc(SEASON.name.toUpperCase()) + ' EDITION</div>' +
       '<h1 class="title-big">' + seasonTitleHtml() + '</h1>' +
-      '<div class="muted" style="font-weight:700">' + esc(SCHOOL) + ' · ' + YEAR + '</div></div>' +
+      '<div class="muted" style="font-weight:700">' + esc(SCHOOL) + ' · ' + YEAR + '</div><div class="muted" style="font-size:.9em;margin-top:2px">A Digital Technology Department production. Mr Butler has been warned.</div></div>' +
       '<form class="card" id="joinForm" style="display:grid;gap:14px" autocomplete="off">' +
       '<h2 style="font-size:1.4em">Join a game</h2>' +
       (err ? '<div class="toast bad" role="alert">' + esc(err) + '</div>' : '') +
@@ -7058,7 +7146,7 @@ module.exports = QRCode;
         if (t.c === word[got]) { t.used = true; got++; Sfx.play('tick'); if (got === word.length) { const pts = Math.max(2, Math.ceil(word.length / 2)); add(pts); pop(word + '! +' + pts, true); Sfx.play('correct'); next(); return; } draw(); }
         else { pop('Not that one!', false); Sfx.play('wrong'); const b = $('.ltile[data-k="' + k + '"]', m); if (b && !reducedMotion()) { b.classList.add('nope'); setTimeout(function () { b.classList.remove('nope'); }, 300); } }
       }
-      m.innerHTML = head + '<p class="muted" style="margin:0">Unscramble the Christmas word — tap the letters in order</p><div class="swd" id="swd"></div><div class="stiles" id="stiles"></div><button type="button" class="btn small gt" id="skipw">Skip word</button></div>';
+      m.innerHTML = head + '<p class="muted" style="margin:0">Unscramble the Christmas or computing word — tap the letters in order</p><div class="swd" id="swd"></div><div class="stiles" id="stiles"></div><button type="button" class="btn small gt" id="skipw">Skip word</button></div>';
       tapBind($('#skipw', m), function () { if (alive()) { pop('Skipped: ' + word, false); next(); } });
       onKeys(function (key) { if (key.length === 1 && /[a-z]/.test(key)) { const k = tiles.findIndex(function (t) { return !t.used && t.c === key.toUpperCase() && key.toUpperCase() === word[got]; }); const k2 = k !== -1 ? k : tiles.findIndex(function (t) { return !t.used && t.c === key.toUpperCase(); }); if (k2 !== -1) press(k2); return true; } });
       next(); (function loop() { if (!alive()) return; tick(); requestAnimationFrame(loop); })();
@@ -7398,7 +7486,7 @@ module.exports = QRCode;
   // =====================================================================
   let H = null;
   const LENGTHS = { quick: [4, 30], standard: [8, 40], epic: [12, 45], marathon: [16, 50] };
-  const DEFAULT_SETTINGS = { length: 'standard', board: 'random', reactions: true, teamNames: [], mode: 'party', rounds: 8, earnSec: 40, eventFreq: 'lots', teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, teamChoice: false, safeNames: false, types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs'], customText: '' };
+  const DEFAULT_SETTINGS = { length: 'standard', board: 'random', reactions: true, teamNames: [], mode: 'party', rounds: 8, earnSec: 40, eventFreq: 'lots', teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, teamChoice: false, safeNames: false, types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs', 'dt'], customText: '' };
 
   function renderSetup(msg) {
     hostCrest();
@@ -7406,6 +7494,7 @@ module.exports = QRCode;
     if (H) teardownHost();
     const s = Object.assign({}, DEFAULT_SETTINGS, load('ergsxmas-settings', {}));
     s.types = Object.assign({}, DEFAULT_SETTINGS.types, s.types || {});
+    if (!s.dtTopic) { s.dtTopic = true; if (Array.isArray(s.cats) && s.cats.indexOf('dt') === -1) s.cats = s.cats.concat('dt'); } // Digital Technology questions on for everyone once
     const saved = load('ergsxmas-host', null);
     let resumeHtml = '';
     try {
@@ -7456,7 +7545,7 @@ module.exports = QRCode;
       '</section><section class="card"><h2 style="margin-bottom:14px">Challenges</h2>' +
       '<p class="help" style="margin-top:0">Pupils beat a quick challenge to earn each present. Mix and match:</p>' +
       chk('t-maths', s.types.maths, '🔢 Quick maths') + chk('t-words', s.types.words, '🔤 Word scrambles & odd one out') + chk('t-brain', s.types.brain, '🧠 Memory flash & quick count') + chk('t-reflex', s.types.reflex, '🛷 Reflex: Sleigh Stop') + chk('t-quiz', s.types.quiz, '❓ Quiz questions') +
-      '<div class="field" style="margin-top:8px"><span>Quiz topics</span><div class="row">' + chk('c-xmas', s.cats.indexOf('xmas') !== -1, 'Christmas') + chk('c-general', s.cats.indexOf('general') !== -1, 'General knowledge') + chk('c-ergs', s.cats.indexOf('ergs') !== -1, 'ERGS & Fermanagh') + '</div></div>' +
+      '<div class="field" style="margin-top:8px"><span>Quiz topics</span><div class="row">' + chk('c-xmas', s.cats.indexOf('xmas') !== -1, 'Christmas') + chk('c-general', s.cats.indexOf('general') !== -1, 'General knowledge') + chk('c-ergs', s.cats.indexOf('ergs') !== -1, 'ERGS & Fermanagh') + chk('c-dt', s.cats.indexOf('dt') !== -1, '💻 Digital Technology') + '</div></div>' +
       '<details><summary style="font-weight:800;cursor:pointer;min-height:36px">➕ Add your own quiz questions (optional)</summary>' +
       '<p class="help">One per line: <code>Question | right answer | wrong | wrong | wrong</code>. These are saved on this computer for next year.</p>' +
       '<textarea id="s-custom" rows="6" placeholder="Which ERGS teacher has run the most Christmas jumper days? | Mr Smith | Mrs Jones | Dr Brown">' + esc(s.customText || '') + '</textarea><div id="customMsg" class="help" role="status"></div></details>' +
@@ -7531,7 +7620,7 @@ module.exports = QRCode;
   function readSetup() {
     const types = { quiz: $('#t-quiz').checked, maths: $('#t-maths').checked, words: $('#t-words').checked, brain: $('#t-brain').checked, reflex: $('#t-reflex').checked };
     if (!Object.keys(types).some(function (k) { return types[k]; })) { announce('Pick at least one challenge type', true); $('#t-maths').focus(); alertBox('Please tick at least one type of challenge.'); return null; }
-    const cats = ['xmas', 'general', 'ergs'].filter(function (c) { return $('#c-' + c).checked; });
+    const cats = ['xmas', 'general', 'ergs', 'dt'].filter(function (c) { return $('#c-' + c).checked; });
     const len = segVal('s-len') || 'standard';
     const preset = LENGTHS[len];
     const mode = segVal('s-mode') || 'party', isSeries = !!(E.MODES[mode] && E.MODES[mode].series);
@@ -7543,7 +7632,7 @@ module.exports = QRCode;
       durationMin: +segVal('s-dur') || 10, teams: +segVal('s-teams') || 4, difficulty: segVal('s-diff') || 'mixed', raids: segVal('s-raids') !== 'false',
       mode: mode, games: games, lives: +segVal('s-lives') || 3, gameList: picked.length === E.TEAM_GAMES.length ? [] : picked,
       rounds: isSeries ? games : preset ? preset[0] : (+segVal('s-rounds') || 8), earnSec: preset ? preset[1] : (+segVal('s-earn') || 40), eventFreq: segVal('s-freq') === 'some' ? 'some' : 'lots',
-      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs'], customText: $('#s-custom').value,
+      events: segVal('s-freq') !== 'off', teamChoice: $('#s-choice').checked, nameMode: segVal('s-names') || 'typed', extraBlock: $('#s-extra').value.split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 40), types: types, cats: cats.length ? cats : ['xmas', 'general', 'ergs', 'dt'], customText: $('#s-custom').value,
     };
   }
   function alertBox(text) { const d = document.createElement('div'); d.className = 'toasts'; d.innerHTML = '<div class="toast warn" role="alert">' + esc(text) + '</div>'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, text.length > 90 ? 9000 : 3500); }
@@ -7987,7 +8076,7 @@ module.exports = QRCode;
     let html = '<div class="ss-head"><h2 class="display">' + sv.emoji + ' ' + esc(sv.name) + '</h2><span class="badge" style="font-size:1.1em">Game ' + gameNo + ' of ' + sv.games + '</span></div>';
     if (kind === 'boss') {
       const pct = Math.round(sv.hp / sv.maxHp * 100);
-      html += '<div class="boss"><div class="boss-face' + (pct < 35 ? ' hurt' : '') + '" aria-hidden="true">👹</div><div class="grow"><div class="boss-name">THE GRINCH KING</div><div class="hpbar"><div class="hpfill" style="width:' + pct + '%"></div><span>' + sv.hp + ' / ' + sv.maxHp + ' HP</span></div>' +
+      html += '<div class="boss"><div class="boss-face' + (pct < 35 ? ' hurt' : '') + '" aria-hidden="true">👹</div><div class="grow"><div class="boss-name">' + esc(String(SEASON.boss).toUpperCase()) + '</div><div class="hpbar"><div class="hpfill" style="width:' + pct + '%"></div><span>' + sv.hp + ' / ' + sv.maxHp + ' HP</span></div>' +
         '<div class="muted">Every pupil who plays well hurts him. Beat him in ' + (sv.games - sv.game) + ' more game' + (sv.games - sv.game === 1 ? '' : 's') + '!</div></div></div>';
     }
     if (sv.stage === 'gap' && sv.next) {

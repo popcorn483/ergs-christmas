@@ -115,6 +115,8 @@
       ['Which famous scientist developed the theory of relativity?', 'Albert Einstein', 'Isaac Newton', 'Stephen Hawking', 'Galileo', 1],
     ],
     ergs: [
+      ['In this game, who keeps stealing everyone\'s snowflakes?', 'Mr Butler', 'Mr Glass', 'The school photocopier', 'Nobody, everyone is lovely', 1],
+      ['In this game, who is the hero who saves the day?', 'Mr Glass', 'Mr Butler', 'The Wi-Fi', 'Your little brother', 1],
       ['Enniskillen Royal Grammar School was formed by joining Portora Royal School and which other school?', 'Collegiate Grammar School', 'St Michael\'s College', 'Mount Lourdes', 'Royal School Dungannon', 1],
       ['Portora Royal School was founded by a Royal Charter from which king?', 'James I', 'Henry VIII', 'Charles II', 'William III', 2],
       ['In which century was Portora Royal School founded?', '17th century (1600s)', '15th century (1400s)', '19th century (1800s)', '20th century (1900s)', 2],
@@ -139,6 +141,11 @@
 
   // Odd one out: [items, oddIndex, level]
   const ODD = [
+    [['AND', 'OR', 'NOT', 'BUT'], 3, 1],
+    [['Router', 'Switch', 'Modem', 'Stapler'], 3, 1],
+    [['Chrome', 'Edge', 'Firefox', 'Word'], 3, 1],
+    [['Integer', 'String', 'Boolean', 'Biscuit'], 3, 1],
+    [['Bit', 'Nibble', 'Byte', 'Nugget'], 3, 1],
     [['Mercury', 'Venus', 'The Sun', 'Mars'], 2, 1],
     [['Whale', 'Dolphin', 'Shark', 'Seal'], 2, 1],
     [['2', '3', '5', '9'], 3, 1],
@@ -175,21 +182,21 @@
   // ================= SEASONS: the same game, re-themed for each part of the school year =================
   // Each season changes names, currency, colours, particles, quiz/word packs and the 3D map's look.
   const SEASONS = {
-    christmas: { id: 'christmas', name: 'Christmas', emoji: '🎄', title: ['Snowball', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🎁', 'present', 'presents'], villain: ['😈', 'Grinch'], boss: 'Grinch King', caller: ['🎅', 'Santa'], particles: 'snow', colors: { accent: '#f5c542', base: '#0b1838' },
-      teams: [['Holly', '🎁'], ['Ivy', '🎄'], ['Frost', '❄️'], ['Ember', '🔥'], ['Starlight', '⭐'], ['Plum', '🔔']], quiz: 'xmas', names: {} },
-    winter: { id: 'winter', name: 'Winter', emoji: '❄️', title: ['Winter', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🧊', 'ice block', 'ice blocks'], villain: ['🧌', 'Frost Troll'], boss: 'Troll King', caller: ['⛄', 'Snowman'], particles: 'snow', colors: { accent: '#9ad8ff', base: '#0a1a33' },
+    christmas: { id: 'christmas', name: 'Christmas', emoji: '🎄', title: ['Snowball', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🎁', 'present', 'presents'], villain: ['😈', 'Mr Butler'], boss: 'Mega Butler', caller: ['🎅', 'Mr Glass'], particles: 'snow', colors: { accent: '#f5c542', base: '#0b1838' },
+      teams: [['Holly', '🎁'], ['Ivy', '🎄'], ['Frost', '❄️'], ['Ember', '🔥'], ['Starlight', '⭐'], ['Plum', '🔔']], quiz: 'xmas', names: { 'Elf Shop': 'Tech Shop', "Santa's Workshop": "Mr Glass's Workshop", 'Santa Claus': 'Santa Claus', 'Secret Santa': 'Secret Santa' } },
+    winter: { id: 'winter', name: 'Winter', emoji: '❄️', title: ['Winter', 'Showdown'], coin: ['❄️', 'snowflake', 'snowflakes'], box: ['🧊', 'ice block', 'ice blocks'], villain: ['🥶', 'Mr Butler'], boss: 'Abominable Mr Butler', caller: ['⛄', 'Mr Glass'], particles: 'snow', colors: { accent: '#9ad8ff', base: '#0a1a33' },
       teams: [['Blizzard', '🌨️'], ['Glacier', '🧊'], ['Icicle', '❄️'], ['Aurora', '🌌'], ['Polar', '🐻‍❄️'], ['Frostbite', '🥶']], quiz: 'winter',
       names: { 'Crossy Reindeer': 'Crossy Husky', 'Bauble Slice': 'Icicle Slice', 'Sleigh Surfers': 'Snowboard Surfers', 'Christmas tree': 'pine tree', 'Hot Bauble': 'Hot Snowball', 'Fairy Light Memory': 'Aurora Memory', 'Jingle Bell Rhythm': 'Sleigh Bell Rhythm', 'Carol Keys': 'Winter Keys', 'Elf Shop': 'Ski Shop', 'Gift Rain': 'Snow Rain', "Santa's Workshop": 'Snow Lodge', 'Reindeer Reflex': 'Husky Reflex', 'Reindeer Express': 'Husky Express' } },
-    spring: { id: 'spring', name: 'Spring', emoji: '🐣', title: ['Springtime', 'Showdown'], coin: ['🥚', 'egg', 'eggs'], box: ['🧺', 'basket', 'baskets'], villain: ['🦊', 'Sly Fox'], boss: 'Fox King', caller: ['🐰', 'Bunny'], particles: 'petals', colors: { accent: '#ffd23f', base: '#17402f' },
+    spring: { id: 'spring', name: 'Spring', emoji: '🐣', title: ['Springtime', 'Showdown'], coin: ['🥚', 'egg', 'eggs'], box: ['🧺', 'basket', 'baskets'], villain: ['🦊', 'Mr Butler'], boss: 'The Easter Butler', caller: ['🐰', 'Mr Glass'], particles: 'petals', colors: { accent: '#ffd23f', base: '#17402f' },
       teams: [['Daffodil', '🌼'], ['Bluebell', '🔔'], ['Tulip', '🌷'], ['Clover', '☘️'], ['Blossom', '🌸'], ['Lamb', '🐑']], quiz: 'spring',
       names: { 'Sleigh Surfers': 'Bunny Runners', 'Flappy Robin': 'Flappy Chick', 'Crossy Reindeer': 'Crossy Lamb', 'Snowball 2048': 'Egg 2048', 'Bauble Slice': 'Fruit Slice', 'Snowball Fight': 'Paint Splat Fight', 'Snowball Toss': 'Egg Toss', 'Snowman Build-Off': 'Nest Build-Off', 'Hot Bauble': 'Hot Egg', 'Fairy Light Memory': 'Flower Memory', 'Jingle Bell Rhythm': 'Bluebell Rhythm', 'Carol Keys': 'Spring Keys', 'Sock Pairs': 'Egg Pairs', 'Icicle Dodge': 'Raindrop Dodge', 'Cookie Stack': 'Hot Cross Bun Stack', 'Reindeer Reflex': 'Lamb Reflex', 'Elf Shop': 'Garden Shop', 'Snow Globe': 'Flower Swap', 'Sleigh': 'Wheelbarrow', 'Golden Sleigh': 'Golden Wheelbarrow', 'Reindeer Express': 'Hot-air Balloon', 'Blizzard': 'April Shower', 'Gift Rain': 'Egg Rain', 'Sleigh Race': 'Wheelbarrow Race', "Santa's Workshop": 'Easter Barn', 'Snowflake': 'Egg', 'Christmas tree': 'cherry tree' } },
-    summer: { id: 'summer', name: 'Summer', emoji: '☀️', title: ['Summer', 'Showdown'], coin: ['🐚', 'shell', 'shells'], box: ['🎈', 'balloon', 'balloons'], villain: ['⛈️', 'Storm Cloud'], boss: 'Storm King', caller: ['🦜', 'Captain'], particles: 'sun', colors: { accent: '#ffcc33', base: '#0b3d6b' },
+    summer: { id: 'summer', name: 'Summer', emoji: '☀️', title: ['Summer', 'Showdown'], coin: ['🐚', 'shell', 'shells'], box: ['🎈', 'balloon', 'balloons'], villain: ['⛈️', 'Mr Butler'], boss: 'Mr Butler in Sandals', caller: ['🦜', 'Mr Glass'], particles: 'sun', colors: { accent: '#ffcc33', base: '#0b3d6b' },
       teams: [['Sunshine', '☀️'], ['Seaside', '🌊'], ['Coral', '🐠'], ['Sandcastle', '🏰'], ['Lagoon', '🐬'], ['Surf', '🏄']], quiz: 'summer',
       names: { 'Sleigh Surfers': 'Beach Surfers', 'Flappy Robin': 'Flappy Gull', 'Crossy Reindeer': 'Crossy Crab', 'Snowball 2048': 'Shell 2048', 'Bauble Slice': 'Fruit Slice', 'Snowball Fight': 'Water Balloon Fight', 'Snowball Toss': 'Beach Ball Toss', 'Snowman Build-Off': 'Sandcastle Build-Off', 'Hot Bauble': 'Hot Potato', 'Fairy Light Memory': 'Firefly Memory', 'Jingle Bell Rhythm': 'Steel Drum Rhythm', 'Carol Keys': 'Summer Keys', 'Sock Pairs': 'Flip-flop Pairs', 'Icicle Dodge': 'Wave Dodge', 'Cookie Stack': 'Ice Cream Stack', 'Reindeer Reflex': 'Dolphin Reflex', 'Elf Shop': 'Beach Shop', 'Snow Globe': 'Beach Swap', 'Sleigh': 'Surfboard', 'Golden Sleigh': 'Golden Surfboard', 'Reindeer Express': 'Seaplane', 'Blizzard': 'Heatwave', 'Gift Rain': 'Shell Rain', 'Sleigh Race': 'Boat Race', "Santa's Workshop": 'Ice Cream Parlour', 'Snowflake': 'Shell', 'Christmas tree': 'oak tree' } },
-    autumn: { id: 'autumn', name: 'Autumn', emoji: '🍂', title: ['Autumn', 'Showdown'], coin: ['🌰', 'acorn', 'acorns'], box: ['🎒', 'satchel', 'satchels'], villain: ['🌪️', 'Whirlwind'], boss: 'Whirlwind King', caller: ['🧑‍🏫', 'Teacher'], particles: 'leaves', colors: { accent: '#f2a541', base: '#2b1a10' },
+    autumn: { id: 'autumn', name: 'Autumn', emoji: '🍂', title: ['Autumn', 'Showdown'], coin: ['🌰', 'acorn', 'acorns'], box: ['🎒', 'satchel', 'satchels'], villain: ['🌪️', 'Mr Butler'], boss: 'Lord Butler of the Leaves', caller: ['🧑‍🏫', 'Mr Glass'], particles: 'leaves', colors: { accent: '#f2a541', base: '#2b1a10' },
       teams: [['Maple', '🍁'], ['Oak', '🌳'], ['Conker', '🌰'], ['Harvest', '🌾'], ['Bonfire', '🔥'], ['Hazel', '🍂']], quiz: 'autumn',
       names: { 'Sleigh Surfers': 'Scooter Surfers', 'Flappy Robin': 'Flappy Owl', 'Crossy Reindeer': 'Crossy Hedgehog', 'Snowball 2048': 'Conker 2048', 'Bauble Slice': 'Apple Slice', 'Snowball Fight': 'Leaf Pile Fight', 'Snowball Toss': 'Conker Toss', 'Snowman Build-Off': 'Scarecrow Build-Off', 'Hot Bauble': 'Hot Chestnut', 'Fairy Light Memory': 'Lantern Memory', 'Jingle Bell Rhythm': 'School Bell Rhythm', 'Carol Keys': 'Harvest Keys', 'Sock Pairs': 'Glove Pairs', 'Icicle Dodge': 'Acorn Dodge', 'Cookie Stack': 'Pancake Stack', 'Reindeer Reflex': 'Squirrel Reflex', 'Elf Shop': 'Tuck Shop', 'Snow Globe': 'Leaf Swap', 'Sleigh': 'Tractor', 'Golden Sleigh': 'Golden Tractor', 'Reindeer Express': 'School Bus', 'Blizzard': 'Gale', 'Gift Rain': 'Acorn Rain', 'Sleigh Race': 'Tractor Race', "Santa's Workshop": 'Harvest Barn', 'Snowflake': 'Acorn', 'Christmas tree': 'oak tree' } },
-    halloween: { id: 'halloween', name: 'Halloween', emoji: '🎃', title: ['Spooky', 'Showdown'], coin: ['🍬', 'sweet', 'sweets'], box: ['🎃', 'pumpkin', 'pumpkins'], villain: ['👻', 'Ghost'], boss: 'Ghost King', caller: ['🧙', 'Witch'], particles: 'spooky', colors: { accent: '#ff8a1f', base: '#1a0f2e' },
+    halloween: { id: 'halloween', name: 'Halloween', emoji: '🎃', title: ['Spooky', 'Showdown'], coin: ['🍬', 'sweet', 'sweets'], box: ['🎃', 'pumpkin', 'pumpkins'], villain: ['👻', 'Mr Butler'], boss: 'Count Butler', caller: ['🧙', 'Mr Glass'], particles: 'spooky', colors: { accent: '#ff8a1f', base: '#1a0f2e' },
       teams: [['Pumpkin', '🎃'], ['Cauldron', '🧪'], ['Cobweb', '🕸️'], ['Bat', '🦇'], ['Potion', '🔮'], ['Moonlight', '🌕']], quiz: 'halloween',
       names: { 'Sleigh Surfers': 'Broomstick Surfers', 'Flappy Robin': 'Flappy Bat', 'Crossy Reindeer': 'Crossy Cat', 'Snowball 2048': 'Spooky 2048', 'Bauble Slice': 'Pumpkin Slice', 'Snowball Fight': 'Pumpkin Fight', 'Snowball Toss': 'Spider Toss', 'Snowman Build-Off': 'Jack-o’-lantern Build-Off', 'Hot Bauble': 'Hot Potion', 'Fairy Light Memory': 'Spooky Lights', 'Jingle Bell Rhythm': 'Monster Mash Rhythm', 'Carol Keys': 'Spooky Organ', 'Sock Pairs': 'Mask Pairs', 'Icicle Dodge': 'Bat Dodge', 'Cookie Stack': 'Toffee Apple Stack', 'Reindeer Reflex': 'Black Cat Reflex', 'Elf Shop': 'Potion Shop', 'Snow Globe': 'Crystal Ball', 'Sleigh': 'Broomstick', 'Golden Sleigh': 'Golden Broomstick', 'Reindeer Express': 'Witch’s Broom', 'Blizzard': 'Fog', 'Gift Rain': 'Sweet Rain', 'Sleigh Race': 'Broomstick Race', "Santa's Workshop": 'Haunted House', 'Snowflake': 'Sweet', 'Christmas tree': 'spooky tree' } },
   };
@@ -206,6 +213,57 @@
   function resolveSeason(id) { return SEASONS[id] ? id : seasonFor(); }
 
   // seasonal quiz packs: [question, correct, wrong, wrong, wrong, level (1 easier, 2 harder)]
+  // Digital Technology (CCEA GCSE, with added Mr Butler)
+  QUIZ.dt = [
+    ['What does CPU stand for?', 'Central Processing Unit', 'Computer Personal Unit', 'Central Program Utility', 'Core Power Unit', 1],
+    ['How many bits are in a byte?', '8', '4', '16', '10', 1],
+    ['What is the binary number 1010 in denary?', '10', '5', '12', '1010', 1],
+    ['What is the binary number 1111 in denary?', '15', '16', '4', '1111', 1],
+    ['What is hexadecimal F in denary?', '15', '16', '14', 'F is not a number, Mr Butler', 2],
+    ['What is hexadecimal 1F in denary?', '31', '25', '16', '115', 2],
+    ['What is the largest number you can store in 8 bits (unsigned)?', '255', '256', '128', '8', 2],
+    ['Which of these is volatile memory (it forgets everything when the power goes off)?', 'RAM', 'ROM', 'An SSD', 'A USB stick', 1],
+    ['What does RAM stand for?', 'Random Access Memory', 'Read And Modify', 'Really Awesome Memory', 'Rapid Access Machine', 1],
+    ['Mr Butler\'s laptop has 16 GB of RAM. How many MB is that (using 1024)?', '16,384 MB', '1,600 MB', '160 MB', '16,000,000 MB', 2],
+    ['Which unit is the biggest?', 'Terabyte', 'Gigabyte', 'Megabyte', 'Kilobyte', 1],
+    ['Which of these helps a CPU process instructions faster?', 'A higher clock speed', 'A bigger monitor', 'A louder speaker', 'A shinier case', 1],
+    ['How many colours can a pixel show if it uses 2 bits?', '4', '2', '8', '16', 2],
+    ['Which of these is an input device?', 'Microphone', 'Speaker', 'Monitor', 'Printer', 1],
+    ['Which of these is system software?', 'An operating system', 'A spreadsheet', 'A photo editor', 'A photo of Mr Glass', 2],
+    ['In Python, which symbol starts a comment?', '#', '//', '<!--', '%', 1],
+    ['Mr Glass runs print("Hi" * 3) in Python. What appears?', 'HiHiHi', 'Hi 3', 'Hi*3', 'An error', 2],
+    ['In Python, what does len("ERGS") give?', '4', '3', '5', '"ERGS"', 1],
+    ['In Python, what is 7 // 2?', '3', '3.5', '4', '1', 2],
+    ['In Python, what is 7 % 2?', '1', '3', '3.5', '0', 2],
+    ['In Python, for i in range(5) repeats how many times?', '5', '4', '6', 'Until Mr Butler says stop', 1],
+    ['Which data type would store the text "Mr Butler"?', 'String', 'Integer', 'Boolean', 'Float', 1],
+    ['Which data type can only be True or False?', 'Boolean', 'String', 'Integer', 'Real', 1],
+    ['What is a variable?', 'A named place in memory holding a value that can change', 'A type of loop', 'A broken computer', 'A spreadsheet chart', 1],
+    ['What is an algorithm?', 'A step-by-step set of instructions to solve a problem', 'A type of hard drive', 'A dance Mr Butler does', 'A network cable', 1],
+    ['In a flowchart, which shape shows a decision?', 'Diamond', 'Rectangle', 'Oval', 'Parallelogram', 1],
+    ['A missing bracket in Python causes which kind of error?', 'Syntax error', 'Logic error', 'Runtime error', 'Mr Butler error', 2],
+    ['What does debugging mean?', 'Finding and fixing errors in a program', 'Removing insects from the keyboard', 'Deleting all your code', 'Blaming Mr Glass', 1],
+    ['Mr Butler types "abc" into a box asking for his age. What kind of test data is that?', 'Erroneous (invalid) data', 'Boundary data', 'Normal data', 'Honest data', 1],
+    ['For a range of 1–100, testing with 1 and 100 uses which kind of test data?', 'Boundary (extreme) data', 'Erroneous data', 'Normal data', 'Lucky data', 2],
+    ['Which search only works on a sorted list?', 'Binary search', 'Linear search', 'Google search', 'A search party', 2],
+    ['What does a linear search do?', 'Checks each item in turn until it finds a match', 'Halves the list each time', 'Sorts the list first', 'Asks Mr Glass', 1],
+    ['Which logic gate outputs 1 only when BOTH inputs are 1?', 'AND', 'OR', 'NOT', 'XOR', 1],
+    ['A NOT gate is given a 1. What comes out?', '0', '1', '2', 'Mr Butler', 1],
+    ['Which logic gate outputs 1 when at least one input is 1?', 'OR', 'AND', 'NOT', 'NAND', 2],
+    ['What does LAN stand for?', 'Local Area Network', 'Large Access Network', 'Linked Application Node', 'Long Area Network', 1],
+    ['Which network layout connects every device to one central switch?', 'Star', 'Bus', 'Ring', 'Spaghetti', 1],
+    ['What does an IP address do?', 'Identifies a device on a network', 'Stores your passwords', 'Speeds up the CPU', 'Prints documents', 1],
+    ['What does URL stand for?', 'Uniform Resource Locator', 'Universal Remote Link', 'Unified Router Line', 'User Relay Location', 2],
+    ['What does HTML stand for?', 'HyperText Markup Language', 'High Tech Modern Language', 'Hyperlink Text Mode Library', 'Home Tool Markup Language', 1],
+    ['What is "the cloud" in computing?', 'Storage and services you reach over the internet', 'A weather app', 'A type of Wi-Fi router', 'Where Mr Butler keeps the detention list', 1],
+    ['What does a firewall do?', 'Monitors and filters network traffic', 'Cools down the CPU', 'Stops Mr Butler\'s laptop catching fire', 'Speeds up the Wi-Fi', 1],
+    ['What is phishing?', 'Tricking people into handing over details, often with fake emails', 'Fishing on Lough Erne with a laptop', 'A type of processor', 'Compressing images', 1],
+    ['Which of these is the strongest password?', 'T!g3r_Erne#2026', 'password', '123456', 'mrbutler', 1],
+    ['What is two-factor authentication?', 'Proving who you are two ways, e.g. a password and a code on your phone', 'Logging in twice', 'Two people sharing one password', 'Typing with two fingers', 1],
+    ['Which UK law makes it illegal to get into a computer without permission?', 'Computer Misuse Act 1990', 'Data Protection Act 2018', 'Copyright, Designs and Patents Act 1988', 'The Highway Code', 2],
+    ['Which UK law controls how your personal data is stored and used?', 'Data Protection Act 2018', 'Computer Misuse Act 1990', 'Copyright, Designs and Patents Act 1988', 'The Homework Act', 2],
+    ['Mr Glass leaves his PC unlocked and Mr Butler sets the wallpaper to a sprout. What should Mr Glass have done?', 'Locked his screen (Windows key + L)', 'Saved his work', 'Bought a bigger monitor', 'Hidden the sprouts', 1],
+  ];
   QUIZ.winter = [
     ['What is frozen water called?', 'Ice', 'Steam', 'Fog', 'Dew', 1],
     ['Which animal has a white coat and lives in the Arctic?', 'Polar bear', 'Panda', 'Koala', 'Camel', 1],
@@ -309,15 +367,30 @@
   };
   let CUR_SEASON = 'christmas';
   // switch every seasonal pack in place (quiz, words, emoji) so all existing code picks it up
+  // computing words join every season's word challenges and Word Scramble
+  const DT_WORDS = { 1: ['BYTE', 'CODE', 'DATA', 'LOOP', 'PIXEL', 'MOUSE', 'CLOUD', 'ROBOT', 'LAPTOP', 'PYTHON', 'BINARY', 'SCREEN', 'ROUTER', 'VIRUS'],
+    2: ['ALGORITHM', 'KEYBOARD', 'VARIABLE', 'FIREWALL', 'DATABASE', 'NETWORK', 'COMPUTER', 'SOFTWARE', 'HARDWARE', 'PASSWORD', 'PROCESSOR', 'DEBUGGING', 'SPREADSHEET', 'ENCRYPTION'] };
   function setSeason(id) {
     id = resolveSeason(id); CUR_SEASON = id;
-    const w = SEASON_WORDS[id]; WORDS[1].length = 0; Array.prototype.push.apply(WORDS[1], w[1]); WORDS[2].length = 0; Array.prototype.push.apply(WORDS[2], w[2]);
+    const w = SEASON_WORDS[id]; WORDS[1].length = 0; Array.prototype.push.apply(WORDS[1], w[1].concat(DT_WORDS[1])); WORDS[2].length = 0; Array.prototype.push.apply(WORDS[2], w[2].concat(DT_WORDS[2]));
     EMOJI.length = 0; Array.prototype.push.apply(EMOJI, SEASON_EMOJI[id]);
     return SEASONS[id];
   }
   function season() { return SEASONS[CUR_SEASON]; }
 
   const JOKES = [
+    ['Why do programmers prefer dark mode?', 'Because light attracts bugs!'],
+    ['Why was the computer cold?', 'It left its Windows open!'],
+    ['What do you call a computer that sings?', 'A Dell!'],
+    ['Why did the PowerPoint cross the road?', 'To get to the other slide!'],
+    ['What is Mr Glass\'s favourite snack?', 'Micro-chips!'],
+    ['Why was Mr Butler\'s laptop so tired?', 'It had 147 tabs open!'],
+    ['Why did Mr Butler bring a ladder to Digital Technology?', 'He heard the work was going to the cloud!'],
+    ['What is a computer\'s favourite beat?', 'An algo-rhythm!'],
+    ['What did the spider do on the computer?', 'Made a website!'],
+    ['Why did the robot go on holiday?', 'To recharge its batteries!'],
+    ['How many programmers does it take to change a light bulb?', 'None. That\'s a hardware problem!'],
+    ['Why did Mr Butler\'s code fail?', 'Mr Glass told him it was a feature, not a bug!'],
     ['What do you call a snowman with a six-pack?', 'An abdominal snowman!'],
     ['Why was the snowman looking through the carrots?', 'He was picking his nose!'],
     ['What do elves learn at school?', 'The elf-abet!'],
@@ -342,6 +415,11 @@
 
   // Great Minds: opinion questions — no right answer, teams try to agree
   const OPINIONS = [
+    ['Who would win a coding contest?', ['Mr Butler', 'Mr Glass', 'A very clever toaster', 'Me, obviously']],
+    ['Best programming language?', ['Python', 'Scratch', 'HTML (we know…)', 'Pure binary']],
+    ['Worst thing to happen in a DT lesson?', ['Forgot to save', 'Wi-Fi drops', 'Mr Butler sees your screen', 'It works first time?!']],
+    ['Mr Butler\'s jumper should say…', ['Ctrl + Alt + Delight', 'Turn it off and on again', 'Naughty list admin', '404: Fun not found']],
+    ['Best excuse for no homework?', ['The cloud ate it', 'My dog ate the USB', 'Mr Glass said it was fine', 'Wi-Fi was down']],
     ['Best part of Christmas dinner?', ['Turkey', 'Roast potatoes', 'Pigs in blankets', 'Sprouts']],
     ['Best Christmas dessert?', ['Christmas pudding', 'Mince pies', 'Yule log', 'Trifle']],
     ['Best way to spend Christmas Day afternoon?', ['Film on the sofa', 'Board games', 'A walk in the cold', 'A nap']],
@@ -564,7 +642,7 @@
     return pick(rng, ADJ) + ' ' + pick(rng, NOUN);
   }
   // Teacher's "cheeky" names for pupils who try to be funny — playful, never humiliating
-  const CHEEKY = ['Sir Behaves-a-Lot', 'Lady Behaves-a-Lot', 'Captain Sensible', 'Little Angel', 'Model Pupil', 'Best Behaviour', 'Good as Gold',
+  const CHEEKY = ['Ctrl Alt Delight', 'Saved My Work', 'Bug-Free Coder', 'Python Prodigy', 'Fully Backed Up', 'Firewall Friend', 'Strong Password', 'Commented Code', 'Mr Glass Fan', 'Perfect Indent', 'Sir Behaves-a-Lot', 'Lady Behaves-a-Lot', 'Captain Sensible', 'Little Angel', 'Model Pupil', 'Best Behaviour', 'Good as Gold',
     'Halo Polisher', 'Teacher\'s Helper', 'Very Sensible Elf', 'Apology Penguin', 'Reformed Grinch', 'Grinch-in-Training', 'Nice List Hopeful',
     'Naughty List Escapee', 'Lump of Coal', 'Soggy Sprout', 'Brussels Sprout', 'Elf on the Shelf', 'Santa Is Watching', 'Polite Pudding',
     'Tinsel Tidier', 'Homework Hero', 'Quiet as a Mouse', 'Sensible Snowman', 'Angelic Elf', 'Mr Manners', 'Ms Manners', 'Golden Halo', 'Sorry Snowman'];

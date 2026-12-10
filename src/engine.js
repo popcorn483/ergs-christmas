@@ -41,7 +41,7 @@
     rhythm: { name: 'Jingle Bell Rhythm!', emoji: '🔔', blurb: 'Tap just as each bell reaches the line. Best team average wins!', live: 20000, scored: 60 },
     whack: { name: 'Whack-a-Grinch!', emoji: '🔨', blurb: 'Bop the Grinches 😈 but NOT the snowmen ⛄!', live: 20000, scored: 90 },
     catch: { name: 'Snowflake Catch!', emoji: '❄️', blurb: 'Tap the falling snowflakes. Avoid the coal!', live: 20000, scored: 90 },
-    santa: { name: 'Santa Says!', emoji: '🎅', blurb: 'Only tap when it says SANTA SAYS. Don\'t get tricked!', live: 21000, scored: 20 },
+    santa: { name: 'Santa Says!', emoji: '🎅', blurb: 'Only tap when it says “Santa Says”. Don\'t get tricked!', live: 21000, scored: 20 },
     lights: { name: 'Fairy Light Memory!', emoji: '💡', blurb: 'Watch the lights flash, then copy the pattern. How long can you go?', live: 32000, scored: 30 },
     blitz: { name: 'Brain Blitz!', emoji: '🧠', blurb: 'Answer as many quick-fire puzzles as you can!', live: 25000, scored: 40 },
     reflex: { name: 'Reindeer Reflex!', emoji: '🦌', blurb: 'Tap the instant the reindeer appears. Five rounds!', live: 22000, scored: 500 },
@@ -51,7 +51,7 @@
     pairs: { name: 'Sock Pairs!', emoji: '🧦', blurb: 'Flip the cards and find the matching pairs!', live: 30000, scored: 40 },
     dodge: { name: 'Icicle Dodge!', emoji: '🐧', blurb: 'Steer the penguin: dodge the icicles, catch the fish!', live: 22000, scored: 60 },
     stack: { name: 'Cookie Stack!', emoji: '🍪', blurb: 'Drop each cookie right on top of the stack. Perfect drops score double!', live: 20000, scored: 40 },
-    scramble: { name: 'Word Scramble!', emoji: '🔤', blurb: 'Unscramble the Christmas words by tapping the letters in order!', live: 25000, scored: 30 },
+    scramble: { name: 'Word Scramble!', emoji: '🔤', blurb: 'Unscramble the Christmas and computing words by tapping the letters in order!', live: 25000, scored: 30 },
     odd: { name: 'Spot the Odd One!', emoji: '🔍', blurb: 'One picture is different. Find it fast — the grids keep growing!', live: 20000, scored: 40 },
     hilo: { name: 'Higher or Lower!', emoji: '⬆️', blurb: 'Will the next card be higher or lower? Streaks score more!', live: 20000, scored: 40 },
     hunt: { name: 'Number Hunt!', emoji: '🔢', blurb: 'Tap the numbers 1 to 16 in order as fast as you can!', live: 25000, scored: 60 },
@@ -127,7 +127,7 @@
     this.now = opts.now || function () { return Date.now(); };
     this.settings = Object.assign({
       mode: 'party', rounds: 8, earnSec: 40, teams: 4, durationMin: 10, difficulty: 'mixed', raids: true, events: true, eventFreq: 'lots', teamChoice: false, safeNames: false,
-      types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs'], custom: [],
+      types: { quiz: true, maths: true, words: true, brain: true, reflex: true }, cats: ['xmas', 'general', 'ergs', 'dt'], custom: [],
     }, settings || {});
     this.settings.teams = Math.max(2, Math.min(6, this.settings.teams | 0));
     this.settings.rounds = Math.max(1, Math.min(30, this.settings.rounds | 0));
@@ -256,7 +256,7 @@
       result.bossHit = dmg;
       lines.push({ text: '💥 The school hit the Grinch King for ' + dmg + '! (' + sr.hp + ' / ' + sr.maxHp + ' HP left)' });
       this.addFeed('💥 ' + dmg + ' damage to the Grinch King!', null, 'event');
-      if (!sr.hp) { sr.won = true; this.addFeed('🎉 THE GRINCH KING IS DEFEATED!', null, 'jackpot'); }
+      if (!sr.hp) { sr.won = true; this.addFeed('🎉 The Grinch King is DEFEATED!', null, 'jackpot'); }
     }
     lines.forEach(function (l) { result.lines.push(l); });
   };
@@ -276,6 +276,11 @@
   P.isLastChance = function () { return this.isParty() && this.settings.rounds >= 5 && this.round > this.settings.rounds - 3; };
 
   P.rand = function (n) { return Math.floor(this.rng() * n); };
+  // Mr Butler's excuses when he confiscates your stuff
+  const QUIPS = ['“Phones away, please.”', '“You’ll get them back at the end of the lesson.”', '“That’s going in my drawer.”', '“Did you save your work? No? Mine now.”',
+    '“Have you tried turning it off and on again?”', '“It’s for your own digital wellbeing.”', '“Ctrl+X… Ctrl+V into my pocket.”', '“Your password was ‘password’.”',
+    '“Consider it a cloud backup.”', '“Mr Glass said I could.”', '“Show your working next time.”', '“Read the question!”'];
+  P.quip = function () { return QUIPS[this.rand(QUIPS.length)]; };
   P.touchAll = function () { this.allDirty = true; this.hostDirty = true; };
   P.touch = function (pid) { this.dirty[pid] = true; this.hostDirty = true; };
   P.list = function () { const self = this; return this.order.map(function (id) { return self.players[id]; }).filter(Boolean); };
@@ -557,7 +562,7 @@
         break;
       }
       case 'grinch': {
-        amount = Math.round(p.stash * (p.char === 'frosty' ? 0.07 : 0.15)); p.stash -= amount; p.lost += amount; text = amount ? 'The Grinch stole ' + amount + '!' : 'The Grinch found nothing to steal. Phew!';
+        amount = Math.round(p.stash * (p.char === 'frosty' ? 0.07 : 0.15)); p.stash -= amount; p.lost += amount; text = amount ? 'The Grinch confiscated ' + amount + '! ' + this.quip() : 'The Grinch found nothing to confiscate. Phew!';
         this.addFeed('😈 The Grinch got ' + p.name + (amount ? ' (−' + amount + ')' : ''), p.team, 'bad');
         break;
       }
@@ -1078,9 +1083,9 @@
       if (this.settings.raids) {
         const pct = this.cardOn('grinchy') ? 0.2 : 0.1;
         members.forEach(function (p) { const l = Math.round(p.stash * (p.char === 'frosty' ? pct / 2 : pct)); p.stash -= l; p.lost += l; });
-        lines.push('😈 Grinch space! −' + Math.round(pct * 100) + '% each');
+        lines.push('😈 Grinch space! −' + Math.round(pct * 100) + '% each. ' + this.quip());
         members.forEach(function (p) { self.toast(p, '😈 Grinch space! Your team lost ' + Math.round(pct * 100) + '%', 'bad'); });
-      } else lines.push('😴 Grinch space… but he\'s asleep!');
+      } else lines.push('😴 Grinch space… but he\'s busy marking coursework!');
     } else if (sp === 'lucky') {
       let r = this.rand(100);
       if (r < 8) { this.stats(tid).stars++; members.forEach(function (p) { self.toast(p, '⭐ FREE STAR for your team!', 'good'); }); lines.push('❓ LUCKY! A FREE STAR! ⭐'); this.addFeed('❓⭐ Team ' + team.name + ' found a FREE STAR!', tid, 'jackpot'); }

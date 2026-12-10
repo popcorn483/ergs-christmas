@@ -265,8 +265,8 @@
       lough: ['village', 'lake', 'peak', 'workshop'],
       lair: ['village', 'lake', 'peak', 'cave'],
     }[opts.boardId] || ['village', 'lake', 'peak', 'workshop'];
-    const ZONE_SIGN = { village: ['🏫 ERGS Village', '#0e1f4d', '#f5c542'], lake: ['⛸️ Lough Erne Ice', '#1d5a8a', '#fff'], peak: ['🏔️ Cuilcagh Peak', '#4a5068', '#fff'], workshop: ['🎅 Santa\'s Workshop', '#b3122a', '#fff'], station: ['🚂 North Pole Station', '#5a2a8a', '#fff'], cave: ['😈 Grinch\'s Cave', '#2d5a12', '#c8ff9a'] };
-    const WORKSHOP_SIGN = { christmas: "🎅 Santa's Workshop", winter: '🏔️ Snow Lodge', spring: '🐣 Easter Barn', summer: '🍦 Ice Cream Parlour', autumn: '🍎 Harvest Barn', halloween: '🏚️ Haunted House' }[SEASON_ID];
+    const ZONE_SIGN = { village: ['🏫 ERGS Village', '#0e1f4d', '#f5c542'], lake: ['⛸️ Lough Erne Ice', '#1d5a8a', '#fff'], peak: ['🏔️ Cuilcagh Peak', '#4a5068', '#fff'], workshop: ['🎅 Mr Glass\'s Workshop', '#b3122a', '#fff'], station: ['🚂 North Pole Station', '#5a2a8a', '#fff'], cave: ['😈 Mr Butler\'s Office', '#2d5a12', '#c8ff9a'] };
+    const WORKSHOP_SIGN = { christmas: "🎅 Mr Glass's Workshop", winter: '🏔️ Snow Lodge', spring: '🐣 Easter Barn', summer: '🍦 Ice Cream Parlour', autumn: '🍎 Harvest Barn', halloween: '🏚️ Haunted House' }[SEASON_ID];
     ZONE_SIGN.workshop[0] = WORKSHOP_SIGN;
     if (!LK.snow) ZONE_SIGN.lake[0] = '⛵ Lough Erne';
     if (SEASON_ID !== 'christmas') ZONE_SIGN.station[0] = '🚂 Enniskillen Station';
@@ -1096,7 +1096,7 @@
           burst2(tile, colHex, 36, 1);
           if (turn.star === 'bought') { burst2(tile, 'rgba(255,210,70,1)', 80, 1.8); floatText('⭐ STAR!', tile.x, tile.z + 0,  '#c99a12'); }
           if (turn.star === 'stolen') { burst2(tile, 'rgba(180,140,255,1)', 80, 1.8); floatText('🦹 STAR STOLEN!', tile.x, tile.z, '#4a4c7a'); }
-          if (turn.space === 'red') floatText('😈 Grinch!', tile.x, tile.z, '#d0263c');
+          if (turn.space === 'red') floatText('😈 Mr Butler!', tile.x, tile.z, '#d0263c');
         }
         if (turn && turn.sub === 'hype') { const tile = tiles[turn.from] || tiles[0]; floatText('📣 CHEER vs JINX 🧊', tile.x, tile.z, '#142046'); }
         if (turn && turn.sub === 'duel' && turn.duel) { const tile = tiles[st.pos[turn.team]] || tiles[0]; floatText('⚔️ SNOWBALL DUEL!', tile.x, tile.z, '#d0263c'); burst2(tile, 'rgba(255,255,255,1)', 50, 1.2); }

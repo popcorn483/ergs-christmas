@@ -4,6 +4,16 @@
 
 One web page runs everything: the teacher's big screen and every pupil's phone, tablet or PC. There are five game modes (Party Board, Sleigh Race, Minigame Marathon, Last Team Standing and Boss Battle) and 30 team minigames.
 
+## The ERGS Digital Technology theme
+
+The whole game is themed to ERGS and the Digital Technology department:
+
+- 😈 **Mr Butler is the villain** in every season. He "confiscates" snowflakes with excuses like *“You’ll get them back at the end of the lesson”* or *“Your password was ‘password’.”* In Boss Battle the class takes on **Mega Butler** (Abominable Mr Butler in winter, Count Butler at Halloween, and so on), and pupils play **Whack-a-Butler**.
+- 🎅 **Mr Glass is the hero**: he runs **Mr Glass Says**, the **Tech Shop** and **Mr Glass's Workshop** on the 3D map. 🛡️ Shields are now **Firewalls**.
+- 💻 **Digital Technology quiz questions** (48, following CCEA GCSE topics: binary and hex, CPU and memory, Python, data types, testing, searching, logic gates, networks, security and the law), with Mr Butler and Mr Glass turning up in some of the answers. Untick **💻 Digital Technology** under Quiz topics if you don't want them.
+- Computing words (ALGORITHM, FIREWALL, PYTHON…) join Word Scramble and the word challenges, alongside the season's words.
+- DT jokes, Great Minds polls ("Who would win a coding contest?"), odd-one-out puzzles and cheeky names ("Ctrl Alt Delight", "Saved My Work").
+
 ## Install it as an app
 
 ERGS Showdown can be installed like an app on PCs, Chromebooks, tablets and phones. It gets its own icon and window, and opens instantly, even offline.
@@ -22,7 +32,7 @@ ERGS Showdown re-themes itself for the time of year. Each season has its own edi
 
 | Season | When (Auto) | Title | Currency · prizes · villain | 3D map |
 |---|---|---|---|---|
-| 🎄 Christmas | 1 Dec – 6 Jan | Snowball Showdown | ❄️ snowflakes · 🎁 presents · 😈 Grinch | Snowy night, lights, aurora |
+| 🎄 Christmas | 1 Dec – 6 Jan | Snowball Showdown | ❄️ snowflakes · 🎁 presents · 😈 Mr Butler | Snowy night, lights, aurora |
 | ❄️ Winter | 7 Jan – Feb | Winter Showdown | ❄️ snowflakes · 🧊 ice blocks · 🧌 Frost Troll | Snowy night, no Christmas decorations |
 | 🐣 Spring & Easter | Mar – Apr | Springtime Showdown | 🥚 eggs · 🧺 baskets · 🦊 Sly Fox | Dawn, blossom trees, petals, bunnies, eggs |
 | ☀️ Summer | May – Aug | Summer Showdown | 🐚 shells · 🎈 balloons · ⛈️ Storm Cloud | Sunny day, beach umbrellas, beach balls |
@@ -31,7 +41,7 @@ ERGS Showdown re-themes itself for the time of year. Each season has its own edi
 
 - **Season theme** in set-up is **✨ Auto** by default. You can also pick a season yourself, for example Christmas in late November.
 - Each season changes the game's wording, team names, colours, falling particles, the "this season" quiz questions, the word challenges and Word Scramble, the picture puzzles, the minigame names and the 3D map.
-  - For example, in summer Snowball Fight becomes Water Balloon Fight, and at Halloween Santa Says becomes Witch Says.
+  - For example, in summer Snowball Fight becomes Water Balloon Fight, and at Halloween Mr Glass Says becomes Witch Says.
 - If you set your own school colours, they're kept in every season.
 
 ## Running a game
@@ -59,7 +69,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   - 🛷 **Sleigh Race:** a timed race, with team games about once a minute.
   - 🏆 **Minigame Marathon:** back-to-back team minigames. 1st place scores 10 points, 2nd 6 and 3rd 4. The final game is worth double.
   - 💀 **Last Team Standing:** each team has 1–5 lives. Come last in a minigame and you lose one. Knocked-out teams keep playing for the player awards.
-  - 👹 **Boss Battle:** the whole class teams up against the Grinch King. Every pupil who plays well knocks off some of his health. Beat him before the games run out. Teams are ranked by the damage they did.
+  - 👹 **Boss Battle:** the whole class teams up against the Mega Butler. Every pupil who plays well knocks off some of his health. Beat him before the games run out. Teams are ranked by the damage they did.
   - In the three minigame modes you choose 5–20 games. An "Up next" screen spins between games, and you can **🎮 Pick the next game** yourself or **⏭ Start next game now**.
 - **🎮 Minigames in the mix:** untick any of the 30 minigames you don't want. This applies to every mode.
 - **Game length**
@@ -80,7 +90,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   | 🏝️ Island Town | Balanced |
   | 🚂 North Pole Express | Fast and chaotic |
   | 🛶 Lough Erne Loop | Gentle |
-  | 😈 Grinch's Lair | Risky |
+  | 😈 Mr Butler's Lair | Risky |
   | 🎰 Surprise me | A different board each game |
 
 - **Pupil names**
@@ -95,7 +105,7 @@ Pupils can join at any point. They land on the smallest team with a fair share o
     - 🏫 **ERGS Village:** the school beside START, snowy houses, lamp posts, a Christmas market, a turning Ferris wheel and a rugby pitch.
     - ⛸️ **Lough Erne Ice:** wooden boardwalks over the frozen lough with skating penguins, Enniskillen Castle's Watergate on the shore, and Devenish round tower and sailing boats out on the water.
     - 🏔️ **Cuilcagh Peak:** the path climbs stone terraces up the mountain, past a log cabin and Cole's Monument.
-    - 🎅 **Santa's Workshop** with a toy train circling its track, candy canes and giant presents. This area is 🚂 North Pole Station on the North Pole Express board and 😈 Grinch's Cave on Grinch's Lair.
+    - 🎅 **Santa's Workshop** with a toy train circling its track, candy canes and giant presents. This area is 🚂 North Pole Station on the North Pole Express board and 😈 Mr Butler's Office on Mr Butler's Lair.
     - A giant twinkling tree stands on the hill in the middle. Pawns hop between spaces, climb and descend the mountain, and celebrate stars and duels.
   - It's lit like a moonlit Christmas night:
     - a starry sky with a slow aurora and the moon;
@@ -119,20 +129,20 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   - 🃏 **Round cards**: a surprise twist every round from round 2 (see below).
 - **Season theme:** ✨ Auto (by today's date), or Christmas, Winter, Spring, Summer, Autumn or Halloween. See *Seasons* above.
 - **Year groups:** Years 8–10, Mixed or Years 11–14 sets the challenge difficulty.
-- **🤝 Kind mode** turns off stealing and the Grinch.
+- **🤝 Kind mode** turns off stealing and Mr Butler.
 - **🏷️ Name the teams** with your forms or houses.
 - **Emoji reactions** on/off, and your **own quiz questions** (saved for next year).
 
 ## How a Party Board round works
 
-1. **Earn.** Pupils beat quick challenges (puzzles, maths, memory, reflexes and some quiz questions) to open presents. A present can hold snowflakes, a jackpot, a shield, a team gift, a snowball raid or the Grinch.
+1. **Earn.** Pupils beat quick challenges (puzzles, maths, memory, reflexes and some quiz questions) to open presents. A present can hold snowflakes, a jackpot, a shield, a team gift, a snowball raid or Mr Butler.
 2. **Roll.** Each team's captain (a different pupil each round) rolls the dice on their phone. While the dice spin, the captain's team mashes **📣 CHEER** and everyone else mashes **🧊 JINX**. The winning side adds or takes away up to 2 spaces, based on average taps per pupil, so team size doesn't matter. Passing the ⭐ buys a **Star**. The spaces are:
    - ❄️ Bonus: snowflakes for the team.
-   - 😈 Grinch: the team loses some snowflakes.
+   - 😈 Mr Butler: the team loses some snowflakes.
    - 🎁 Gift: a bigger snowflake bonus.
    - ❓ Lucky: a surprise. It could be a free star, an ambush on a rival team, a flight to the Star or a Blizzard.
    - 🛷 Sleigh boost: three extra spaces.
-   - 🏪 Elf Shop: gives the team an **item**. A 🎲 Double Dice rolls two dice, a 🛷 Golden Sleigh adds 4 spaces and a 🦌 Reindeer Express flies the team to the Star.
+   - 🏪 Tech Shop: gives the team an **item**. A 🎲 Double Dice rolls two dice, a 🛷 Golden Sleigh adds 4 spaces and a 🦌 Reindeer Express flies the team to the Star.
    - 🔀 Snow Globe: swaps places with another team.
    - 🎉 Party: a random bonus.
    - 🦹 Star Thief: pay a little over half a star's price to steal a ⭐ from the team with the most stars.
@@ -153,7 +163,7 @@ From round 2, each round begins with a card on the big screen and on every phone
 | 💨 Runaway Star | The ⭐ hops to a new space after every turn |
 | 📣 Mega Hype | Cheer & Jinx count double |
 | ⚔️ Duel Day | Landing on or next to another team starts a duel |
-| 😈 Grinch Night | Grinch spaces take 20% (Battle mode only) |
+| 😈 Mr Butler Night | Mr Butler spaces take 20% (Battle mode only) |
 
 The **last 3 rounds** pay double on the board. At the end, three **bonus stars** are revealed, and the team with the most Stars wins.
 
@@ -164,14 +174,14 @@ Each character has a small perk, so pupils play differently every time:
 | Character | Perk |
 |---|---|
 | 🐧 Pip the Penguin | 30% chance to dodge raids |
-| 🧝 Jingle the Elf | Shields block two raids |
+| 🧝 Jingle the Elf | Firewalls block two raids |
 | 🦌 Dash the Reindeer | +15% from presents |
-| ⛄ Frosty | The Grinch takes half |
+| ⛄ Frosty | Mr Butler takes half |
 | 🦊 Ember the Fox | Raids steal 25% |
 | 🦉 Hoot the Owl | Streaks pay almost double |
 | 🎅 Little Nick | Team gifts 50% bigger |
 | 🐿️ Nutmeg the Squirrel | More jackpots |
-| 🤖 Bolt the Toy Robot | No coal, fewer Grinches |
+| 🤖 Bolt the Toy Robot | No coal, fewer Butlers |
 
 ## The 30 team minigames
 
@@ -182,11 +192,11 @@ Each character has a small perk, so pupils play differently every time:
 | 🚦 Freeze! | Tap on green, freeze on red |
 | 🔴 Hot Bauble | Tap together to pass it on before it pops |
 | 🎁 Present Drop | Wait for green, then grab |
-| 😈 Grinch Attack | The whole class works together |
+| 😈 Mr Butler Attack | The whole class works together |
 | 🔔 Jingle Bell Rhythm | Tap in time with the bells |
-| 🔨 Whack-a-Grinch | Bop the Grinches, not the snowmen |
+| 🔨 Whack-a-Butler | Bop the Butlers, not the snowmen |
 | ❄️ Snowflake Catch | Catch snowflakes, avoid coal |
-| 🎅 Santa Says | Only tap when Santa says |
+| 🎅 Mr Glass Says | Only tap when Mr Glass says |
 | 💡 Fairy Light Memory | Repeat the growing light pattern |
 | 🧠 Brain Blitz | Rapid-fire puzzles |
 | 🦌 Reindeer Reflex | Fastest reactions over five rounds |
@@ -223,7 +233,7 @@ Everyone in a game plays the same sequence, so it's fair, and teams win on their
 
 ## Accessibility
 
-- Works on phones, tablets, Chromebooks and PCs, with full keyboard play: 1–4 answer, Space taps, 1–9 for Whack-a-Grinch.
+- Works on phones, tablets, Chromebooks and PCs, with full keyboard play: 1–4 answer, Space taps, 1–9 for Whack-a-Butler.
 - Each pupil's ⚙️ menu has text size, Calm mode (no animations or reflex games), easy-read spacing and sound on/off.
 - Answers use colour plus shape plus letter.
 - Screen readers get announcements, and the game respects "reduce motion".
