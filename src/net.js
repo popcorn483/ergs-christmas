@@ -54,6 +54,7 @@
       { name: 'Google Firebase scripts (gstatic.com)', url: FB_APP[0], need: 'fb-lib' },
     ];
     if (fb) list.push({ name: 'Your Firebase database', url: String(fb).replace(/\/$/, '') + '/.json?shallow=true', need: 'fb' });
+    else list.push({ name: 'Firebase databases (firebaseio.com)', url: 'https://ergs-showdown-check.firebaseio.com/.json', need: 'fb' }, { name: 'Firebase databases (firebasedatabase.app)', url: 'https://ergs-showdown-check.europe-west1.firebasedatabase.app/.json', need: 'fb' });
     return Promise.all(list.map(function (c) { return probe(c.url).then(function (ok) { c.ok = ok; return c; }); }));
   }
 
