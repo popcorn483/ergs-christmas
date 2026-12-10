@@ -17,9 +17,13 @@
 /* ==================== SETTINGS YOU CAN EDIT ====================
    1. School network mode (recommended on C2k): paste your Firebase web config below,
       e.g. window.ERGS_FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", databaseURL: "https://....firebasedatabase.app", projectId: "..." };
-      Leave as null to use direct peer-to-peer connections (no set-up needed).
+      Set to null to use direct peer-to-peer connections instead (C2k blocks those).
    2. School name shown on screens.                                                     */
-window.ERGS_FIREBASE_CONFIG = window.ERGS_FIREBASE_CONFIG || null;
+window.ERGS_FIREBASE_CONFIG = window.ERGS_FIREBASE_CONFIG || {
+  /* ergs-showdown Firebase project (Realtime Database in Belgium). The game only needs these two; no sign-in is used. */
+  databaseURL: 'https://ergs-showdown-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'ergs-showdown',
+};
 window.ERGS_SCHOOL_NAME = window.ERGS_SCHOOL_NAME || 'Enniskillen Royal Grammar School';
 </script>
 <style>

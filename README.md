@@ -230,28 +230,15 @@ Everyone in a game plays the same sequence, so it's fair, and teams win on their
 
 ## Connections and the C2k network
 
-By default, devices connect directly to the teacher's PC (peer-to-peer). **Test with two phones first**: one on school Wi-Fi and one on mobile data.
+The game connects everyone through its own **Firebase Realtime Database** (the free *ergs-showdown* project, hosted in Belgium). This works on C2k: the school filter blocks direct device-to-device links (0.peerjs.com), but lets Firebase through, and Firebase switches to ordinary web requests by itself if live connections are blocked.
 
-If the school network blocks it, switch on **school network mode** with a free Firebase project:
+- The database only accepts game rooms with 6-digit codes. Nothing else can be stored, and there are no accounts or passwords.
+- Rooms are deleted when the teacher ends the game. A room from a tab that was just closed stays as a few kilobytes of data. The free plan allows 1 GB, so this doesn't need clearing.
+- To use direct peer-to-peer connections instead (for example, at home), add `?net=peer` to the link.
 
-1. In the Firebase console, create a project, then **Build → Realtime Database → Create database**.
-2. Under **Rules**, paste the following and publish:
-   ```json
-   { "rules": { "ergsxmas": { "$code": { ".read": true, ".write": true } } } }
-   ```
-3. Under **Project settings → Web app**, copy the config.
-4. In `index.html`, near the top, set `window.ERGS_FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", databaseURL: "https://....firebasedatabase.app", projectId: "..." };`. Commit the file.
+### If the game room won't open
 
-The setup screen shows which connection type is in use.
-
-### If the game room won't open on a school computer
-
-If **Open the game room** fails, the set-up screen shows a **🔌 Connection check** listing which services this computer can reach:
-
-- **Connection code** is built into the game itself, so the web filter can't block it.
-- **Game link server (0.peerjs.com)** connects pupils' devices to yours. It's a live service, so it can't be built in.
-
-If the link server is marked ❌, the school's web filter is blocking it. Ask your C2k or IT contact to allow **0.peerjs.com**, or set up school network mode (Firebase) above. In the meantime you can host from a laptop or phone on another connection, such as a mobile hotspot, and put that screen on the projector.
+If **Open the game room** fails, the set-up screen shows a **🔌 Connection check** listing which services this computer can reach. The ones that matter are **Google Firebase scripts (gstatic.com)** and **Your Firebase database**. If either shows ❌, ask your C2k or IT contact to allow them. In the meantime you can host from a laptop or phone on a mobile hotspot and put that screen on the projector.
 
 ## Testing
 
