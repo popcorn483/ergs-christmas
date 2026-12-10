@@ -548,7 +548,7 @@
   }
 
   function renderHeader() {
-    const v = PL.view, h = $('#phead'); if (!h || !v || !v.me) { if (h) h.innerHTML = ''; return; }
+    const v = PL.view, h = $('#phead'); if (!h || !v || !v.me) { if (h) { h.innerHTML = ''; delete h.dataset.ready; } return; }
     const t = teamDef(v.me.team);
     if (!h.dataset.ready) {
       h.innerHTML = '<span class="teamchip" id="h-team"></span><span class="stash" id="h-stash" aria-live="off"></span><span class="mods" id="h-mods"></span><span class="badge timer" id="h-timer" aria-label="Time left"></span><button class="iconbtn" id="gear" type="button" aria-label="Settings">⚙️</button>';
@@ -1761,6 +1761,7 @@
     if (H) teardownHost();
     const s = Object.assign({}, DEFAULT_SETTINGS, load('ergsxmas-settings', {}));
     s.types = Object.assign({}, DEFAULT_SETTINGS.types, s.types || {});
+    s.mode = 'party'; // set-up always opens on the Party Board (the other modes are one click away)
     if (!s.dtTopic) { s.dtTopic = true; if (Array.isArray(s.cats) && s.cats.indexOf('dt') === -1) s.cats = s.cats.concat('dt'); } // Digital Technology questions on for everyone once
     const saved = load('ergsxmas-host', null);
     let resumeHtml = '';
@@ -1969,6 +1970,7 @@
     if (t - h.lastFlush >= 150) {
       h.lastFlush = t;
       const out = g.flush();
+      if (h.net.publish) h.net.publish(g.common()); // Firebase: shared data goes out once, not once per pupil
       Object.keys(out).forEach(function (pid) { h.net.send(pid, out[pid]); });
     }
     if (t - h.lastSave > 2000) { h.lastSave = t; save('ergsxmas-host', { code: h.code, state: g.serialize() }); }

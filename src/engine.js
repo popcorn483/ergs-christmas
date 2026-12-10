@@ -1521,7 +1521,7 @@
       event: this.eventView(pid),
     });
     if (this.isParty() && this.phase === 'play') v.starCost = this.starCost(p.team);
-    if (p.pending && p.pending.kind === 'raid') v.targets = this.raidTargets(p);
+    if (p.pending && p.pending.kind === 'raid') v.targets = p.pending.targets || (p.pending.targets = this.raidTargets(p)); // list fixed when the raid opens, so it isn't resent on every score change
     if (this.phase === 'lobby' || this.phase === 'countdown') v.teammates = this.teamMembers(p.team).map(function (m) { return { name: m.name, char: m.char }; });
     if (this.phase === 'ended' && this.results) {
       v.results = { teams: this.results.teams, party: this.results.party, series: this.results.series || null, bonus: this.results.bonus, awards: this.results.awards.map(function (a) { return { emoji: a.emoji, title: a.title, name: a.name, char: a.char, team: a.team, value: a.value, mine: a.pid === pid }; }),

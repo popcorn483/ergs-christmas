@@ -207,16 +207,41 @@
             const v = s.val(); gone[s.key] = null;
             try { const d = JSON.parse(v.j); if (d && typeof d.pid === 'string') h.onMsg(d.pid, d.m); } catch (e) { /* ignore bad packet */ }
           });
-          const last = {}, busy = {}, queued = {};
-          function push(pid, j) {
-            if (busy[pid]) { queued[pid] = j; return; }
-            if (last[pid] === j) return;
-            busy[pid] = true; last[pid] = j;
-            ref.child('out/' + pid).set({ j: j }).then(done, done);
-            function done() { busy[pid] = false; const q = queued[pid]; if (q !== undefined) { delete queued[pid]; push(pid, q); } }
+          // Shared screen data (phase, teams, clock, board…) is published ONCE to 'pub'; each pupil's node 'o/<pid>' only holds
+          // the parts of their view that differ from it. Values are JSON strings per key, and only changed keys are sent.
+          // Everything that changed goes out as ONE multi-path write, with at most one write in flight and at most ~4 a
+          // second: on C2k Firebase falls back to long-polling, where every separate write costs a slow round trip.
+          const MIN_GAP = 250;
+          const want = {}, sent = {}, fresh = {};   // want/sent: node -> {key: json};  fresh: nodes never written yet
+          let busy = false, at = 0, timer = 0, pubVals = {};
+          function pump() {
+            if (busy) return;
+            const wait = MIN_GAP - (Date.now() - at); if (wait > 0) { if (!timer) timer = setTimeout(function () { timer = 0; pump(); }, wait); return; }
+            const d = {}; let n = 0;
+            Object.keys(want).forEach(function (node) {
+              const w = want[node], was = sent[node];
+              if (!was || fresh[node]) { d[node] = Object.keys(w).length ? w : null; n++; delete fresh[node]; }  // first write replaces the node
+              else {
+                Object.keys(w).forEach(function (k) { if (was[k] !== w[k]) { d[node + '/' + k] = w[k]; n++; } });
+                Object.keys(was).forEach(function (k) { if (!(k in w)) { d[node + '/' + k] = null; n++; } });
+              }
+              sent[node] = w;
+            });
+            if (!n) return;
+            busy = true; at = Date.now();
+            const done = function () { busy = false; pump(); };
+            ref.update(d).then(done, done);
           }
+          function enc(o) { const r = {}; Object.keys(o).forEach(function (k) { if (o[k] !== undefined && /^[A-Za-z0-9_]+$/.test(k)) r[k] = JSON.stringify(o[k]); }); return r; }
           return {
-            send: function (pid, m) { if (/^[A-Za-z0-9_-]{4,40}$/.test(pid)) push(pid, JSON.stringify(m)); },
+            publish: function (common) { pubVals = enc(common); if (!want.pub) fresh.pub = true; want.pub = pubVals; pump(); },
+            send: function (pid, m) {
+              if (!/^[A-Za-z0-9_-]{4,40}$/.test(pid)) return;
+              const all = enc(m), mine = {};
+              Object.keys(all).forEach(function (k) { if (all[k] !== pubVals[k]) mine[k] = all[k]; });
+              const node = 'o/' + pid; if (!want[node]) fresh[node] = true;
+              want[node] = mine; pump();
+            },
             close: function () { clearInterval(sweep); ref.child('in').off(); ref.remove(); },
           };
         });
@@ -229,13 +254,18 @@
         return ref.child('meta').once('value').then(function (s) {
           if (!s.exists()) { h.onStatus('notfound'); return { send: function () {}, close: function () {} }; }
           db.ref('.info/connected').on('value', function (c) { h.onStatus(c.val() ? 'connected' : 'reconnecting'); });
-          ref.child('out/' + pid).on('value', function (o) { const v = o.val(); if (v && v.j) { try { h.onMsg(JSON.parse(v.j)); } catch (e) { /* ignore */ } } });
+          // a pupil's view = shared 'pub' + their own 'o/<pid>' (only what differs); values are JSON strings per key
+          let pubV = null, myV = null; const cache = {};
+          function dec(raw) { const r = {}; if (raw) Object.keys(raw).forEach(function (k) { const j = raw[k]; if (typeof j !== 'string') return; if (cache[k] && cache[k].j === j) r[k] = cache[k].v; else { try { const v = JSON.parse(j); cache[k] = { j: j, v: v }; r[k] = v; } catch (e) { /* ignore */ } } }); return r; }
+          let due = 0; function emit() { if (due) return; due = setTimeout(function () { due = 0; if (myV && ((pubV && pubV.phase && myV.me) || myV.phase === 'kicked' || myV.phase === 'rejected')) h.onMsg(Object.assign({}, pubV || {}, myV)); }, 0); } // shared + personal arriving together = one redraw
+          ref.child('pub').on('value', function (o) { pubV = o.exists() ? dec(o.val()) : null; emit(); });
+          ref.child('o/' + pid).on('value', function (o) { myV = o.exists() ? dec(o.val()) : null; emit(); });
           // the teacher closed this room (New game): tell the pupil instead of leaving them on the old screen
           const onMeta = function (m) { if (!m.exists()) h.onStatus('closed'); };
           ref.child('meta').on('value', onMeta);
           return {
             send: function (m) { ref.child('in').push({ j: JSON.stringify({ pid: pid, m: m }) }); },
-            close: function () { ref.child('out/' + pid).off(); ref.child('meta').off('value', onMeta); },
+            close: function () { ref.child('o/' + pid).off(); ref.child('pub').off(); ref.child('meta').off('value', onMeta); },
           };
         });
       });

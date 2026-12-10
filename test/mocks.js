@@ -49,32 +49,50 @@
   const K = p => 'fb:' + p;
   const listeners = [];
   function snap(path, val) { return { key: path.split('/').pop(), val: () => val, exists: () => val !== null && val !== undefined, ref: makeRef(path) }; }
-  function read(path) { const v = localStorage.getItem(K(path)); if (v !== null) return JSON.parse(v); const kids = {}; let any = false; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K(path) + '/')) { any = true; } } return any ? kids : null; }
+  // nodes are stored as leaves ("fb:a/b/c" -> JSON), so set/update/remove behave like the real tree
+  function keysUnder(path) { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === K(path) || k.startsWith(K(path) + '/')) ks.push(k); } return ks; }
+  function wipe(path) { keysUnder(path).forEach(k => localStorage.removeItem(k)); }
+  function write(path, v) { wipe(path); if (v === null || v === undefined) return; if (typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(k => write(path + '/' + k, v[k])); else localStorage.setItem(K(path), JSON.stringify(v)); }
+  function read(path) {
+    const leaf = localStorage.getItem(K(path)); if (leaf !== null) return JSON.parse(leaf);
+    const ks = keysUnder(path).filter(k => k !== K(path)); if (!ks.length) return null;
+    const root = {}; ks.forEach(k => { const parts = k.slice(K(path).length + 1).split('/'); let o = root; parts.slice(0, -1).forEach(p => { o = o[p] = (o[p] && typeof o[p] === 'object') ? o[p] : {}; }); o[parts[parts.length - 1]] = JSON.parse(localStorage.getItem(k)); });
+    return root;
+  }
   function fire(path) { listeners.forEach(l => l.check(path)); }
   let pushN = 0;
+  // optional slow-network emulation: window.__FB_BW = bytes per second this device can send (writes queue up in order)
+  let slowQ = Promise.resolve();
+  function slow(bytes, apply) {
+    if (!window.__FB_BW) { apply(); return Promise.resolve(); }
+    const p = slowQ.then(() => new Promise(r => setTimeout(() => { apply(); r(); }, 60 + bytes / window.__FB_BW * 1000)));
+    slowQ = p; window.__fbQueued = (window.__fbQueued || 0) + 1; p.then(() => window.__fbQueued--);
+    return p;
+  }
   function makeRef(path) {
     return {
+      key: path.split('/').pop(),
       child: c => makeRef(path + '/' + c),
-      set: v => { localStorage.setItem(K(path), JSON.stringify(JSON.parse(JSON.stringify(v)))); fire(path); return Promise.resolve(); },
-      push: v => { const id = Date.now().toString(36) + (pushN++).toString(36) + Math.random().toString(36).slice(2, 6); return makeRef(path + '/' + id).set(v); },
-      remove: () => { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === K(path) || k.startsWith(K(path) + '/')) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); return Promise.resolve(); },
-      update: obj => { Object.keys(obj).forEach(k => { if (obj[k] === null) makeRef(path + '/' + k).remove(); else makeRef(path + '/' + k).set(obj[k]); }); return Promise.resolve(); },
+      set: v => { const j = JSON.stringify(v); window.__fbBytes = (window.__fbBytes || 0) + j.length; return slow(j.length, () => { write(path, JSON.parse(j)); fire(path); }); },
+      push: v => { const id = Date.now().toString(36) + (pushN++).toString(36).padStart(4, '0') + Math.random().toString(36).slice(2, 6); return makeRef(path + '/' + id).set(v); },
+      remove: () => { wipe(path); fire(path); return Promise.resolve(); },
+      update: obj => { const j = JSON.stringify(obj); window.__fbBytes = (window.__fbBytes || 0) + j.length; return slow(j.length, () => { const o = JSON.parse(j); Object.keys(o).forEach(k => write(path + '/' + k, o[k])); fire(path); }); },
       once: (ev) => Promise.resolve(snap(path, read(path))),
       on: (ev, cb) => {
         if (path === '.info/connected') { cb(snap(path, true)); return; }
         if (ev === 'child_added') {
           const seen = new Set();
-          const scan = () => { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K(path) + '/') && k.slice(K(path).length + 1).indexOf('/') === -1) ks.push(k); } ks.sort().forEach(k => { if (!seen.has(k)) { seen.add(k); const v = localStorage.getItem(k); if (v !== null) cb(snap(k.slice(3), JSON.parse(v))); } }); };
-          const l = { path, ev, check: () => scan() }; listeners.push(l); scan();
+          const scan = () => { const names = new Set(); keysUnder(path).forEach(k => { if (k !== K(path)) names.add(k.slice(K(path).length + 1).split('/')[0]); }); [...names].sort().forEach(n => { if (!seen.has(n)) { seen.add(n); const v = read(path + '/' + n); if (v !== null) cb(snap(path + '/' + n, v)); } }); };
+          const l = { path, ev, cb, check: () => scan() }; listeners.push(l); scan();
         } else {
           let last;
-          const l = { path, ev, check: () => { const v = localStorage.getItem(K(path)); if (v !== last) { last = v; cb(snap(path, v === null ? null : JSON.parse(v))); } } }; listeners.push(l); l.check();
+          const l = { path, ev, cb, check: () => { const v = JSON.stringify(read(path)); if (v !== last) { last = v; cb(snap(path, read(path))); } } }; listeners.push(l); l.check();
         }
       },
-      off: () => { for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i].path === path) listeners.splice(i, 1); },
+      off: (ev, fn) => { for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i].path === path && (!fn || listeners[i].cb === fn)) listeners.splice(i, 1); },
     };
   }
-  addEventListener('storage', e => { if (e.key && e.key.startsWith('fb:')) listeners.forEach(l => l.check()); });
+  let pend = 0; addEventListener('storage', e => { if (e.key && e.key.startsWith('fb:') && !pend) pend = setTimeout(() => { pend = 0; listeners.forEach(l => l.check()); }, 40); }); // a write lands as a whole, like the real database
   setInterval(() => listeners.forEach(l => l.check()), 300); // safety net
   window.firebase = { apps: [], initializeApp(cfg) { this.apps.push(cfg); return {}; }, database() { return { ref: p => makeRef(p) }; } };
   window.firebase.database.ServerValue = { TIMESTAMP: 0 };

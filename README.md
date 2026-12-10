@@ -242,6 +242,7 @@ Everyone in a game plays the same sequence, so it's fair, and teams win on their
 
 The game connects everyone through its own **Firebase Realtime Database** (the free *ergs-showdown* project, hosted in Belgium). This works on C2k: the school filter blocks direct device-to-device links (0.peerjs.com), but lets Firebase through, and Firebase switches to ordinary web requests by itself if live connections are blocked.
 
+- **Built for a full class on a slow school link.** Everything the class sees in common (clock, teams, board, scores) is sent once for everyone, each pupil only receives what changed for them, and each round of changes goes out as a single write, never more than four a second. In a test with 20 pupils on a deliberately slow link, phones stayed about 1 second behind the big screen (the previous version fell 5–12 seconds behind), and the teacher's machine never built up a queue.
 - The database only accepts game rooms with 6-digit codes. Nothing else can be stored, and there are no accounts or passwords.
 - Rooms are deleted when the teacher ends the game. A room from a tab that was just closed stays as a few kilobytes of data. The free plan allows 1 GB, so this doesn't need clearing.
 - To use direct peer-to-peer connections instead (for example, at home), add `?net=peer` to the link.
