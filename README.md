@@ -99,13 +99,13 @@ Pupils can join at any point. They land on the smallest team with a fair share o
   - The **name filter** catches swearing, slurs, sectarian terms, innuendo and joke names (Mike Hunt, Hugh Jass, "deez nuts", 69/420…), plus disguised spellings: 1337-speak, spaced-out letters, stretched letters, look-alike letters and backwards words. Blocked names are swapped automatically.
   - **Extra words to block** lets you add your own, such as staff nicknames.
   - **🎲 Lock one pupil to a random name:** if someone slips something past the filter, press 🎲 on their chip (lobby or 👥 Teams). Only they get a random name (the button turns to 🔒), everyone else keeps typing, and rejoining with the same name gets a random one again.
-  - **😇 Cheeky name:** for pupils trying to be funny. Pick a playful suggestion ("Sir Behaves-a-Lot", "Reformed Grinch", "Lump of Coal"…), shuffle for more, or type your own. It's locked (no rerolls) and follows them if they rejoin.
+  - **😇 Cheeky name:** for pupils trying to be funny. Pick a playful suggestion ("Sir Behaves-a-Lot", "Reformed Butler", "Lump of Coal"…), shuffle for more, or type your own. It's locked (no rerolls) and follows them if they rejoin.
 - **Big-screen graphics**
   - ✨ **3D map** (the default): a Mario Party-style world. The path winds through four areas, each board has its own path shape and colours, and the camera follows each team's move.
     - 🏫 **ERGS Village:** the school beside START, snowy houses, lamp posts, a Christmas market, a turning Ferris wheel and a rugby pitch.
     - ⛸️ **Lough Erne Ice:** wooden boardwalks over the frozen lough with skating penguins, Enniskillen Castle's Watergate on the shore, and Devenish round tower and sailing boats out on the water.
     - 🏔️ **Cuilcagh Peak:** the path climbs stone terraces up the mountain, past a log cabin and Cole's Monument.
-    - 🎅 **Santa's Workshop** with a toy train circling its track, candy canes and giant presents. This area is 🚂 North Pole Station on the North Pole Express board and 😈 Mr Butler's Office on Mr Butler's Lair.
+    - 🎅 **Mr Glass's Workshop** with a toy train circling its track, candy canes and giant presents. This area is 🚂 North Pole Station on the North Pole Express board and 😈 Mr Butler's Office on Mr Butler's Lair.
     - A giant twinkling tree stands on the hill in the middle. Pawns hop between spaces, climb and descend the mountain, and celebrate stars and duels.
   - It's lit like a moonlit Christmas night:
     - a starry sky with a slow aurora and the moon;
