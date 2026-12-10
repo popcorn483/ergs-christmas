@@ -48,7 +48,7 @@
   // ---------- Firebase RTDB (paths stored as localStorage keys "fb:<path>") ----------
   const K = p => 'fb:' + p;
   const listeners = [];
-  function snap(path, val) { return { val: () => val, exists: () => val !== null && val !== undefined, ref: makeRef(path) }; }
+  function snap(path, val) { return { key: path.split('/').pop(), val: () => val, exists: () => val !== null && val !== undefined, ref: makeRef(path) }; }
   function read(path) { const v = localStorage.getItem(K(path)); if (v !== null) return JSON.parse(v); const kids = {}; let any = false; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(K(path) + '/')) { any = true; } } return any ? kids : null; }
   function fire(path) { listeners.forEach(l => l.check(path)); }
   let pushN = 0;
@@ -58,6 +58,7 @@
       set: v => { localStorage.setItem(K(path), JSON.stringify(JSON.parse(JSON.stringify(v)))); fire(path); return Promise.resolve(); },
       push: v => { const id = Date.now().toString(36) + (pushN++).toString(36) + Math.random().toString(36).slice(2, 6); return makeRef(path + '/' + id).set(v); },
       remove: () => { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === K(path) || k.startsWith(K(path) + '/')) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); return Promise.resolve(); },
+      update: obj => { Object.keys(obj).forEach(k => { if (obj[k] === null) makeRef(path + '/' + k).remove(); else makeRef(path + '/' + k).set(obj[k]); }); return Promise.resolve(); },
       once: (ev) => Promise.resolve(snap(path, read(path))),
       on: (ev, cb) => {
         if (path === '.info/connected') { cb(snap(path, true)); return; }

@@ -58,7 +58,7 @@
     runner: { name: 'Sleigh Surfers!', emoji: '🛷', blurb: 'Swipe left and right to switch lanes, up to jump. Grab the coins, dodge the blocks!', live: 25000, scored: 80 },
     blast: { name: 'Present Blast!', emoji: '🧩', blurb: 'Fit the pieces on the grid. Fill whole rows or columns to blast them away!', live: 35000, scored: 120 },
     flappy: { name: 'Flappy Robin!', emoji: '🐦', blurb: 'Tap to flap. Fly through the gaps between the chimneys!', live: 25000, scored: 30 },
-    crossy: { name: 'Crossy Reindeer!', emoji: '🦌', blurb: 'Hop forward across the busy lanes. How far can you get?', live: 25000, scored: 60 },
+    crossy: { name: 'Crossy Reindeer!', emoji: '🦌', blurb: 'Hop across the busy lanes — time it right, getting run over costs points!', live: 25000, scored: 30 },
     merge: { name: 'Snowball 2048!', emoji: '🔢', blurb: 'Swipe to slide the tiles. Matching numbers merge into bigger ones!', live: 30000, scored: 80 },
     slice: { name: 'Bauble Slice!', emoji: '🔪', blurb: 'Swipe through everything that flies up — but never slice the bombs!', live: 22000, scored: 60 },
     keys: { name: 'Carol Keys!', emoji: '🎹', blurb: 'Play Jingle Bells! Tap each key as its bell reaches the line.', live: 22000, scored: 80 },

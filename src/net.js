@@ -199,13 +199,25 @@
           if (v && v.hostId && v.hostId !== h.hostId && Date.now() - (v.at || 0) < 3 * 3600 * 1000) throw new Error('CODE_TAKEN');
           return ref.child('meta').set({ at: Date.now(), hostId: h.hostId || 'host' });
         }).then(function () {
+          // Pupils' messages are cleared in one batch a second (not one write per tap), and each pupil has at most one
+          // update in flight: a newer one replaces any that is still waiting. On C2k Firebase falls back to slow
+          // long-polling, and without this a backlog builds up until new joins sit behind it ("stuck on loading").
+          let gone = {}, sweep = setInterval(function () { const g = gone; gone = {}; if (Object.keys(g).length) ref.child('in').update(g); }, 1000);
           ref.child('in').on('child_added', function (s) {
-            const v = s.val(); s.ref.remove();
+            const v = s.val(); gone[s.key] = null;
             try { const d = JSON.parse(v.j); if (d && typeof d.pid === 'string') h.onMsg(d.pid, d.m); } catch (e) { /* ignore bad packet */ }
           });
+          const last = {}, busy = {}, queued = {};
+          function push(pid, j) {
+            if (busy[pid]) { queued[pid] = j; return; }
+            if (last[pid] === j) return;
+            busy[pid] = true; last[pid] = j;
+            ref.child('out/' + pid).set({ j: j }).then(done, done);
+            function done() { busy[pid] = false; const q = queued[pid]; if (q !== undefined) { delete queued[pid]; push(pid, q); } }
+          }
           return {
-            send: function (pid, m) { if (/^[A-Za-z0-9_-]{4,40}$/.test(pid)) ref.child('out/' + pid).set({ j: JSON.stringify(m) }); },
-            close: function () { ref.child('in').off(); ref.remove(); },
+            send: function (pid, m) { if (/^[A-Za-z0-9_-]{4,40}$/.test(pid)) push(pid, JSON.stringify(m)); },
+            close: function () { clearInterval(sweep); ref.child('in').off(); ref.remove(); },
           };
         });
       });
@@ -218,9 +230,12 @@
           if (!s.exists()) { h.onStatus('notfound'); return { send: function () {}, close: function () {} }; }
           db.ref('.info/connected').on('value', function (c) { h.onStatus(c.val() ? 'connected' : 'reconnecting'); });
           ref.child('out/' + pid).on('value', function (o) { const v = o.val(); if (v && v.j) { try { h.onMsg(JSON.parse(v.j)); } catch (e) { /* ignore */ } } });
+          // the teacher closed this room (New game): tell the pupil instead of leaving them on the old screen
+          const onMeta = function (m) { if (!m.exists()) h.onStatus('closed'); };
+          ref.child('meta').on('value', onMeta);
           return {
             send: function (m) { ref.child('in').push({ j: JSON.stringify({ pid: pid, m: m }) }); },
-            close: function () { ref.child('out/' + pid).off(); },
+            close: function () { ref.child('out/' + pid).off(); ref.child('meta').off('value', onMeta); },
           };
         });
       });

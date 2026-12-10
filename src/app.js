@@ -452,6 +452,7 @@
     PL.status = s;
     if (s === 'connected' && prevStatus !== 'connected' && PL.net) PL.net.send({ t: 'hello', name: PL.name }); // re-register straight after a reconnect
     if (s === 'notfound' && !PL.view) { const c = PL.code; teardownPlayer(); renderHome('No game found with code ' + c + '. Check the code on the big screen.'); return; }
+    if (s === 'closed') { const c = PL.code; teardownPlayer(); renderHome('Game ' + c + ' has finished. Enter the new code from the big screen to join the next game.'); return; }
     if (s.indexOf('error:') === 0) { teardownPlayer(); renderHome(s.slice(6)); return; }
     const bar = $('#connbar');
     if (bar) { bar.classList.toggle('hide', s === 'connected' || !PL.view); bar.textContent = s === 'reconnecting' ? 'Reconnecting… keep this page open' : 'Connecting…'; }
@@ -1482,7 +1483,7 @@
         runner: { christmas: '🛷', winter: '🏂', spring: '🐰', summer: '🏄', autumn: '🛴', halloween: '🧹' }[S.id] || '🛷',
         flappy: { christmas: '🐦', winter: '🐦', spring: '🐥', summer: '🕊️', autumn: '🦉', halloween: '🦇' }[S.id] || '🐦',
         crossy: { christmas: '🦌', winter: '🐕', spring: '🐑', summer: '🦀', autumn: '🦔', halloween: '🐈' }[S.id] || '🦌' };
-      const hint = { runner: 'Swipe ⬅️ ➡️ to change lane, ⬆️ to jump. Collect ' + S.coin[0] + ', dodge the blocks!', flappy: 'Tap (or Space) to fly up. Fly through the gaps!', crossy: 'Hop ⬆️ forward and ⬅️ ➡️ sideways. Don’t get run over!', slice: 'Swipe through the ' + S.box[0] + ' to slice them. Avoid the 💣!' }[e.type];
+      const hint = { runner: 'Swipe ⬅️ ➡️ to change lane, ⬆️ to jump. Collect ' + S.coin[0] + ', dodge the blocks!', flappy: 'Tap (or Space) to fly up. Fly through the gaps!', crossy: 'Hop ⬆️ forward and ⬅️ ➡️ sideways. Time your hops — getting run over costs 3 points!', slice: 'Swipe through the ' + S.box[0] + ' to slice them. Avoid the 💣!' }[e.type];
       m.innerHTML = head + '<p class="muted" style="margin:0">' + hint + '</p><canvas class="arcade gt" id="arc" aria-label="' + esc(info.name) + ' game area"></canvas>' +
         (e.type === 'runner' || e.type === 'crossy' ? '<div class="row" style="justify-content:center;gap:12px;width:100%"><button type="button" class="btn big gt" data-d="l" aria-label="Left">⬅️</button><button type="button" class="btn big gt" data-d="u" aria-label="' + (e.type === 'runner' ? 'Jump' : 'Forward') + '">⬆️</button><button type="button" class="btn big gt" data-d="r" aria-label="Right">➡️</button></div>' : '') +
         (e.type === 'flappy' ? '<button type="button" class="tapbtn gt" id="flapbtn" style="width:min(50vw,200px);height:min(50vw,200px)">FLAP!</button>' : '') + '</div>';
@@ -1569,15 +1570,20 @@
       } else if (e.type === 'crossy') {
         // rows of traffic; each new row reached scores
         const ROWS = 60, COLS = 7, cw = W / COLS, rh = cw;
-        const rows = []; for (let r = 0; r < ROWS; r++) { const safe = r % 4 === 0; rows.push({ safe: safe, dir: rng() < 0.5 ? 1 : -1, speed: 0.6 + rng() * 1.4, gap: 2 + Math.floor(rng() * 3), off: rng() * COLS, emo: safe ? '' : ['🛷', '🚗', '🚌', '🚜'][Math.floor(rng() * 4)] }); }
-        let pr = 0, pc = 3, best = 0, hop = -9999;
+        // traffic gets busier and faster the further you go
+        const rows = []; for (let r = 0; r < ROWS; r++) { const safe = r % 4 === 0; rows.push({ safe: safe, dir: rng() < 0.5 ? 1 : -1, speed: 0.7 + rng() * 1.1 + r * 0.03, gap: 2 + Math.floor(rng() * (r < 12 ? 3 : 2)), off: rng() * COLS, emo: safe ? '' : ['🛷', '🚗', '🚌', '🚜'][Math.floor(rng() * 4)] }); }
+        // a hop takes a moment (so mashing doesn't teleport you through traffic), and getting hit costs points and a short daze
+        const HOP_MS = 220, DAZE_MS = 800, HIT_COST = 3;
+        let pr = 0, pc = 3, best = 0, hop = -9999, hurt = -9999;
         act = { dir: function (d) {
-          if (!alive()) return;
-          if (d === 'u' || d === 'tap') pr = Math.min(ROWS - 1, pr + 1); else if (d === 'd') pr = Math.max(0, pr - 1); else if (d === 'l') pc = Math.max(0, pc - 1); else if (d === 'r') pc = Math.min(COLS - 1, pc + 1);
-          hop = T(); if (pr > best) { add(pr - best); best = pr; }
+          if (!alive()) return; const t = T();
+          if (t - hop < HOP_MS || t - hurt < DAZE_MS) return;
+          if (d === 'u' || d === 'tap') pr = Math.min(ROWS - 1, pr + 1); else if (d === 'd') pr = Math.max(0, pr - 1); else if (d === 'l') pc = Math.max(0, pc - 1); else if (d === 'r') pc = Math.min(COLS - 1, pc + 1); else return;
+          hop = t; if (pr > best) { add(pr - best); best = pr; }
         } };
-        let hurt = -9999;
         function carAt(row, now) { const R = rows[row]; if (R.safe) return null; const per = R.gap + 1, pos = (R.off + R.dir * now / 1000 * R.speed) % per; return (pos + per) % per; }
+        // test hook: is the next row clear for the next half-second?
+        if (window.__ERGS) window.__ERGS.crossy = { clear: function () { const r = pr + 1; if (r >= ROWS || rows[r].safe) return true; const per = rows[r].gap + 1; for (let dt = 0; dt <= 350; dt += 25) { const p0 = carAt(r, T() + dt); for (let c = -per; c < COLS + per; c += per) if (Math.abs(p0 + c - pc) < 0.9) return false; } return true; } };
         (function loop() {
           if (!alive()) return; const now = T(); tick();
           ctx.clearRect(0, 0, W, H);
@@ -1590,7 +1596,7 @@
               const per = R.gap + 1;
               for (let c = -per; c < COLS + per; c += per) { const pos = carAt(r, now) + c; const cx = pos * cw; ctx.save(); ctx.translate(cx + cw / 2, yy + rh / 2); if (R.dir < 0) ctx.scale(-1, 1); emoji(R.emo, 0, 0, rh * 0.75); ctx.restore(); }
               // hit test
-              if (r === pr) { for (let c = -per; c < COLS + per; c += per) { const pos = carAt(r, now) + c; if (Math.abs(pos - pc) < 0.7 && now - hurt > 900) { hurt = now; pr = Math.max(0, Math.floor((pr - 1) / 4) * 4); pop('Splat! Back to safety', false); Sfx.play('wrong'); } } }
+              if (r === pr) { for (let c = -per; c < COLS + per; c += per) { const pos = carAt(r, now) + c; if (Math.abs(pos - pc) < 0.7 && now - hurt > 900) { hurt = now; pr = Math.max(0, Math.floor((pr - 1) / 4) * 4); add(-HIT_COST); pop('Splat! −' + HIT_COST + ', back to safety', false); Sfx.play('wrong'); } } }
             } else if (r % 8 === 0) { emoji('🌲', cw * 0.5, yy + rh / 2, rh * 0.7); emoji('🌲', W - cw * 0.5, yy + rh / 2, rh * 0.7); }
           }
           const py = H - (pr - camRow + 1) * rh + rh / 2, hopY = Math.max(0, 1 - (now - hop) / 160) * 10;
@@ -1959,7 +1965,7 @@
     const h = H; if (!h) return;
     const g = h.game, t = Date.now();
     g.tick();
-    if (t - h.lastFull > 4000) { g.allDirty = true; h.lastFull = t; }
+    if (t - h.lastFull > (Net.mode() === 'firebase' ? 15000 : 4000)) { g.allDirty = true; h.lastFull = t; } // full refresh is lighter on Firebase
     if (t - h.lastFlush >= 150) {
       h.lastFlush = t;
       const out = g.flush();
