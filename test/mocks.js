@@ -101,6 +101,6 @@
   window.firebase = { apps: [], initializeApp(cfg) { this.apps.push(cfg); return {}; }, database() { return { ref: p => makeRef(p), goOffline() {}, goOnline() { connWatch.forEach(f => f()); } }; } };
   window.firebase.database.INTERNAL = { forceLongPolling() { longPoll = true; window.__fbLongPoll = true; connWatch.forEach(f => f()); } };
   const connWatch = [];
-  function isUp() { return !window.__FB_DOWN && (!window.__FB_WS_HANG || longPoll); }
+  function isUp() { return !window.__FB_DOWN && (!window.__FB_WS_HANG || longPoll || localStorage.getItem('firebase:previous_websocket_failure') === 'true' || localStorage.getItem('ergs.longpoll')); }
   window.firebase.database.ServerValue = { TIMESTAMP: 0 };
 })();

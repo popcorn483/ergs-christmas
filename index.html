@@ -4455,9 +4455,17 @@ module.exports = QRCode;
 
   // ---------------- FIREBASE ----------------
   const FireNet = {
+    longPoll: function () { try { return Date.now() - (+localStorage.getItem('ergs.longpoll') || 0) < 7 * 86400000; } catch (e) { return false; } },
     ensure: function () {
       if (root.firebase && root.firebase.database) return Promise.resolve();
-      return loadScript(FB_APP).then(function () { return loadScript(FB_DB); });
+      // On a device where the live (WebSocket) connection has hung before, hide WebSocket from Firebase while its code
+      // loads: it then uses long-polling only, which works on C2k. (The compat SDK has no forceLongPolling switch.)
+      const hide = FireNet.longPoll(), W = root.WebSocket, MW = root.MozWebSocket;
+      return loadScript(FB_APP).then(function () {
+        if (hide) { try { root.WebSocket = undefined; root.MozWebSocket = undefined; } catch (e) { /* ignore */ } }
+        return loadScript(FB_DB);
+      }).then(function (v) { if (hide) { root.WebSocket = W; root.MozWebSocket = MW; } return v; },
+               function (e) { if (hide) { root.WebSocket = W; root.MozWebSocket = MW; } throw e; });
     },
     db: function () {
       const fb = root.firebase;
@@ -4468,10 +4476,8 @@ module.exports = QRCode;
     // instead of refusing it. So: give it 5 s, then switch to long-polling (which works on C2k) and remember that on this
     // device for a week; if there's still no connection after 20 s, fail with a clear message instead of waiting forever.
     connect: function () {
+      const lp = FireNet.longPoll();
       return FireNet.ensure().then(function () {
-        const fb = root.firebase, I = fb.database && fb.database.INTERNAL;
-        let lp = false; try { lp = Date.now() - (+localStorage.getItem('ergs.longpoll') || 0) < 7 * 86400000; } catch (e) { /* ignore */ }
-        if (lp && I && I.forceLongPolling) I.forceLongPolling();
         const db = FireNet.db();
         function up(ms) {
           return new Promise(function (res) {
@@ -4485,9 +4491,10 @@ module.exports = QRCode;
         const FAIL = 'NET_BLOCKED: couldn\'t reach the game database (Firebase) within 20 seconds. The school network may be slow or blocking it right now — press the button to try again.';
         return up(lp ? 20000 : 5000).then(function (ok) {
           if (ok) return db;
-          if (lp || !(I && I.forceLongPolling)) throw new Error(FAIL);
-          try { localStorage.setItem('ergs.longpoll', String(Date.now())); } catch (e) { /* ignore */ }
-          I.forceLongPolling();
+          if (lp) throw new Error(FAIL);
+          // Remember for next time on this device, and tell Firebase its WebSocket failed here (its own flag), then
+          // reconnect: it starts with long-polling instead.
+          try { localStorage.setItem('ergs.longpoll', String(Date.now())); localStorage.setItem('firebase:previous_websocket_failure', 'true'); } catch (e) { /* ignore */ }
           try { db.goOffline(); db.goOnline(); } catch (e) { /* ignore */ }
           return up(15000).then(function (ok2) { if (ok2) return db; throw new Error(FAIL); });
         });
