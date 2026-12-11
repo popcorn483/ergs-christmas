@@ -474,7 +474,7 @@
     if (v.season) useSeason(v.season);
     applyTheme(themeFor(v.theme, v.season || SEASON.id));
     const t = nowMs();
-    PL.recvAt = t;
+    PL.recvAt = t; healMark(v);
     if (first) {
       PL.seenReveal = v.reveal ? v.reveal.id : -1;
       PL.lastToast = (v.toasts || []).reduce(function (m, x) { return Math.max(m, x.id); }, -1);
@@ -1976,7 +1976,7 @@
     if (t - h.lastFlush >= 150) {
       h.lastFlush = t;
       const out = g.flush();
-      if (h.net.publish) h.net.publish(g.common()); // Firebase: shared data goes out once, not once per pupil
+      if (h.net.publish) h.net.publish(Object.assign(g.common(), { hb: Math.floor(t / 2500) })); // Firebase: shared data goes out once; hb = 'still here' heartbeat for pupils' watchdog
       Object.keys(out).forEach(function (pid) { h.net.send(pid, out[pid]); });
     }
     if (t - h.lastSave > 2000) { h.lastSave = t; save('ergsxmas-host', { code: h.code, state: g.serialize() }); }
@@ -2519,6 +2519,52 @@
   Sfx.on = prefs.sound === true;
   applyPrefs();
   const params = new URLSearchParams(location.search);
+  // ----- pupils' self-healing: a phone must never sit on a broken or frozen screen -----
+  // The big screen sends something at least every few seconds (heartbeat / backstop refresh). If a phone hears nothing:
+  //   10 s → "Reconnecting…" bar;  14 s → reconnect (rejoin the same game as the same pupil);
+  //   35 s → reload the page, which rejoins automatically (at most once every 2 minutes, so no reload loops).
+  // Script errors on the pupil's screen: redraw it; if errors keep coming, reload and rejoin.
+  // They may miss part of a round, but they are always back for the next one.
+  const HEAL = { code: null, lastOk: 0, softAt: 0, errors: [] };
+  // Only real, fresh news counts as healthy: on Firebase the heartbeat must have moved on (a reconnect can hand back an
+  // old saved copy of the game); on direct links any message is fresh.
+  function healMark(v) {
+    if (!PL) return;
+    if (HEAL.code !== PL.code) { HEAL.code = PL.code; HEAL.softAt = 0; HEAL.hb = null; }
+    if (v && v.hb !== undefined) { if (v.hb === HEAL.hb) return; HEAL.hb = v.hb; }
+    HEAL.lastOk = nowMs();
+  }
+  function canReload() { let at = 0; try { at = +sessionStorage.getItem('ergs.reloadAt') || 0; } catch (e) { /* ignore */ } return Date.now() - at > 120000; }
+  function hardReload(why) {
+    if (!canReload()) return false;
+    try { sessionStorage.setItem('ergs.reloadAt', String(Date.now())); sessionStorage.setItem('ergs.reloadWhy', why); } catch (e) { /* ignore */ }
+    location.reload(); return true;
+  }
+  function healBar(text) { const bar = $('#connbar'); if (bar) { bar.classList.toggle('hide', !text); if (text) bar.textContent = text; } }
+  setInterval(function () {
+    if (!PL || PL.status === 'notfound') return;
+    if (HEAL.code !== PL.code) { HEAL.code = PL.code; HEAL.lastOk = nowMs(); HEAL.softAt = 0; HEAL.hb = null; }
+    const t = nowMs(), quiet = t - HEAL.lastOk;
+    if (quiet < 10000) { if (PL.view && PL.healing) { PL.healing = false; healBar(''); } return; }
+    PL.healing = true;
+    if (quiet > 35000 && hardReload('quiet')) return;
+    if (quiet > 14000 && t - HEAL.softAt > 20000) {
+      HEAL.softAt = t; const c = PL.code, n = PL.name;
+      joinGame(c, n); PL.healing = true;                     // fresh connection, same pupil
+      healBar('Reconnecting to the game…'); return;
+    }
+    healBar(quiet > 35000 ? 'Waiting for the teacher’s screen… keep this page open' : 'Reconnecting… keep this page open');
+  }, 2000);
+  function recoverScreen() { if (!PL || !PL.view) return; PL.mode = ''; try { onView(PL.view); } catch (e) { /* the next update will try again */ } }
+  function onScriptError(msg) {
+    if (!PL || /ResizeObserver|Script error\.?$/.test(String(msg || ''))) return;
+    const t = nowMs(); HEAL.errors = HEAL.errors.filter(function (x) { return t - x < 30000; }); HEAL.errors.push(t);
+    if (HEAL.errors.length >= 4 && hardReload('errors')) return;
+    setTimeout(recoverScreen, 300);                         // redraw this screen from scratch
+  }
+  window.addEventListener('error', function (e) { onScriptError(e && e.message); });
+  window.addEventListener('unhandledrejection', function (e) { onScriptError(e && e.reason && e.reason.message); });
+
   (function boot() {
     if (params.has('host')) { renderSetup(); return; }
     const code = (params.get('code') || '').replace(/\D/g, '');

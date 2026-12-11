@@ -247,6 +247,16 @@ The game connects everyone through its own **Firebase Realtime Database** (the f
 - Rooms are deleted when the teacher ends the game. A room from a tab that was just closed stays as a few kilobytes of data. The free plan allows 1 GB, so this doesn't need clearing.
 - To use direct peer-to-peer connections instead (for example, at home), add `?net=peer` to the link.
 
+### Phones look after themselves
+
+A pupil's phone should never sit on a frozen or broken screen:
+
+- The big screen sends a small "still here" signal every few seconds. If a phone hears nothing for 10 seconds it shows **Reconnecting…** and makes a fresh connection. If that doesn't work within about 35 seconds, it reloads the page and rejoins the same game as the same pupil, keeping their team and snowflakes.
+- If a phone's screen hits an error it redraws itself, and if errors keep happening it reloads and rejoins.
+- A phone reloads at most once every 2 minutes, so if the big screen is paused, minimised or closed by accident, phones show **Waiting for the teacher's screen…** and carry on as soon as it's back (press **Resume** on the set-up screen after a refresh).
+
+A pupil may miss part of a round while this happens, but they'll be back for the next one.
+
 ### If the game room won't open
 
 If **Open the game room** fails, the set-up screen shows a **🔌 Connection check** listing which services this computer can reach. The ones that matter are **Google Firebase scripts (gstatic.com)** and **Your Firebase database**. If either shows ❌, ask your C2k or IT contact to allow them. In the meantime you can host from a laptop or phone on a mobile hotspot and put that screen on the projector.
