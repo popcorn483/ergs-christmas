@@ -179,7 +179,7 @@ function simulate(seed, opts) {
     });
     if (steps % 7 === 0) {
       const out = g.flush();
-      Object.keys(out).forEach(id => { const s = JSON.stringify(out[id]); ok(s.indexOf('NaN') === -1 && s.indexOf('null,"me"') === -1, 'view clean'); views++; });
+      Object.keys(out).forEach(id => { const s = JSON.stringify(out[id]); ok(s.indexOf('NaN') === -1 && s.indexOf('"me":null') === -1, 'view clean'); views++; });
       const hv = JSON.stringify(g.hostView());
       ok(hv.indexOf('NaN') === -1, 'host view clean');
       // serialize / restore round trip

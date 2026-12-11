@@ -1462,6 +1462,7 @@
       theme: this.settings.colors || null,
       settings: { difficulty: this.settings.difficulty, types: this.settings.types, cats: this.settings.cats, custom: this.settings.custom, teamChoice: this.settings.teamChoice, raids: this.settings.raids },
     };
+    c.event = this.eventView(null);
     if (this.isSeries() && this.phase === 'play' && this.series) c.series = this.seriesView();
     if (this.isParty() && this.phase === 'play') {
       c.stage = this.stage; c.round = this.round; c.rounds = this.settings.rounds;
@@ -1518,7 +1519,8 @@
       pending: p.pending ? { kind: p.pending.kind, id: p.pending.id, left: p.pending.deadline ? Math.max(0, p.pending.deadline - this.now()) : 0 } : null,
       reveal: p.reveal,
       toasts: p.toasts,
-      event: this.eventView(pid),
+      event: this.eventView(null), // the same for everyone (sent once on Firebase)
+      eventMine: this.event ? { myTaps: p.taps, myRed: p.redTaps, myGrab: p.grabMs } : null, // just this pupil's part
     });
     if (this.isParty() && this.phase === 'play') v.starCost = this.starCost(p.team);
     if (p.pending && p.pending.kind === 'raid') v.targets = p.pending.targets || (p.pending.targets = this.raidTargets(p)); // list fixed when the raid opens, so it isn't resent on every score change

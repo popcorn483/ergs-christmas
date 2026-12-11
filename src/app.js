@@ -469,6 +469,7 @@
     if (!PL) return;
     const first = !PL.view;
     const prev = PL.view;
+    if (v && v.event && v.eventMine) v.event = Object.assign({}, v.event, v.eventMine); // shared event + this pupil's own taps
     PL.view = v;
     if (v.season) useSeason(v.season);
     applyTheme(themeFor(v.theme, v.season || SEASON.id));
@@ -1966,7 +1967,12 @@
     const h = H; if (!h) return;
     const g = h.game, t = Date.now();
     g.tick();
-    if (t - h.lastFull > (Net.mode() === 'firebase' ? 15000 : 4000)) { g.allDirty = true; h.lastFull = t; } // full refresh is lighter on Firebase
+    // Whenever the game moves on (event starts/changes/ends, board stage or turn changes, phase changes) EVERY pupil gets a
+    // fresh view at once: their personal copy of the event must be cleared even if nothing else changed for them.
+    const ev = g.event, tv = g.turn;
+    const sig = g.phase + '|' + (g.stage || '') + '|' + (g.round || 0) + '|' + (ev ? ev.type + ':' + ev.phase + ':' + ev.startedAt : '-') + '|' + (tv ? (tv.team + ':' + tv.sub) : '-') + '|' + (g.paused ? 1 : 0);
+    if (sig !== h.sig) { h.sig = sig; g.allDirty = true; }
+    if (t - h.lastFull > 5000) { g.allDirty = true; h.lastFull = t; } // backstop: everyone re-checked every 5 s (only real changes are sent)
     if (t - h.lastFlush >= 150) {
       h.lastFlush = t;
       const out = g.flush();

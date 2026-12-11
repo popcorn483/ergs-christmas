@@ -64,6 +64,7 @@
   // optional slow-network emulation: window.__FB_BW = bytes per second this device can send (writes queue up in order)
   let slowQ = Promise.resolve();
   function slow(bytes, apply) {
+    if (window.__FB_HANG) return new Promise(() => {});   // emulate a dropped connection: the write never lands or confirms
     if (!window.__FB_BW) { apply(); return Promise.resolve(); }
     const p = slowQ.then(() => new Promise(r => setTimeout(() => { apply(); r(); }, 60 + bytes / window.__FB_BW * 1000)));
     slowQ = p; window.__fbQueued = (window.__fbQueued || 0) + 1; p.then(() => window.__fbQueued--);

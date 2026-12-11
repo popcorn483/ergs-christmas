@@ -205,7 +205,7 @@
           let gone = {}, sweep = setInterval(function () { const g = gone; gone = {}; if (Object.keys(g).length) ref.child('in').update(g); }, 1000);
           ref.child('in').on('child_added', function (s) {
             const v = s.val(); gone[s.key] = null;
-            try { const d = JSON.parse(v.j); if (d && typeof d.pid === 'string') h.onMsg(d.pid, d.m); } catch (e) { /* ignore bad packet */ }
+            try { const d = JSON.parse(v.j); if (d && typeof d.pid === 'string') { if (Array.isArray(d.b)) d.b.forEach(function (m) { h.onMsg(d.pid, m); }); else h.onMsg(d.pid, d.m); } } catch (e) { /* ignore bad packet */ }
           });
           // Shared screen data (phase, teams, clock, board…) is published ONCE to 'pub'; each pupil's node 'o/<pid>' only holds
           // the parts of their view that differ from it. Values are JSON strings per key, and only changed keys are sent.
@@ -228,10 +228,17 @@
               sent[node] = w;
             });
             if (!n) return;
+            // Never get stuck: if a write fails, or isn't confirmed within 8 s, carry on and resend everyone's full screen.
             busy = true; at = Date.now();
-            const done = function () { busy = false; pump(); };
-            ref.update(d).then(done, done);
+            let settled = false;
+            const finish = function (ok) { if (settled) return; settled = true; clearTimeout(dog); busy = false; if (!ok) resync(); pump(); };
+            const dog = setTimeout(function () { finish(false); }, 8000);
+            try { ref.update(d).then(function () { finish(true); }, function () { finish(false); }); } catch (e) { finish(false); }
           }
+          function resync() { Object.keys(want).forEach(function (node) { fresh[node] = true; }); }
+          // after a dropped connection, resend everything once it's back
+          let wasUp = true;
+          db.ref('.info/connected').on('value', function (s) { const up = !!s.val(); if (up && !wasUp) { resync(); pump(); } wasUp = up; });
           function enc(o) { const r = {}; Object.keys(o).forEach(function (k) { if (o[k] !== undefined && /^[A-Za-z0-9_]+$/.test(k)) r[k] = JSON.stringify(o[k]); }); return r; }
           return {
             publish: function (common) { pubVals = enc(common); if (!want.pub) fresh.pub = true; want.pub = pubVals; pump(); },
@@ -254,6 +261,15 @@
         return ref.child('meta').once('value').then(function (s) {
           if (!s.exists()) { h.onStatus('notfound'); return { send: function () {}, close: function () {} }; }
           db.ref('.info/connected').on('value', function (c) { h.onStatus(c.val() ? 'connected' : 'reconnecting'); });
+          const outQ = []; let outBusy = false, outAt = 0, outTimer = 0;
+          function pumpOut() {
+            if (outBusy || !outQ.length) return;
+            const wait = 300 - (Date.now() - outAt); if (wait > 0) { if (!outTimer) outTimer = setTimeout(function () { outTimer = 0; pumpOut(); }, wait); return; }
+            const b = outQ.splice(0, outQ.length); outBusy = true; outAt = Date.now();
+            let settled = false; const done = function () { if (settled) return; settled = true; clearTimeout(dog); outBusy = false; pumpOut(); };
+            const dog = setTimeout(done, 8000);
+            try { ref.child('in').push({ j: JSON.stringify(b.length === 1 ? { pid: pid, m: b[0] } : { pid: pid, b: b }) }).then(done, done); } catch (e) { done(); }
+          }
           // a pupil's view = shared 'pub' + their own 'o/<pid>' (only what differs); values are JSON strings per key
           let pubV = null, myV = null; const cache = {};
           function dec(raw) { const r = {}; if (raw) Object.keys(raw).forEach(function (k) { const j = raw[k]; if (typeof j !== 'string') return; if (cache[k] && cache[k].j === j) r[k] = cache[k].v; else { try { const v = JSON.parse(j); cache[k] = { j: j, v: v }; r[k] = v; } catch (e) { /* ignore */ } } }); return r; }
@@ -264,7 +280,15 @@
           const onMeta = function (m) { if (!m.exists()) h.onStatus('closed'); };
           ref.child('meta').on('value', onMeta);
           return {
-            send: function (m) { ref.child('in').push({ j: JSON.stringify({ pid: pid, m: m }) }); },
+            // Messages to the teacher are bundled: one send in flight, at most ~3 a second. Taps/cheers are added together and
+            // only the latest score is kept, so a phone mashing a tapping game can't clog its own (slow, C2k) connection.
+            send: function (m) {
+              const last = outQ[outQ.length - 1];
+              if (last && last.t === m.t && (m.t === 'tap' || m.t === 'hype' || m.t === 'duel')) { last.n = (last.n || 0) + (m.n || 0); if (m.red) last.red = (last.red || 0) + m.red; }
+              else if (last && last.t === 'score' && m.t === 'score') outQ[outQ.length - 1] = m;
+              else outQ.push(m);
+              pumpOut();
+            },
             close: function () { ref.child('o/' + pid).off(); ref.child('pub').off(); ref.child('meta').off('value', onMeta); },
           };
         });
