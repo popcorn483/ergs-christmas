@@ -80,7 +80,7 @@
       update: obj => { const j = JSON.stringify(obj); window.__fbBytes = (window.__fbBytes || 0) + j.length; return slow(j.length, () => { const o = JSON.parse(j); Object.keys(o).forEach(k => write(path + '/' + k, o[k])); fire(path); }); },
       once: (ev) => window.__FB_DEAF ? new Promise(() => {}) : Promise.resolve(snap(path, read(path))),
       on: (ev, cb) => {
-        if (path === '.info/connected') { cb(snap(path, true)); return; }
+        if (path === '.info/connected') { const f = () => { if (isUp()) cb(snap(path, true)); }; connWatch.push(f); setTimeout(f, 50); return; }
         if (ev === 'child_added') {
           const seen = new Set();
           const scan = () => { const names = new Set(); keysUnder(path).forEach(k => { if (k !== K(path)) names.add(k.slice(K(path).length + 1).split('/')[0]); }); [...names].sort().forEach(n => { if (!seen.has(n)) { seen.add(n); const v = read(path + '/' + n); if (v !== null) cb(snap(path + '/' + n, v)); } }); };
@@ -95,6 +95,12 @@
   }
   let pend = 0; addEventListener('storage', e => { if (e.key && e.key.startsWith('fb:') && !pend) pend = setTimeout(() => { pend = 0; if (!window.__FB_DEAF) listeners.forEach(l => l.check()); }, 40); }); // __FB_DEAF: this device stops hearing anything (lost Wi-Fi) // a write lands as a whole, like the real database
   setInterval(() => { if (!window.__FB_DEAF) listeners.forEach(l => l.check()); }, 300); // safety net
-  window.firebase = { apps: [], initializeApp(cfg) { this.apps.push(cfg); return {}; }, database() { return { ref: p => makeRef(p) }; } };
+  // __FB_WS_HANG: like C2k sometimes, the live (WebSocket) connection hangs; only long-polling connects.
+  // __FB_DOWN: nothing connects at all.
+  let longPoll = false;
+  window.firebase = { apps: [], initializeApp(cfg) { this.apps.push(cfg); return {}; }, database() { return { ref: p => makeRef(p), goOffline() {}, goOnline() { connWatch.forEach(f => f()); } }; } };
+  window.firebase.database.INTERNAL = { forceLongPolling() { longPoll = true; window.__fbLongPoll = true; connWatch.forEach(f => f()); } };
+  const connWatch = [];
+  function isUp() { return !window.__FB_DOWN && (!window.__FB_WS_HANG || longPoll); }
   window.firebase.database.ServerValue = { TIMESTAMP: 0 };
 })();

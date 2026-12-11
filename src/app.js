@@ -442,7 +442,7 @@
       PL.notFoundTimer = setTimeout(function () { if (PL === me && !PL.view) onStatus('notfound'); }, 15000);
       // re-say hello until the host answers
       (function hello(n) { setTimeout(function () { if (PL === me && !PL.view && n < 6) { PL.net.send({ t: 'hello', name: name, char: load('ergsxmas-char', null) }); hello(n + 1); } }, 2000); })(0);
-    }).catch(function (e) { if (PL === me) { teardownPlayer(); renderHome(e.message || 'Could not connect.'); } });
+    }).catch(function (e) { if (PL === me) { teardownPlayer(); renderHome(String((e && e.message) || 'Could not connect.').replace(/^NET_BLOCKED: (.)/, function (m0, c) { return c.toUpperCase(); })); } });
     PL.timer = setInterval(playerTick, 200);
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { if (PL === me) PL.wake = w; }).catch(function () {}); } catch (e) { /* ignore */ }
   }
@@ -1927,7 +1927,10 @@
       const ok = function (n) { return list.filter(function (c) { return c.need === n && c.ok; }).length; };
       const peerOk = ok('peer') && ok('peer-lib');
       let advice;
-      if (peerOk) advice = 'Everything the game needs is reachable now. Press <b>Open the game room</b> again. If it still fails, the filter may be blocking the live link (WebSockets) even though the site answers — ask C2k/IT to allow <b>0.peerjs.com</b>, or set up school network mode (Firebase) from the teacher guide.';
+      if (Net.mode() === 'firebase') {
+        if (ok('fb-lib') && ok('fb')) advice = 'This computer can reach Firebase, so the game should work here. Press <b>Open the game room</b> again — it now uses the connection method that works on the school network. If it keeps failing, the network is very slow right now: try again in a minute, or host from a laptop on a mobile hotspot.';
+        else advice = 'This computer can’t reach ' + (ok('fb-lib') ? 'the game database' : 'Google’s Firebase scripts (gstatic.com)') + '. Ask your C2k/IT contact to allow <b>*.firebasedatabase.app</b> and <b>www.gstatic.com</b>, or host from a laptop on a mobile hotspot for now.';
+      } else if (peerOk) advice = 'Everything the game needs is reachable now. Press <b>Open the game room</b> again. If it still fails, the filter may be blocking the live link (WebSockets) even though the site answers — ask C2k/IT to allow <b>0.peerjs.com</b>, or set up school network mode (Firebase) from the teacher guide.';
       else if (!ok('peer') && ok('fb-lib') && ok('fb')) advice = 'This computer can’t reach the game link server, but it <b>can</b> reach Firebase — so school network mode (Firebase, in the teacher guide) will work here.';
       else if (!ok('peer')) advice = 'This computer can’t reach the game link server. Ask your C2k/IT contact to allow <b>0.peerjs.com</b>, or set up school network mode (Firebase) from the teacher guide. Until then, you can host from a laptop or phone on another connection (such as a mobile hotspot).';
       else advice = 'The game’s own files didn’t load. Check this computer is online, then press <b>Ctrl+F5</b> to reload.';
@@ -1943,9 +1946,11 @@
     const code = saved ? saved.code : String(100000 + Math.floor(Math.random() * 900000));
     const game = saved ? E.HostGame.restore(saved.state) : new E.HostGame(engineSettings(st), { code: code });
     const h = { game: game, code: code, net: null, lastFlush: 0, lastFull: 0, key: '', lastSave: 0, seenFeed: game.feedId, lastRender: 0, panel: 'feed', dragging: false, tokSig: '' };
+    // never a silent wait: say what's happening while the connection comes up
+    const openTick = setTimeout(function () { const m = $('#openmsg'); if (m && !h.net) m.textContent = 'Still connecting… the school network can be slow, this can take up to 20 seconds.'; }, 6000);
     Net.host(code, { hostId: hostId, onMsg: function (pid, m) { if (H === h) { const before = game.activeList().length; game.handle(pid, m); if (game.activeList().length > before) Sfx.play('join'); } } })
       .then(function (net) {
-        h.net = net; H = h;
+        clearTimeout(openTick); h.net = net; H = h;
         history.replaceState(null, '', location.pathname + '?host' + NET_Q);
         h.loop = setInterval(hostLoop, 100);
         useSeason(game.season); applyTheme(themeFor(game.settings.colors, game.season));
@@ -1955,6 +1960,7 @@
         hRender(true);
       })
       .catch(function (e) {
+        clearTimeout(openTick);
         if (e && e.message === 'CODE_TAKEN') {
           if (saved && attempt < 12) { const m = $('#openmsg'); if (m) m.textContent = 'Reclaiming code ' + code + '… (' + (attempt + 1) + ')'; setTimeout(function () { startHost(st, saved, attempt + 1); }, 3000); return; }
           if (!saved && attempt < 4) { startHost(st, null, attempt + 1); return; }

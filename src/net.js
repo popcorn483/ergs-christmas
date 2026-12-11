@@ -190,9 +190,37 @@
       if (!fb.apps.length) fb.initializeApp(root.ERGS_FIREBASE_CONFIG);
       return fb.database();
     },
-    host: function (code, h) {
+    // Connect, and never hang: Firebase tries a live WebSocket first, but C2k's filter sometimes leaves that hanging
+    // instead of refusing it. So: give it 5 s, then switch to long-polling (which works on C2k) and remember that on this
+    // device for a week; if there's still no connection after 20 s, fail with a clear message instead of waiting forever.
+    connect: function () {
       return FireNet.ensure().then(function () {
+        const fb = root.firebase, I = fb.database && fb.database.INTERNAL;
+        let lp = false; try { lp = Date.now() - (+localStorage.getItem('ergs.longpoll') || 0) < 7 * 86400000; } catch (e) { /* ignore */ }
+        if (lp && I && I.forceLongPolling) I.forceLongPolling();
         const db = FireNet.db();
+        function up(ms) {
+          return new Promise(function (res) {
+            const r = db.ref('.info/connected'); let done = false;
+            const fin = function (ok) { if (done) return; done = true; clearTimeout(t); try { r.off('value', cb); } catch (e) { /* ignore */ } res(ok); };
+            const cb = function (s) { if (s.val()) fin(true); };
+            const t = setTimeout(function () { fin(false); }, ms);
+            r.on('value', cb);
+          });
+        }
+        const FAIL = 'NET_BLOCKED: couldn\'t reach the game database (Firebase) within 20 seconds. The school network may be slow or blocking it right now — press the button to try again.';
+        return up(lp ? 20000 : 5000).then(function (ok) {
+          if (ok) return db;
+          if (lp || !(I && I.forceLongPolling)) throw new Error(FAIL);
+          try { localStorage.setItem('ergs.longpoll', String(Date.now())); } catch (e) { /* ignore */ }
+          I.forceLongPolling();
+          try { db.goOffline(); db.goOnline(); } catch (e) { /* ignore */ }
+          return up(15000).then(function (ok2) { if (ok2) return db; throw new Error(FAIL); });
+        });
+      });
+    },
+    host: function (code, h) {
+      return FireNet.connect().then(function (db) {
         const ref = db.ref('ergsxmas/' + code);
         return ref.child('meta').once('value').then(function (s) {
           const v = s.val();
@@ -255,8 +283,7 @@
       });
     },
     join: function (code, pid, h) {
-      return FireNet.ensure().then(function () {
-        const db = FireNet.db();
+      return FireNet.connect().then(function (db) {
         const ref = db.ref('ergsxmas/' + code);
         return ref.child('meta').once('value').then(function (s) {
           if (!s.exists()) { h.onStatus('notfound'); return { send: function () {}, close: function () {} }; }
