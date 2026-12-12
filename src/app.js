@@ -1911,6 +1911,7 @@
   }
 
   function teardownHost() {
+    try { sessionStorage.removeItem('ergs.hostLive'); } catch (e) { /* ignore */ }
     if (!H) return;
     if (H.b3d) { try { H.b3d.dispose(); } catch (e) { /* ignore */ } H.b3d = null; }
     clearInterval(H.loop);
@@ -1938,7 +1939,12 @@
     });
   }
 
-  function startHost(st, saved, attempt) {
+  function autoResume(saved, st) {
+    const wasPaused = !!st.paused;
+    Sfx.on = prefs.sound !== false;
+    startHost(null, saved, 0, function (g) { if (!wasPaused && g.phase === 'play' && g.paused) g.pause(false); });
+  }
+  function startHost(st, saved, attempt, onReady) {
     hostCrest();
     attempt = attempt || 0;
     app.innerHTML = '<main class="home"><div class="waiting">' + CREST + '<h2>Opening the game room…</h2><p class="muted" id="openmsg"></p></div></main>';
@@ -1951,6 +1957,7 @@
     Net.host(code, { hostId: hostId, onMsg: function (pid, m) { if (H === h) { const before = game.activeList().length; game.handle(pid, m); if (game.activeList().length > before) Sfx.play('join'); } } })
       .then(function (net) {
         clearTimeout(openTick); h.net = net; H = h;
+        if (onReady) { try { onReady(game); } catch (e) { /* ignore */ } }
         history.replaceState(null, '', location.pathname + '?host' + NET_Q);
         h.loop = setInterval(hostLoop, 100);
         useSeason(game.season); applyTheme(themeFor(game.settings.colors, game.season));
@@ -1969,9 +1976,32 @@
       });
   }
 
+  // The teacher's loop is split into the game step and the drawing, each guarded. A drawing error never stops the game
+  // (the screen is simply rebuilt); if the game step keeps failing, the game is saved, the page reloads and resumes
+  // itself from the save (skipping any half-played team game) — pupils reconnect on their own.
   function hostLoop() {
     const h = H; if (!h) return;
+    try { hostStep(h); h.errs = 0; }
+    catch (e) { h.errs = (h.errs || 0) + 1; try { console.error('host step', e); } catch (x) { /* ignore */ } if (h.errs >= 5) hostRecover(h, 'game'); return; }
+    try { hRender(false); h.rerrs = 0; }
+    catch (e) { h.rerrs = (h.rerrs || 0) + 1; h.key = ''; try { console.error('host draw', e); } catch (x) { /* ignore */ } if (h.rerrs >= 30) hostRecover(h, 'screen'); }
+  }
+  function hostRecover(h, why) {
+    let last = 0; try { last = +sessionStorage.getItem('ergs.hostRecoverAt') || 0; } catch (e) { /* ignore */ }
+    if (Date.now() - last < 30000) { h.errs = 0; h.rerrs = 0; return; } // just recovered: don't loop, keep trying in place
+    try { save('ergsxmas-host', { code: h.code, state: h.game.serialize() }); } catch (e) { /* keep the last good save (made every 2 s) */ }
+    try { sessionStorage.setItem('ergs.hostRecoverAt', String(Date.now())); sessionStorage.setItem('ergs.hostLive', '1'); sessionStorage.setItem('ergs.hostWhy', why); } catch (e) { /* ignore */ }
+    location.reload();
+  }
+  function hostStep(h) {
     const g = h.game, t = Date.now();
+    // tell the teacher if the big screen itself has lost its connection (it resends everything once it's back)
+    const down = !!(h.net && h.net.isUp && !h.net.isUp());
+    if (down !== !!h.downShown) {
+      h.downShown = down; let b = $('#hostconn');
+      if (!b) { b = document.createElement('div'); b.id = 'hostconn'; b.className = 'toast bad floating'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999'; document.body.appendChild(b); }
+      b.textContent = '📡 Connection lost — reconnecting… pupils’ screens may be behind for a moment.'; b.style.display = down ? '' : 'none';
+    }
     g.tick();
     // Whenever the game moves on (event starts/changes/ends, board stage or turn changes, phase changes) EVERY pupil gets a
     // fresh view at once: their personal copy of the event must be cleared even if nothing else changed for them.
@@ -1986,12 +2016,12 @@
       Object.keys(out).forEach(function (pid) { h.net.send(pid, out[pid]); });
     }
     if (t - h.lastSave > 2000) { h.lastSave = t; save('ergsxmas-host', { code: h.code, state: g.serialize() }); }
+    try { sessionStorage.setItem('ergs.hostLive', g.phase === 'ended' ? '' : '1'); } catch (e) { /* ignore */ }
     // feed sounds
     if (g.feedId !== h.seenFeed) {
       g.feed.filter(function (f) { return f.id > h.seenFeed; }).forEach(function (f) { if (f.kind === 'raid') Sfx.play('splat'); else if (f.kind === 'jackpot') Sfx.play('present'); else if (f.kind === 'event') Sfx.play('event'); });
       h.seenFeed = g.feedId;
     }
-    hRender(false);
   }
 
   function hostKey() {
@@ -2561,6 +2591,27 @@
     }
     healBar(quiet > 35000 ? 'Waiting for the teacher’s screen… keep this page open' : 'Reconnecting… keep this page open');
   }, 2000);
+  // A phone must never be left in a minigame: if its screen shows a team game the big screen has finished (or a different
+  // one) for 3 s it's redrawn from the latest view; if any team-game screen is still up after 90 s it reconnects for a
+  // fresh view, which puts it back wherever the big screen is.
+  setInterval(function () {
+    if (!PL || !PL.view) return;
+    const t = nowMs(), m = PL.mode || '';
+    if (m.indexOf('event:') !== 0) { PL.stuckSince = 0; PL.stuckBad = 0; return; }
+    const typ = m.split(':')[1], ev = PL.view.event, key = m.split(':').slice(0, 2).join(':');
+    if (PL.stuckKey !== key) { PL.stuckKey = key; PL.stuckSince = t; }
+    if (!ev || ev.type !== typ) { PL.stuckBad = PL.stuckBad || t; if (t - PL.stuckBad > 3000) { PL.stuckBad = 0; recoverScreen(); } }
+    else PL.stuckBad = 0;
+    if (t - PL.stuckSince > 90000) { PL.stuckSince = t; const c = PL.code, n = PL.name; joinGame(c, n); }
+  }, 1000);
+  // Back from another app, screen unlocked, or Wi-Fi back: check straight away instead of waiting for the watchdog.
+  function healNow() {
+    if (!PL || PL.status === 'notfound') return;
+    if (nowMs() - HEAL.lastOk > 4000) { HEAL.softAt = nowMs(); const c = PL.code, n = PL.name; joinGame(c, n); PL.healing = true; healBar('Reconnecting to the game…'); }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(healNow, 600); });
+  window.addEventListener('online', function () { setTimeout(healNow, 600); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) setTimeout(healNow, 300); }); // restored from the back/forward cache
   function recoverScreen() { if (!PL || !PL.view) return; PL.mode = ''; try { onView(PL.view); } catch (e) { /* the next update will try again */ } }
   function onScriptError(msg) {
     if (!PL || /ResizeObserver|Script error\.?$/.test(String(msg || ''))) return;
@@ -2572,7 +2623,16 @@
   window.addEventListener('unhandledrejection', function (e) { onScriptError(e && e.reason && e.reason.message); });
 
   (function boot() {
-    if (params.has('host')) { renderSetup(); return; }
+    if (params.has('host')) {
+      // the teacher's tab was reloaded mid-game (or recovered itself): carry straight on from the save
+      let live = false; try { live = sessionStorage.getItem('ergs.hostLive') === '1'; } catch (e) { /* ignore */ }
+      const saved = live && load('ergsxmas-host', null);
+      if (saved && saved.state) {
+        let st = null; try { st = JSON.parse(saved.state); } catch (e) { /* ignore */ }
+        if (st && st.phase !== 'ended' && Date.now() - (st.savedAt || 0) < 3 * 3600 * 1000) { autoResume(saved, st); return; }
+      }
+      renderSetup(); return;
+    }
     const code = (params.get('code') || '').replace(/\D/g, '');
     const as = params.get('as');
     const known = code.length === 6 && load('ergsxmas-pid-' + code + (as ? '-' + as : ''), null);

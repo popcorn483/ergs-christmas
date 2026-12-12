@@ -133,7 +133,7 @@
     this.settings.rounds = Math.max(1, Math.min(30, this.settings.rounds | 0));
     this.code = opts.code || '000000';
     this.phase = 'lobby';
-    this.players = {};
+    this.players = Object.create(null); // no built-in base object: no lookup can ever reach Object.prototype
     this.order = [];
     this.teams = this.makeTeams();
     this.feed = [];
@@ -149,12 +149,12 @@
     this.nextEventAt = 0;
     this.eventCount = 0;
     this.results = null;
-    this.dirty = {};
+    this.dirty = Object.create(null);
     this.allDirty = true;
     this.hostDirty = true;
     this.goldenAnnounced = false;
-    this.banned = {};
-    this.reactions = []; this.reactId = 0; this.lockedTyped = {};
+    this.banned = Object.create(null);
+    this.reactions = []; this.reactId = 0; this.lockedTyped = Object.create(null);
     this.resetParty();
   }
 
@@ -350,9 +350,17 @@
   };
 
   // ---------- message handling ----------
+  // Every message from a phone comes through here, so this is where junk is stopped: ids must look like the game's own
+  // ids (no "__proto__" tricks), the type must be a known string, and numbers are forced to sensible finite values.
+  const PID_OK = /^[A-Za-z0-9_-]{1,40}$/, NUM_KEYS = ['n', 'v', 'idx', 'ms', 'red', 'score', 'opt', 'seq'];
   P.handle = function (pid, msg) {
-    if (!msg || typeof msg !== 'object' || typeof pid !== 'string' || !pid) return;
-    const p = this.players[pid];
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg) || typeof pid !== 'string' || !PID_OK.test(pid) || (pid in Object.prototype) || typeof msg.t !== 'string') return; // no __proto__ / constructor / toString…
+    const clean = {};
+    Object.keys(msg).forEach(function (k) { if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') clean[k] = msg[k]; });
+    NUM_KEYS.forEach(function (k) { if (k in clean && typeof clean[k] !== 'string') { const x = Number(clean[k]); clean[k] = Number.isFinite(x) ? Math.max(-1e6, Math.min(1e6, x)) : 0; } });
+    if (typeof clean.name === 'string' && clean.name.length > 200) clean.name = clean.name.slice(0, 200);
+    msg = clean;
+    const p = Object.prototype.hasOwnProperty.call(this.players, pid) ? this.players[pid] : undefined;
     if (p) { p.lastSeen = this.now(); if (!p.online) { p.online = true; this.touch(pid); } }
     switch (msg.t) {
       case 'hello': return this.onHello(pid, msg);
@@ -376,15 +384,15 @@
   };
 
   P.onHello = function (pid, msg) {
-    if (this.banned[pid]) { this.dirty[pid] = true; return; }
-    let p = this.players[pid];
+    if (Object.prototype.hasOwnProperty.call(this.banned, pid)) { this.dirty[pid] = true; return; }
+    let p = Object.prototype.hasOwnProperty.call(this.players, pid) ? this.players[pid] : undefined;
     if (p) {
       if (p.kicked) { this.touch(pid); return; }
       p.online = true; this.touch(pid); return;
     }
-    if (this.phase === 'ended') { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'ended'; return; }
-    if (this.settings.locked) { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'locked'; return; }
-    if (this.activeList().length >= 80) { this.dirty[pid] = true; this.rejected = this.rejected || {}; this.rejected[pid] = 'full'; return; }
+    if (this.phase === 'ended') { this.dirty[pid] = true; this.rejected = this.rejected || Object.create(null); this.rejected[pid] = 'ended'; return; }
+    if (this.settings.locked) { this.dirty[pid] = true; this.rejected = this.rejected || Object.create(null); this.rejected[pid] = 'locked'; return; }
+    if (this.activeList().length >= 80) { this.dirty[pid] = true; this.rejected = this.rejected || Object.create(null); this.rejected[pid] = 'full'; return; }
     let name;
     const cleaned = Content.cleanName(msg.name, this.settings.extraBlock);
     const gen = this.nameTheme();
@@ -1549,7 +1557,7 @@
     const self = this;
     const ids = this.allDirty ? this.order.concat(Object.keys(this.dirty).filter(function (id) { return self.order.indexOf(id) === -1; })) : Object.keys(this.dirty);
     ids.forEach(function (id) { out[id] = self.viewFor(id); });
-    this.dirty = {}; this.allDirty = false;
+    this.dirty = Object.create(null); this.allDirty = false;
     return out;
   };
 
@@ -1566,6 +1574,8 @@
     const d = typeof json === 'string' ? JSON.parse(json) : json;
     const g = new HostGame(d.settings, Object.assign({}, opts, { code: d.code }));
     SAVE_KEYS.forEach(function (k) { if (d[k] !== undefined) g[k] = d[k]; });
+    ['players', 'banned', 'lockedTyped'].forEach(function (k) { g[k] = Object.assign(Object.create(null), g[k] || {}); }); // same safe tables after a restore
+    g.order = (g.order || []).filter(function (id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(g.players, id); });
     if (g.phase === 'play' && !g.paused) { g.paused = true; g.pausedAt = (d.savedAt || g.now()); }
     if (g.phase === 'countdown') { g.phase = 'lobby'; }
     g.list().forEach(function (p) { p.online = false; p.lastSeen = g.now(); });

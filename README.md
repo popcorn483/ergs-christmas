@@ -257,6 +257,17 @@ A pupil's phone should never sit on a frozen or broken screen:
 
 A pupil may miss part of a round while this happens, but they'll be back for the next one.
 
+### The game keeps itself going
+
+- **Refreshing the big screen mid-game** carries straight on from where it was (same code, same scores). Pupils reconnect by themselves. If the tab was closed instead, open the game again and press **Resume**.
+- **If the game on the big screen hits an error**, the screen redraws itself. If the game itself keeps failing, it saves, reloads and carries on from the save within about 10 seconds, skipping any half-played team game.
+- **A phone left on a team game that's finished** is put back on the right screen within 3 seconds, and no phone can stay on a team game screen for more than 90 seconds.
+- **Phones reconnect straight away** when a pupil comes back from another app, unlocks their screen or gets their Wi-Fi back.
+- **Players can always rejoin**: opening the link again on the same phone puts them back in as themselves, even if you've locked the room or the game has finished (only pupils you've removed are kept out).
+- If the big screen loses its own connection, a red **📡 Connection lost — reconnecting…** banner appears, and everyone's screens are resent once it's back.
+- Junk or tampered messages from a phone are ignored: the game was tested against hundreds of thousands of malformed messages without a crash.
+- Firebase's free plan allows **100 devices connected at once** across all games. That's plenty for one or two classes at a time; if several classes ever play at the same moment, upgrade the *ergs-showdown* Firebase project to the pay-as-you-go plan (a class game costs well under a penny).
+
 ### If the game room won't open
 
 If **Open the game room** fails, the set-up screen shows a **🔌 Connection check** listing which services this computer can reach. The ones that matter are **Google Firebase scripts (gstatic.com)** and **Your Firebase database**. If either shows ❌, ask your C2k or IT contact to allow them. In the meantime you can host from a laptop or phone on a mobile hotspot and put that screen on the projector.

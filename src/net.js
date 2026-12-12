@@ -276,6 +276,7 @@
           db.ref('.info/connected').on('value', function (s) { const up = !!s.val(); if (up && !wasUp) { resync(); pump(); } wasUp = up; });
           function enc(o) { const r = {}; Object.keys(o).forEach(function (k) { if (o[k] !== undefined && /^[A-Za-z0-9_]+$/.test(k)) r[k] = JSON.stringify(o[k]); }); return r; }
           return {
+            isUp: function () { return wasUp; },
             publish: function (common) { pubVals = enc(common); if (!want.pub) fresh.pub = true; want.pub = pubVals; pump(); },
             send: function (pid, m) {
               if (!/^[A-Za-z0-9_-]{4,40}$/.test(pid)) return;
